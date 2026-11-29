@@ -2,6 +2,7 @@
   "name": "webmcp-multi-inspector",
   "version": "1.0.0",
   "private": true,
+  "license": "UNLICENSED",
   "description": "Local WebMCP inspector with multi-provider text agents",
   "scripts": {
     "start": "node server.js",
