@@ -103,6 +103,37 @@ You can then:
 
 The playground polyfill is intended for local testing. Pages that provide native WebMCP can also be inspected when the browser exposes `document.modelContext`; browser-native WebMCP availability depends on the Chrome version and enabled browser features.
 
+## Test the extension
+
+There is no automated test suite; these checks are manual. Run rows 1 to 6 after any change to the side panel, and the full table before you share a build. You need the extension loaded, the playground open at `http://localhost:8000`, and a provider key. Rows 13 and 14 also need a Gemini key.
+
+| # | Do | Pass when |
+| --- | --- | --- |
+| 1 | Open the side panel on the playground tab | Six tools are listed with origin `http://localhost:8000`, and `get_page_info` and `list_notes` show “read-only” |
+| 2 | Select `increment_counter`, edit the JSON, and click **Execute Tool** | A result appears, with no prompt |
+| 3 | Ask: “what is on this page?” | You get an answer, with no approval prompt if it used a read-only tool |
+| 4 | Ask: “append a note saying hello”, then click **Deny** | No note is added, and the side panel's log says the call was declined |
+| 5 | Ask the same again, then click **Allow once** | The note appears on the page |
+| 6 | Ask again, click **Always allow from this origin**, then ask once more | The second call runs without a prompt; after you switch tabs and come back, it asks again |
+| 7 | Tick and untick **Include tools from other origins** | The list refreshes without an error. It stays the same, because the playground has no cross-origin iframes |
+| 8 | Open the playground in a second tab, switch tabs, and send “append a note” right away | No note is added in the other tab: you get an error that the tool list belongs to another tab, or a fresh list first |
+| 9 | In Settings, enter `http://example.com/v1` as a provider's base URL and save | It is rejected with a message, while `http://localhost:11434` saves |
+| 10 | Inspect the side panel (right-click, **Inspect**), the options page, and the service worker (link on the extension card in `chrome://extensions`) | No errors and no “Refused to” lines in any of the three consoles |
+| 11 | Paste the snippet below into the playground page's console, reopen the side panel, and reload the page afterwards | The forged text shows as plain text. No alert, no image |
+| 12 | On `chrome://serviceworker-internals`, stop the extension's service worker, then use the side panel | Everything still works |
+| 13 | Click the microphone, allow access, and ask for the theme to be changed | The approval prompt appears, and allowing it changes the theme |
+| 14 | While a voice session is connected, close the side panel | Your system's microphone-in-use indicator goes off within a few seconds. On Windows it is the microphone icon next to the clock |
+
+The snippet for row 11 forges a tool list that carries HTML:
+
+```js
+const orig = window.postMessage.bind(window);
+window.postMessage = (d, t) =>
+  orig(d?.direction === "from-page" ? { ...d, tools: [], url: "<img src=x onerror=alert(1)><b>phish</b>" } : d, t);
+```
+
+**Known issue:** a voice session connects but does not answer, so row 13 fails until that is fixed. Details are in [VOICE_ISSUES.md](VOICE_ISSUES.md).
+
 ## Security and trust model
 
 The extension can read and act on every page, so it is worth knowing what it does with that access.
@@ -125,6 +156,38 @@ Tool annotations are written by the page. The prompt protects you from injected 
 - **Voice does not start:** Configure a Gemini API key, allow microphone access, and check that the selected Gemini Live model is available to your account.
 - **The playground cannot be opened:** Confirm the server is running and that you are using the port shown in the terminal. Set `PORT` if port 8000 is already in use.
 - **The playground cannot be opened from another device:** The server accepts connections from this machine only. Start it with `HOST=0.0.0.0` to share it.
+
+## Distribute to other machines
+
+There is nothing to build: the `extension/` directory is the extension. Other machines need Chrome 116 or newer.
+
+### Load it unpacked
+
+Use this to try the extension on a few machines you control.
+
+1. Copy the repository, or zip only the `extension/` directory, to the other machine.
+2. Put the folder somewhere permanent. If you move or rename it later, Chrome loses the extension and you have to load it again.
+3. Open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select the `extension/` folder.
+
+Keep in mind:
+
+- Recent Chrome versions show a “developer mode extensions” warning at startup while unpacked extensions are installed.
+- Settings and API keys belong to the Chrome profile and the extension ID on that machine, so they must be entered again. The folder itself contains no keys.
+- The playground is optional. Without it, use any page that exposes `document.modelContext`. With it, that machine also needs Node.js to run `npm start`.
+
+### Publish to the Chrome Web Store
+
+Use this to give the extension to people who should not enable Developer mode.
+
+1. Zip the contents of `extension/`, so that `manifest.json` is at the top level of the zip.
+2. Register at the [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole), which charges a one-time registration fee, and upload the zip as a new item.
+3. Complete the listing and the privacy practices, including the reason the extension needs access to all sites, then submit it for review.
+
+After review, people install it from the store. For an update, raise `version` in `extension/manifest.json`, upload the new zip, and submit it again.
+
+### Managed machines
+
+To roll the extension out across an organisation, pack it with **Pack extension** on `chrome://extensions`. Keep the `.pem` file it creates, because later versions must be packed with the same key. Host the `.crx` file with an update manifest, then deploy it with Chrome's `ExtensionInstallForcelist` policy. See [Distribute your extension](https://developer.chrome.com/docs/extensions/how-to/distribute) in Chrome's documentation.
 
 ## Documentation
 
