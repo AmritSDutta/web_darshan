@@ -65,4 +65,4 @@ To prevent Cross-Site Scripting (XSS), data exfiltration, and unauthorized subre
 - **`form-action 'none'`**: Prevents forms from posting data to external endpoints.
 - **`frame-src 'none'`**: Prevents remote or unauthorized framing inside the side panel.
 - **`style-src 'self'`**: Forbids inline `<style>` tags and `style="..."` attributes. All styles are defined in external CSS files (`styles.css`, `mic-permission.css`).
-- **No `connect-src` restriction**: Omitting `connect-src` allows the extension to make direct HTTP and WebSocket requests to configured LLM provider endpoints (OpenAI, Anthropic, Gemini, Ollama).
+- **No `connect-src` restriction**: Omitting `connect-src` allows the extension to make direct HTTP requests to configured LLM provider endpoints (OpenAI, Gemini, and OpenAI-compatible services).

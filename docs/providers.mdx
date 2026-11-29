@@ -14,8 +14,6 @@ flowchart TD
   Discovered["WebMCP Tool Context"] --> Format{"Schema Formatter"}
   Format -->|toGeminiDeclarations| Gemini["Google Gemini (REST)"]
   Format -->|toOpenAITools| OpenAI["OpenAI (Chat Completions)"]
-  Format -->|toAnthropicTools| Anthropic["Anthropic (Messages API)"]
-  Format -->|toOpenAITools| Ollama["Ollama (Local /api/chat)"]
   Format -->|toOpenAITools| Compatible["OpenAI-Compatible Custom Endpoints"]
 ```
 
@@ -25,9 +23,17 @@ flowchart TD
 | --- | --- | --- | --- |
 | **Google Gemini** | `https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent` | `gemini-2.5-flash` | `x-goog-api-key: {key}` |
 | **OpenAI** | `{baseUrl}/chat/completions` | `gpt-4o-mini` | `Authorization: Bearer {key}` |
-| **Anthropic** | `https://api.anthropic.com/v1/messages` | `claude-sonnet-4-5` | `x-api-key: {key}`, `anthropic-version: 2023-06-01` |
-| **Ollama** | `http://127.0.0.1:11434/api/chat` | `llama3.1` | None |
 | **OpenAI-Compatible** | `{baseUrl}/chat/completions` | Custom | `Authorization: Bearer {key}` (if set) |
+
+## Token Usage Tracking & Cached Tokens
+
+Every agent completion captures and reports real-time token metrics directly beneath the assistant's message in the Side Panel UI:
+
+- **Total & Directional Tokens**: Displays `totalTokens` alongside the directional breakdown `(promptTokens in / completionTokens out)`.
+- **Cached Token Badges**: When prompt caching is active, a dedicated pill (`💾 X cached`) highlights the number of tokens served from cache.
+  - **Gemini**: Extracted from `usageMetadata.cachedContentTokenCount`.
+  - **OpenAI & Compatible**: Extracted from `usage.prompt_tokens_details.cached_tokens` or `usage.cached_tokens`.
+- **Multi-Turn Accumulation**: During iterative tool calling loops, tokens from each tool iteration are tracked so the user sees accurate totals for the full interaction.
 
 ## In-UI Settings, Diagnostics & Encrypted Storage
 
@@ -36,7 +42,7 @@ Providers and active models can be switched and configured directly inside the S
 - **Dynamic Configuration**: Contextual fields for the active provider (API Key, Base URL, Model).
 - **⚡ Test Connection Probe**: Tests connectivity before or after saving, measuring round-trip latency in milliseconds.
 - **Immediate Persistence**: Changes save immediately to local storage.
-- **AES-GCM-256 Encryption**: All stored API keys (`geminiApiKey`, `openaiApiKey`, `anthropicApiKey`, `customApiKey`) are encrypted at rest with a non-extractable 256-bit key in IndexedDB (`webmcp_secure_vault`), preventing plain text exposure on disk.
+- **AES-GCM-256 Encryption**: All stored API keys (`geminiApiKey`, `openaiApiKey`, `customApiKey`) are encrypted at rest with a non-extractable 256-bit key in IndexedDB (`webmcp_secure_vault`), preventing plain text exposure on disk.
 
 ## Tool Name Encoding & Frame Attribution
 

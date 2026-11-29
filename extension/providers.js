@@ -1,4 +1,4 @@
-import { toOpenAITools, toAnthropicTools, toGeminiDeclarations, systemInstruction } from "./schema.js";
+import { toOpenAITools, toGeminiDeclarations, systemInstruction } from "./schema.js";
 
 function json(res) {
   if (!res.ok) {
@@ -72,12 +72,26 @@ async function geminiChat({ settings, message, history, tools, executeTool, log 
     tools: [{ functionDeclarations: toGeminiDeclarations(tools) }],
   };
 
+  let totalPromptTokens = 0;
+  let totalCompletionTokens = 0;
+  let totalCachedTokens = 0;
+
   for (let step = 0; step < 8; step++) {
     const data = await fetch(url, {
       method: "POST",
       headers,
       body: JSON.stringify({ ...bodyBase, contents }),
     }).then(json);
+
+    const meta = data.usageMetadata;
+    if (meta) {
+      const prompt = meta.promptTokenCount ?? meta.prompt_token_count ?? 0;
+      const completion = meta.candidatesTokenCount ?? meta.candidates_token_count ?? 0;
+      const cached = meta.cachedContentTokenCount ?? meta.cached_content_token_count ?? 0;
+      totalPromptTokens = prompt;
+      totalCompletionTokens += completion;
+      if (cached > 0) totalCachedTokens = Math.max(totalCachedTokens, cached);
+    }
 
     const candidate = data.candidates?.[0];
     const parts = candidate?.content?.parts || [];
@@ -89,10 +103,16 @@ async function geminiChat({ settings, message, history, tools, executeTool, log 
 
     if (!functionCalls.length) {
       if (!text) throw new Error("Gemini returned an empty response");
-      log(`AI result: ${text}`);
+      const usage = (totalPromptTokens > 0 || totalCompletionTokens > 0) ? {
+        promptTokens: totalPromptTokens,
+        completionTokens: totalCompletionTokens,
+        totalTokens: totalPromptTokens + totalCompletionTokens,
+        ...(totalCachedTokens > 0 ? { cachedTokens: totalCachedTokens } : {}),
+      } : null;
+      log(`AI result: ${text}`, { usage });
       history.push({ role: "user", parts: [{ text: message }] });
       history.push({ role: "model", parts: parts.length ? parts : [{ text }] });
-      return text;
+      return { text, usage };
     }
 
     contents.push({ role: "model", parts });
@@ -130,6 +150,10 @@ async function openaiCompatibleChat({
   if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
   const openaiTools = toOpenAITools(tools);
 
+  let totalPromptTokens = 0;
+  let totalCompletionTokens = 0;
+  let totalCachedTokens = 0;
+
   for (let step = 0; step < 8; step++) {
     const data = await fetch(url, {
       method: "POST",
@@ -142,6 +166,16 @@ async function openaiCompatibleChat({
       }),
     }).then(json);
 
+    const raw = data.usage;
+    if (raw) {
+      const prompt = raw.prompt_tokens ?? 0;
+      const completion = raw.completion_tokens ?? 0;
+      const cached = raw.prompt_tokens_details?.cached_tokens ?? raw.cached_tokens ?? 0;
+      totalPromptTokens = prompt;
+      totalCompletionTokens += completion;
+      if (cached > 0) totalCachedTokens = Math.max(totalCachedTokens, cached);
+    }
+
     const choice = data.choices?.[0]?.message;
     if (!choice) throw new Error("Empty chat completion");
     messages.push(choice);
@@ -149,10 +183,16 @@ async function openaiCompatibleChat({
     if (!toolCalls.length) {
       const text = (choice.content || "").trim();
       if (!text) throw new Error("Model returned no text");
-      log(`AI result: ${text}`);
+      const usage = (totalPromptTokens > 0 || totalCompletionTokens > 0) ? {
+        promptTokens: totalPromptTokens,
+        completionTokens: totalCompletionTokens,
+        totalTokens: totalPromptTokens + totalCompletionTokens,
+        ...(totalCachedTokens > 0 ? { cachedTokens: totalCachedTokens } : {}),
+      } : null;
+      log(`AI result: ${text}`, { usage });
       history.push({ role: "user", content: message });
       history.push({ role: "assistant", content: text });
-      return text;
+      return { text, usage };
     }
 
     const mapped = toolCalls.map((tc) => ({
@@ -170,59 +210,6 @@ async function openaiCompatibleChat({
     }
   }
   throw new Error("OpenAI-compatible tool loop exceeded 8 steps");
-}
-
-async function anthropicChat({ settings, message, history, tools, executeTool, log }) {
-  const url = "https://api.anthropic.com/v1/messages";
-  const messages = [...history, { role: "user", content: message }];
-  const bodyBase = {
-    model: settings.anthropicModel || "claude-sonnet-4-5",
-    max_tokens: 4096,
-    system: systemInstruction(),
-    tools: toAnthropicTools(tools),
-  };
-
-  for (let step = 0; step < 8; step++) {
-    const data = await fetch(url, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-api-key": settings.anthropicApiKey,
-        "anthropic-version": "2023-06-01",
-        "anthropic-dangerous-direct-browser-access": "true",
-      },
-      body: JSON.stringify({ ...bodyBase, messages }),
-    }).then(json);
-
-    const content = data.content || [];
-    const toolUses = content.filter((b) => b.type === "tool_use");
-    const text = content.filter((b) => b.type === "text").map((b) => b.text).join("\n").trim();
-    messages.push({ role: "assistant", content });
-
-    if (!toolUses.length) {
-      if (!text) throw new Error("Anthropic returned an empty response");
-      log(`AI result: ${text}`);
-      history.push({ role: "user", content: message });
-      history.push({ role: "assistant", content });
-      return text;
-    }
-
-    const results = await runToolLoop({
-      calls: toolUses.map((t) => ({ id: t.id, name: t.name, args: t.input || {} })),
-      executeTool,
-      log,
-    });
-    messages.push({
-      role: "user",
-      content: results.map((r) => ({
-        type: "tool_result",
-        tool_use_id: r.id,
-        content: stringifyResult(r.ok ? r.result : { error: r.error }),
-        is_error: !r.ok,
-      })),
-    });
-  }
-  throw new Error("Anthropic tool loop exceeded 8 steps");
 }
 
 function safeParse(value) {
@@ -267,26 +254,11 @@ export async function sendPrompt({ settings, message, history, tools, executeToo
   if (provider === "gemini") {
     return geminiChat({ settings, message, history, tools, executeTool, log });
   }
-  if (provider === "anthropic") {
-    return anthropicChat({ settings, message, history, tools, executeTool, log });
-  }
   if (provider === "openai") {
     return openaiCompatibleChat({
       baseUrl: settings.openaiBaseUrl || "https://api.openai.com/v1",
       apiKey: settings.openaiApiKey,
       model: settings.openaiModel || "gpt-4o-mini",
-      message,
-      history,
-      tools,
-      executeTool,
-      log,
-    });
-  }
-  if (provider === "ollama") {
-    return openaiCompatibleChat({
-      baseUrl: `${(settings.ollamaBaseUrl || "http://127.0.0.1:11434").replace(/\/$/, "")}/v1`,
-      apiKey: "ollama",
-      model: settings.ollamaModel || "llama3.1",
       message,
       history,
       tools,

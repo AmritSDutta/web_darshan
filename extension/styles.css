@@ -519,6 +519,46 @@ h2 {
   white-space: pre-wrap;
 }
 
+.msg-token-badge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.6875rem;
+  margin-top: 5px;
+  padding: 4px 6px;
+  color: var(--muted);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  user-select: none;
+}
+
+.token-badge-model {
+  font-weight: 600;
+  color: var(--text);
+  background: rgba(0, 0, 0, 0.05);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+.token-badge-counts {
+  color: var(--muted);
+}
+
+.token-badge-cached {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-weight: 600;
+  background: #ecfdf5;
+  color: #065f46;
+  border: 1px solid #a7f3d0;
+}
+
 .chat-msg.tool-call-msg,
 .chat-msg.tool-result-msg {
   align-self: stretch;
@@ -976,5 +1016,17 @@ fieldset label {
   .active-model-pill {
     background: #27272a;
     color: #e4e4e7;
+  }
+  .msg-token-badge {
+    background: #18181b;
+    border-color: #3f3f46;
+  }
+  .token-badge-model {
+    background: rgba(255, 255, 255, 0.1);
+  }
+  .token-badge-cached {
+    background: rgba(16, 185, 129, 0.15);
+    color: #34d399;
+    border-color: rgba(52, 211, 153, 0.3);
   }
 }

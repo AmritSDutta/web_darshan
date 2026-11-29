@@ -1,6 +1,6 @@
 import { encryptString, decryptString } from "./crypto.js";
 
-const SENSITIVE_KEYS = ["geminiApiKey", "openaiApiKey", "anthropicApiKey", "customApiKey"];
+const SENSITIVE_KEYS = ["geminiApiKey", "openaiApiKey", "customApiKey"];
 
 const DEFAULTS = {
   provider: "gemini",
@@ -9,10 +9,6 @@ const DEFAULTS = {
   openaiApiKey: "",
   openaiBaseUrl: "https://api.openai.com/v1",
   openaiModel: "gpt-4o-mini",
-  anthropicApiKey: "",
-  anthropicModel: "claude-sonnet-4-5",
-  ollamaBaseUrl: "http://127.0.0.1:11434",
-  ollamaModel: "llama3.1",
   customBaseUrl: "",
   customApiKey: "",
   customModel: "gpt-4o-mini",
@@ -24,8 +20,6 @@ const DEFAULTS = {
 export const PROVIDERS = [
   { id: "gemini", label: "Google Gemini", needsKey: "geminiApiKey" },
   { id: "openai", label: "OpenAI", needsKey: "openaiApiKey" },
-  { id: "anthropic", label: "Anthropic", needsKey: "anthropicApiKey" },
-  { id: "ollama", label: "Ollama (local)", needsKey: null },
   { id: "custom", label: "OpenAI-compatible", needsKey: "customApiKey" },
 ];
 

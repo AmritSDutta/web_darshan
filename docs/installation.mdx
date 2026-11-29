@@ -11,7 +11,7 @@ WebMCP Multi-Provider Inspector runs directly from source without build steps, c
 
 - **Google Chrome 116 or newer**: Supports Manifest V3 and the Side Panel API.
 - **Node.js 18+**: Required only for running the local playground server.
-- **LLM API Key**: Required for hosted providers (Gemini, OpenAI, Anthropic), or a local [Ollama](https://ollama.ai) instance.
+- **LLM API Key**: Required for Gemini or OpenAI, or access to an OpenAI-compatible endpoint.
 
 ## 1. Load Unpacked Extension in Chrome
 
@@ -73,7 +73,7 @@ Providers can be configured either directly inside the Side Panel UI or via the 
 1. Open the extension side panel in Google Chrome.
 2. Expand the **⚙ Settings & Configuration** collapsible accordion directly beneath the header (or click the header gear icon).
 3. The summary line displays your active configuration pill (e.g., `Gemini • gemini-2.5-flash`).
-4. Select your provider (**Gemini**, **OpenAI**, **Anthropic**, **Ollama**, or **OpenAI-Compatible**). Context-specific fields (API key, model, Base URL) dynamically appear.
+4. Select your provider (**Gemini**, **OpenAI**, or **OpenAI-Compatible**). Context-specific fields (API key, model, Base URL) dynamically appear.
 5. Click **⚡ Test Connection** to send an instant ping probe. The probe measures round-trip latency in milliseconds and verifies authentication before you commit changes.
 6. Click **Save Settings** to persist your credentials securely.
 
@@ -86,8 +86,6 @@ Providers can be configured either directly inside the Side Panel UI or via the 
 | --- | --- | --- | --- |
 | **Google Gemini** | Gemini API Key | `gemini-2.5-flash` | Managed by Google REST endpoint |
 | **OpenAI** | OpenAI API Key | `gpt-4o-mini` | Must be HTTPS or localhost HTTP |
-| **Anthropic** | Anthropic API Key | `claude-sonnet-4-5` | Must be HTTPS or localhost HTTP |
-| **Ollama** | None (Local server) | `llama3.1` | `http://127.0.0.1:11434` |
 | **OpenAI-Compatible** | API Key (Optional) | Custom | Must be HTTPS or localhost HTTP |
 
 > [!NOTE]

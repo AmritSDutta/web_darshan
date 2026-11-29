@@ -32,16 +32,12 @@ const fields = [
   "openaiApiKey",
   "openaiBaseUrl",
   "openaiModel",
-  "anthropicApiKey",
-  "anthropicModel",
-  "ollamaBaseUrl",
-  "ollamaModel",
   "customBaseUrl",
   "customApiKey",
   "customModel",
 ];
 // Each provider's key is sent to that provider's base URL.
-const baseUrlIds = ["openaiBaseUrl", "ollamaBaseUrl", "customBaseUrl"];
+const baseUrlIds = ["openaiBaseUrl", "customBaseUrl"];
 for (const id of fields) {
   const el = document.getElementById(id);
   if (el) el.value = settings[id] || "";
@@ -92,19 +88,15 @@ if (testConnectionBtn) {
     const keyFieldMap = {
       gemini: "geminiApiKey",
       openai: "openaiApiKey",
-      anthropic: "anthropicApiKey",
       custom: "customApiKey",
     };
     const urlFieldMap = {
       openai: "openaiBaseUrl",
-      ollama: "ollamaBaseUrl",
       custom: "customBaseUrl",
     };
     const modelFieldMap = {
       gemini: "geminiModel",
       openai: "openaiModel",
-      anthropic: "anthropicModel",
-      ollama: "ollamaModel",
       custom: "customModel",
     };
 

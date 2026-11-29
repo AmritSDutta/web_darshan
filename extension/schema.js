@@ -51,15 +51,6 @@ export function toOpenAITools(tools) {
   }));
 }
 
-export function toAnthropicTools(tools) {
-  const { list, describe } = prepare(tools);
-  return list.map((tool) => ({
-    name: encodeToolName(tool.frameId, tool.name),
-    description: describe(tool),
-    input_schema: tool.inputSchema || { type: "object", properties: {} },
-  }));
-}
-
 export function toGeminiDeclarations(tools) {
   const { list, describe } = prepare(tools);
   return list.map((tool) => ({

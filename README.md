@@ -10,13 +10,12 @@ The repository also contains a small local playground site. The playground inclu
 - Live "⚡ Test Connection" latency probe to verify provider endpoints and credentials instantly
 - Collapsible WebMCP tools & manual execution accordion with live tool count badge
 - Full chat-like conversation window with user bubbles, assistant response cards, in-stream collapsible tool activity cards, and docked input
+- Real-time token usage reporting on agent replies, displaying total tokens, in/out breakdown, and cached token pills (`💾 X cached`)
 - AES-GCM-256 encrypted credential storage via Web Cryptography API and a non-extractable IndexedDB key
 - Manual tool execution with JSON arguments and collapsible tool output
 - Text providers:
   - Google Gemini
   - OpenAI
-  - Anthropic
-  - Ollama
   - Any OpenAI-compatible endpoint
 - An approval prompt before the model runs a tool that can change the page; tools marked read-only run instantly
 - Tools from the page's own origin by default, with an opt-in for tools from other origins
@@ -26,7 +25,7 @@ The repository also contains a small local playground site. The playground inclu
 
 - Google Chrome 116 or newer
 - A modern Node.js installation if you want to run the local playground
-- An API key for the provider you plan to use, except for local Ollama
+- An API key for the provider you plan to use (Gemini, OpenAI, or an OpenAI-compatible service)
 
 The extension itself has no package dependencies. There is no compilation or bundling step.
 
@@ -81,8 +80,6 @@ Open the extension side panel and choose **Settings**, or open the extension's o
 | --- | --- | --- |
 | Google Gemini | Gemini API key | `gemini-2.5-flash` |
 | OpenAI | API key, optional base URL and model | `https://api.openai.com/v1`, `gpt-4o-mini` |
-| Anthropic | API key and model | `claude-sonnet-4-5` |
-| Ollama | Running local Ollama server and model | `http://127.0.0.1:11434`, `llama3.1` |
 | OpenAI-compatible | Base URL, API key if required, and model | No base URL by default |
 
 Provider keys are encrypted with AES-GCM-256 via the Web Cryptography API using a non-extractable master key stored in IndexedDB before saving to Chrome's `chrome.storage.local`. Each key is sent only to the endpoint configured for its provider, which must use `https`, or `http` on localhost. Do not use this extension to store keys on a shared or untrusted Chrome profile.
@@ -144,7 +141,6 @@ Tool annotations are written by the page. The prompt protects you from injected 
 - **Tools from an iframe are missing:** Tick **Include tools from other origins** in the side panel.
 - **A request stops with "The tool list belongs to another tab":** You switched tabs while the model was working. Send the request again.
 - **A provider is marked “not configured”:** Open Settings, select the provider, enter the required API key or endpoint, and save.
-- **Ollama requests fail:** Start Ollama, verify the configured base URL, and make sure the selected model is available locally.
 - **The playground cannot be opened:** Confirm the server is running and that you are using the port shown in the terminal. Set `PORT` if port 8000 is already in use.
 - **The playground cannot be opened from another device:** The server accepts connections from this machine only. Start it with `HOST=0.0.0.0` to share it.
 

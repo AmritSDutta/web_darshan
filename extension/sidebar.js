@@ -87,19 +87,20 @@ for (const model of GEMINI_TEXT_MODELS) {
 
 crossOriginToggle.checked = settings.includeCrossOriginTools === true;
 
+function getActiveModelName() {
+  const p = settings.provider;
+  if (p === "gemini") return settings.geminiModel || "gemini-2.5-flash";
+  if (p === "openai") return settings.openaiModel || "gpt-4o-mini";
+  if (p === "custom") return settings.customModel || "gpt-4o-mini";
+  return p;
+}
+
 function updateActiveModelPill() {
   if (!activeProviderModelPill) return;
   const p = settings.provider;
   const providerObj = PROVIDERS.find((item) => item.id === p);
   const providerName = providerObj ? providerObj.label.replace(/\s*\(.*\)/, "") : p;
-  const modelMap = {
-    gemini: settings.geminiModel || "gemini-2.5-flash",
-    openai: settings.openaiModel || "gpt-4o-mini",
-    anthropic: settings.anthropicModel || "claude-sonnet-4-5",
-    ollama: settings.ollamaModel || "llama3.1",
-    custom: settings.customModel || "gpt-4o-mini",
-  };
-  const currentModel = modelMap[p] || p;
+  const currentModel = getActiveModelName();
   activeProviderModelPill.textContent = `${providerName} • ${currentModel}`;
 }
 
@@ -113,8 +114,6 @@ function refreshModelUi() {
     modelTextInput.classList.remove("is-hidden");
     const providerModelMap = {
       openai: settings.openaiModel,
-      anthropic: settings.anthropicModel,
-      ollama: settings.ollamaModel,
       custom: settings.customModel,
     };
     modelTextInput.value = providerModelMap[settings.provider] || "";
@@ -125,30 +124,27 @@ function refreshModelUi() {
 
 function refreshSettingsUi() {
   const p = settings.provider;
-  const hasKey = p !== "ollama";
+  const hasKey = true;
   if (settingsApiKeyGroup) settingsApiKeyGroup.classList.toggle("is-hidden", !hasKey);
   if (hasKey && settingsApiKeyInput) {
     const keyMap = {
       gemini: "geminiApiKey",
       openai: "openaiApiKey",
-      anthropic: "anthropicApiKey",
       custom: "customApiKey",
     };
     settingsApiKeyInput.value = settings[keyMap[p]] || "";
   }
 
-  const hasBaseUrl = p === "openai" || p === "ollama" || p === "custom";
+  const hasBaseUrl = p === "openai" || p === "custom";
   if (settingsBaseUrlGroup) settingsBaseUrlGroup.classList.toggle("is-hidden", !hasBaseUrl);
   if (hasBaseUrl && settingsBaseUrlInput) {
     const urlMap = {
       openai: "openaiBaseUrl",
-      ollama: "ollamaBaseUrl",
       custom: "customBaseUrl",
     };
     settingsBaseUrlInput.value = settings[urlMap[p]] || "";
     const placeholderMap = {
       openai: "https://api.openai.com/v1",
-      ollama: "http://127.0.0.1:11434",
       custom: "https://api.your-endpoint.com/v1",
     };
     settingsBaseUrlInput.placeholder = placeholderMap[p] || "";
@@ -196,8 +192,6 @@ modelTextInput.onchange = async () => {
   if (!val) return;
   const fieldMap = {
     openai: "openaiModel",
-    anthropic: "anthropicModel",
-    ollama: "ollamaModel",
     custom: "customModel",
   };
   const field = fieldMap[settings.provider];
@@ -258,8 +252,6 @@ if (testConnectionBtn) {
     const modelMap = {
       gemini: settings.geminiModel || "gemini-2.5-flash",
       openai: settings.openaiModel || "gpt-4o-mini",
-      anthropic: settings.anthropicModel || "claude-sonnet-4-5",
-      ollama: settings.ollamaModel || "llama3.1",
       custom: settings.customModel || "gpt-4o-mini",
     };
     const enteredKey = settingsApiKeyInput ? settingsApiKeyInput.value.trim() : "";
@@ -297,10 +289,6 @@ if (saveSettingsBtn) {
     } else if (p === "openai") {
       patch.openaiApiKey = settingsApiKeyInput.value.trim();
       patch.openaiBaseUrl = settingsBaseUrlInput.value.trim() || "https://api.openai.com/v1";
-    } else if (p === "anthropic") {
-      patch.anthropicApiKey = settingsApiKeyInput.value.trim();
-    } else if (p === "ollama") {
-      patch.ollamaBaseUrl = settingsBaseUrlInput.value.trim() || "http://127.0.0.1:11434";
     } else if (p === "custom") {
       patch.customApiKey = settingsApiKeyInput.value.trim();
       patch.customBaseUrl = settingsBaseUrlInput.value.trim();
@@ -539,11 +527,45 @@ function appendChatMessage(type, payload) {
     const sender = document.createElement("div");
     sender.className = "msg-sender";
     sender.textContent = "Assistant";
+    const textContent = typeof payload === "string" ? payload : (payload?.text || "");
     const content = document.createElement("div");
     content.className = "msg-content";
-    content.textContent = payload;
+    content.textContent = textContent;
     msg.appendChild(sender);
     msg.appendChild(content);
+
+    const usage = typeof payload === "object" ? payload?.usage : null;
+    const provider = (typeof payload === "object" && payload?.provider) ? payload.provider : settings.provider;
+    const model = (typeof payload === "object" && payload?.model) ? payload.model : getActiveModelName();
+
+    if (usage || model) {
+      const badge = document.createElement("div");
+      badge.className = "msg-token-badge";
+
+      const modelTag = document.createElement("span");
+      modelTag.className = "token-badge-model";
+      const icon = provider === "gemini" ? "✨" : provider === "openai" ? "⚡" : "🤖";
+      const providerLabel = provider === "gemini" ? "Gemini" : provider === "openai" ? "OpenAI" : "Custom";
+      modelTag.textContent = `${icon} ${providerLabel} • ${model}`;
+      badge.appendChild(modelTag);
+
+      if (usage) {
+        const tokenDetails = document.createElement("span");
+        tokenDetails.className = "token-badge-counts";
+        tokenDetails.textContent = `${usage.totalTokens.toLocaleString()} tokens (${usage.promptTokens.toLocaleString()} in / ${usage.completionTokens.toLocaleString()} out)`;
+        badge.appendChild(tokenDetails);
+
+        if (usage.cachedTokens && usage.cachedTokens > 0) {
+          const cachedPill = document.createElement("span");
+          cachedPill.className = "token-badge-cached";
+          cachedPill.textContent = `💾 ${usage.cachedTokens.toLocaleString()} cached`;
+          badge.appendChild(cachedPill);
+        }
+      }
+
+      msg.appendChild(badge);
+    }
+
     chatMessages.appendChild(msg);
   } else if (type === "tool_call") {
     const msg = document.createElement("div");
@@ -632,7 +654,7 @@ async function promptAI() {
   promptBtn.disabled = true;
   trace.push({ userPrompt: text, provider: settings.provider });
   try {
-    await sendPrompt({
+    const res = await sendPrompt({
       settings,
       message: text,
       history,
@@ -640,6 +662,9 @@ async function promptAI() {
       executeTool: (name, inputArgs, frameId) => guardedExecute(tab, name, inputArgs, frameId),
       log: logPrompt,
     });
+    if (res?.usage) {
+      trace.push({ tokenUsage: res.usage });
+    }
   } finally {
     hideThinking();
     refreshProviderUi();
@@ -800,9 +825,14 @@ function updateDefaultValueForInputArgs() {
   inputArgsText.value = JSON.stringify(template, null, 2);
 }
 
-function logPrompt(text) {
+function logPrompt(text, meta) {
   if (promptResults) {
     promptResults.textContent += `${text}\n`;
+    if (meta?.usage) {
+      const u = meta.usage;
+      const cachedPart = u.cachedTokens ? `, ${u.cachedTokens.toLocaleString()} cached` : "";
+      promptResults.textContent += `[Tokens: ${u.totalTokens.toLocaleString()} (${u.promptTokens.toLocaleString()} in / ${u.completionTokens.toLocaleString()} out${cachedPart})]\n`;
+    }
     promptResults.scrollTop = promptResults.scrollHeight;
   }
 
@@ -827,7 +857,12 @@ function logPrompt(text) {
   }
 
   if (text.startsWith("AI result: ")) {
-    appendChatMessage("assistant", text.slice(11).trim());
+    appendChatMessage("assistant", {
+      text: text.slice(11).trim(),
+      usage: meta?.usage,
+      provider: settings.provider,
+      model: getActiveModelName(),
+    });
     return;
   }
 

@@ -14,9 +14,9 @@ The repository includes a local playground environment with a WebMCP polyfill, a
 - **Active Tab Tool Discovery**: Automatically queries the active page and its frames for declared `document.modelContext` tools, reflecting real-time tool count in the toolbar badge.
 - **In-UI Settings & Live Connection Probe**: Collapsible settings accordion housing provider and model selectors, API keys, Base URLs, and an instant "⚡ Test Connection" latency probe inspired by `b_aassistant`.
 - **Collapsible WebMCP Tools Accordion**: Compact, expandable tools table with live count badge, origin tags, and manual execution interface.
-- **Full Chat-Like Window**: Conversational message stream with user bubbles, assistant cards, in-stream collapsible tool activity cards, thinking indicator, and docked input.
+- **Full Chat-Like Window & Live Token Usage**: Conversational message stream with user bubbles, assistant cards, in-stream collapsible tool activity cards, thinking indicator, docked input, and live model/token badges showing total tokens, prompt input/output breakdown, and cached token counts (`💾 X cached`) inspired by `b_aassistant`.
 - **AES-GCM-256 Encrypted Credential Vault**: Secures API keys stored in local browser storage using the Web Cryptography API (`crypto.subtle`) with a non-extractable IndexedDB master key.
-- **Multi-Provider Text Execution**: Supports Google Gemini, OpenAI, Anthropic Claude, local Ollama, and generic OpenAI-compatible endpoints with automated tool schema translation.
+- **Multi-Provider Text Execution**: Supports Google Gemini, OpenAI, and generic OpenAI-compatible endpoints with automated tool schema translation and multi-turn tool loops.
 - **Guarded Execution Gate**: Prevents prompt injection and untrusted mutations by prompting users before invoking tools that may alter the page, while safely running annotated read-only tools without friction.
 - **Origin Scoping & Frame Isolation**: Separates same-origin tools from cross-origin iframes with an explicit opt-in toggle and per-tab isolation.
 - **Zero Build Dependencies**: Runs completely unpacked with native ES modules, vanilla JavaScript, and a zero-dependency local Node server.
@@ -35,7 +35,7 @@ flowchart TD
   Prompt -->|Allow Once / Always| Exec
   Prompt -->|Deny| Abort["Reject Execution"]
   Exec --> Bridge
-  SidePanel --> Providers["Model Providers (Gemini / OpenAI / Claude / Ollama)"]
+  SidePanel --> Providers["Model Providers (Gemini / OpenAI / OpenAI-Compatible)"]
 ```
 
 ## Repository Structure

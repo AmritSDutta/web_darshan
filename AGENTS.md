@@ -15,7 +15,7 @@ The extension is loaded unpacked from `extension/`. The playground is served fro
 - `extension/content.js` bridges the extension to the page (`extension/injected.js` runs in the main world).
 - `extension/injected.js` communicates with `document.modelContext` in the page context.
 - `extension/sidebar.html` and `extension/sidebar.js` implement the side panel, tool listing, manual execution, and text requests. Tool calls requested by the model pass through `guardedExecute`, which applies the approval prompt and the tab check.
-- `extension/providers.js` implements Gemini, OpenAI, Anthropic, Ollama, and OpenAI-compatible text requests.
+- `extension/providers.js` implements Gemini, OpenAI, and OpenAI-compatible text requests with live token usage and cached token tracking.
 - `extension/connection-tester.js` performs single-turn probe pings across providers to verify credentials and measure round-trip latency.
 - `extension/crypto.js` provides AES-GCM-256 encryption for stored credentials using the Web Cryptography API and a non-extractable master key stored in IndexedDB.
 - `extension/storage.js` contains provider defaults, supported models, and Chrome local-storage helpers with transparent encryption/decryption.

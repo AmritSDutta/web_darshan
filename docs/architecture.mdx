@@ -67,7 +67,7 @@ flowchart TD
 - Serves as the primary user interface inside Chrome's native Side Panel.
 - **In-UI Settings & Diagnostic Probe**: Collapsible panel housing provider/model selection, API keys, Base URLs, safety toggles, and the "⚡ Test Connection" latency probe.
 - **Collapsible Tools Accordion**: Compact, expandable pane displaying discovered WebMCP tools, cross-origin toggles, and manual tool execution (`toolNames`, `inputArgsText`, `executeBtn`).
-- **Complete Chat Window**: Message stream with user bubbles, assistant cards, in-stream expandable tool activity cards, and a docked bottom input bar.
+- **Complete Chat Window**: Message stream with user bubbles, assistant cards, in-stream expandable tool activity cards, docked bottom input bar, and live token usage badges (total tokens, in/out breakdown, and cached token pills).
 - Hosts the **Guarded Execution Gate** (`guardedExecute`), intercepting all model-driven tool calls.
 
 ### 5. Options Page (`options.js` & `options.html`)
@@ -78,11 +78,11 @@ flowchart TD
 
 ### 6. Encrypted Storage Vault (`crypto.js` & `storage.js`)
 - Generates a 256-bit AES-GCM master key marked `extractable: false` stored in extension IndexedDB (`webmcp_secure_vault`).
-- Automatically encrypts sensitive provider keys (`geminiApiKey`, `openaiApiKey`, `anthropicApiKey`, `customApiKey`) with a fresh 12-byte IV per write before saving to `chrome.storage.local`.
+- Automatically encrypts sensitive provider keys (`geminiApiKey`, `openaiApiKey`, `customApiKey`) with a fresh 12-byte IV per write before saving to `chrome.storage.local`.
 - Transparently decrypts credentials into memory upon `loadSettings()`, preventing plain text key storage on disk.
 
 ### 7. Connection Diagnostic Probe (`connection-tester.js`)
-- Performs lightweight, single-turn probe pings across Gemini, OpenAI, Anthropic, Ollama, and Custom endpoints.
+- Performs lightweight, single-turn probe pings across Gemini, OpenAI, and Custom endpoints.
 - Measures round-trip network latency in milliseconds and verifies authentication before saving or executing prompts.
 
 ## Context Boundary Invariants
