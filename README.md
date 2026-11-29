@@ -7,6 +7,7 @@ The repository also contains a small local playground site. The playground inclu
 ## Features
 
 - Chrome Manifest V3 side panel with in-UI collapsible settings and active model indicator
+- Top-right theme picker with five vibrant palettes: 🌈 Aurora (default vibrant dark), 🌊 Ocean Teal, 🌸 Sunset Cyberpunk, ☀️ Vibrant Light, and 🖤 Classic Dark
 - Live "⚡ Test Connection" latency probe to verify provider endpoints and credentials instantly
 - Collapsible WebMCP tools & manual execution accordion with live tool count badge
 - Full chat-like conversation window with user bubbles, assistant response cards, in-stream collapsible tool activity cards, and docked input

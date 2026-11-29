@@ -25,6 +25,7 @@ The extension is loaded unpacked from `extension/`. The playground is served fro
 - `extension/connection-tester.js` performs single-turn probe pings across providers to verify credentials and measure round-trip latency.
 - `extension/crypto.js` provides AES-GCM-256 encryption for stored credentials using the Web Cryptography API and a non-extractable master key stored in IndexedDB.
 - `extension/storage.js` contains provider defaults, supported models, and Chrome local-storage helpers with transparent encryption/decryption.
+- `extension/styles.css` implements the appearance system with 5 theme palettes (Aurora, Ocean Teal, Sunset Cyberpunk, Vibrant Light, Classic Dark) applied via `data-theme` on extension roots.
 - `extension/utils.js` resolves frame origins from `webNavigation`, checks whether a URL is trustworthy, and encodes tool names.
 - `public/js/webmcp-polyfill.js` provides `document.modelContext` for the local playground.
 - `public/js/playground.js` registers and exercises the sample tools.
@@ -53,6 +54,7 @@ The extension is loaded unpacked from `extension/`. The playground is served fro
 - Tool calls and chat history belong to the tab whose tools are listed (`toolsTabId`); they must not carry over to another tab.
 - Provider-specific request and tool schemas are centralized in `providers.js` and `schema.js`; update all affected provider paths when changing the tool shape, including the approval gate.
 - Extension pages run under the CSP in `extension/manifest.json`: no inline script, no inline style, no remote subresources. Keep styles in CSS files and toggle classes instead of `style.display`.
+- The extension's theme engine applies strictly to extension pages (`sidebar.html`, `options.html`); never inject theme styles, CSS overrides, or visual modifications into inspected web pages or the local playground.
 - API keys and provider settings must remain in `chrome.storage.local`; never hardcode credentials or commit secrets.
 - Keep the playground usable without native WebMCP by maintaining the polyfill contract.
 

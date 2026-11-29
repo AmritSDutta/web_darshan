@@ -15,7 +15,16 @@ const DEFAULTS = {
   suggestUserPrompt: true,
   confirmToolCalls: true,
   includeCrossOriginTools: false,
+  theme: "aurora",
 };
+
+export const THEMES = [
+  { id: "aurora", label: "🌈 Aurora" },
+  { id: "ocean", label: "🌊 Ocean" },
+  { id: "sunset", label: "🌸 Sunset" },
+  { id: "light", label: "☀️ Light" },
+  { id: "dark", label: "🖤 Classic" },
+];
 
 export const PROVIDERS = [
   { id: "gemini", label: "Google Gemini", needsKey: "geminiApiKey" },

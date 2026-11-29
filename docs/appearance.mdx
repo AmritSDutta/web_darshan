@@ -1,0 +1,62 @@
+---
+title: Appearance & Themes
+description: Overview of the 5-theme color system, CSS custom property architecture, and UI styling in WebMCP Inspector.
+---
+
+# Appearance & Themes
+
+WebMCP Inspector provides a vibrant, customizable appearance engine with five distinct theme palettes. The extension UI is designed for visual clarity, ergonomic readability, and high contrast during multi-turn LLM and WebMCP tool inspection sessions.
+
+## Theme Architecture
+
+The styling system is built entirely on native CSS custom properties without bundlers, preprocessors, or external dependencies.
+
+Themes are applied via the `data-theme` attribute on the root `<html>` and `<body>` elements of the extension surfaces (`sidebar.html` and `options.html`).
+
+```mermaid
+flowchart LR
+    Picker["Header Theme Dropdown\n(#themeSelect)"] --> Storage["chrome.storage.local\n(settings.theme)"]
+    Storage --> Apply["applyTheme(theme)"]
+    Apply --> DomAttr["document.documentElement.dataset.theme\ndocument.body.dataset.theme"]
+    DomAttr --> Styles["styles.css\n([data-theme='...'])"]
+    Styles --> Palette["Active Theme Palette\n(Colors, Gradients, Cards, Badges)"]
+```
+
+## Available Themes
+
+| Theme | Identifier | Type | Characteristics |
+| --- | --- | --- | --- |
+| 🌈 **Aurora** | `aurora` | Dark (Default) | Deep cosmic navy/slate (`#0b0f19`), electric indigo/violet gradients, mint and cyan accents. |
+| 🌊 **Ocean Teal** | `ocean` | Dark | Marine blue/slate (`#071620`), glowing aqua/cyan (`#0ea5e9`), and teal highlights. |
+| 🌸 **Sunset Cyberpunk** | `sunset` | Dark | Deep plum/berry (`#150b21`), vivid magenta/rose (`#ec4899`), amber, and violet accents. |
+| ☀️ **Vibrant Light** | `light` | Light | High-contrast crisp canvas (`#f1f5fd`), rich royal blue gradients, and clean card borders. |
+| 🖤 **Classic Dark** | `dark` | Dark | Minimalist, high-contrast monochrome dark theme (`#121212` / `#1e1e1e`). |
+
+## Quick Theme Switching
+
+The theme dropdown selector is located in the **top-right corner of the side panel header**, positioned directly next to the Settings (⚙) button:
+
+- **Instant Switching**: Selecting any theme applies CSS variables immediately without page reloads.
+- **Persistence**: Selections are saved to `chrome.storage.local` under the `theme` key and persist across tabs and browser restarts.
+- **Options Page Support**: The standalone settings page (`options.html`) includes a matching Appearance section to configure the default theme.
+
+## Visual Hierarchy & Component Treatments
+
+### 1. App Header
+The extension title displays a vivid gradient mask using `-webkit-background-clip: text` matching the active theme's accent gradient.
+
+### 2. Conversational Message Stream
+- **User Message Bubbles**: Rounded asymmetrical bubbles with theme-specific linear gradients (`linear-gradient(135deg, ...)`) and soft colored drop shadows.
+- **Assistant Cards**: Neutral card surfaces framed with a solid left accent border (`border-left: 3px solid var(--accent)`) and subtle theme borders.
+- **Tool Execution Blocks**: Collapsible in-stream summaries with themed code payloads and distinct status outlines.
+
+### 3. Tool Badges & Token Metrics
+- **Read-Only Tools**: Styled in soft emerald/mint pills (`#34d399` text / `rgba(16, 185, 129, 0.18)` background).
+- **Mutating Tools**: Styled in warning amber pills (`#fbbf24` text / `rgba(245, 158, 11, 0.18)` background).
+- **Token Badges**: Live model, input, output, and cached token pills with dedicated colored tints.
+
+## Webpage Isolation Invariant
+
+> [!IMPORTANT]
+> The extension's theme engine applies **strictly and exclusively** to extension pages (`sidebar.html` and `options.html`).
+> The extension never injects theme styles, CSS overrides, or visual modifications into inspected web pages or the local playground.

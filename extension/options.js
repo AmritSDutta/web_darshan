@@ -3,6 +3,7 @@ import {
   saveSettings,
   PROVIDERS,
   GEMINI_TEXT_MODELS,
+  THEMES,
 } from "./storage.js";
 import { isTrustworthyUrl } from "./utils.js";
 import { testProviderConnection } from "./connection-tester.js";
@@ -11,7 +12,14 @@ const form = document.getElementById("settingsForm");
 const saveStatus = document.getElementById("saveStatus");
 const testConnectionBtn = document.getElementById("testConnectionBtn");
 const testConnectionStatus = document.getElementById("testConnectionStatus");
+function applyTheme(theme) {
+  const t = theme || "aurora";
+  document.documentElement.setAttribute("data-theme", t);
+  document.body.setAttribute("data-theme", t);
+}
+
 const settings = await loadSettings();
+applyTheme(settings.theme);
 let statusTimer;
 
 function fillSelect(el, values, current) {
@@ -26,6 +34,13 @@ function fillSelect(el, values, current) {
 
 fillSelect(document.getElementById("provider"), PROVIDERS, settings.provider);
 fillSelect(document.getElementById("geminiModel"), GEMINI_TEXT_MODELS, settings.geminiModel);
+const themeEl = document.getElementById("theme");
+if (themeEl) {
+  fillSelect(themeEl, THEMES, settings.theme || "aurora");
+  themeEl.onchange = () => {
+    applyTheme(themeEl.value);
+  };
+}
 
 const fields = [
   "geminiApiKey",
@@ -59,6 +74,7 @@ form.onsubmit = async (event) => {
   const patch = {
     provider: document.getElementById("provider").value,
     geminiModel: document.getElementById("geminiModel").value,
+    theme: document.getElementById("theme") ? document.getElementById("theme").value : (settings.theme || "aurora"),
     suggestUserPrompt: document.getElementById("suggestUserPrompt").checked,
     confirmToolCalls: document.getElementById("confirmToolCalls").checked,
   };

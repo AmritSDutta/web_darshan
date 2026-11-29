@@ -7,7 +7,7 @@ import {
   verifyPostApprovalOrigin,
 } from "./utils.js";
 import { generateTemplateFromSchema } from "./schema.js";
-import { loadSettings, saveSettings, PROVIDERS, GEMINI_TEXT_MODELS, providerReady } from "./storage.js";
+import { loadSettings, saveSettings, PROVIDERS, GEMINI_TEXT_MODELS, THEMES, providerReady } from "./storage.js";
 import { sendPrompt, suggestPrompt } from "./providers.js";
 import { testProviderConnection } from "./connection-tester.js";
 
@@ -54,12 +54,19 @@ const testConnectionBtn = document.getElementById("testConnectionBtn");
 const testConnectionStatus = document.getElementById("testConnectionStatus");
 const settingsConfirmToolCalls = document.getElementById("settingsConfirmToolCalls");
 const settingsSuggestPrompt = document.getElementById("settingsSuggestPrompt");
+const themeSelect = document.getElementById("themeSelect");
 const saveSettingsBtn = document.getElementById("saveSettingsBtn");
 const settingsSaveStatus = document.getElementById("settingsSaveStatus");
 const openFullOptionsLink = document.getElementById("openFullOptionsLink");
 
 const APPROVAL_TIMEOUT_MS = 60000;
 const SUGGEST_INTERVAL_MS = 15000;
+
+function applyTheme(theme) {
+  const t = theme || "aurora";
+  document.documentElement.setAttribute("data-theme", t);
+  document.body.setAttribute("data-theme", t);
+}
 
 let currentTools = [];
 let originByFrameId = {};
@@ -68,6 +75,7 @@ let toolsTabId = null;
 // Origins the user chose to trust with "Always allow", for the current tab only.
 let allowedOrigins = new Set();
 let settings = await loadSettings();
+applyTheme(settings.theme);
 let history = [];
 let historyTabId = null;
 let trace = [];
@@ -89,6 +97,22 @@ for (const model of GEMINI_TEXT_MODELS) {
   option.value = model;
   option.textContent = model;
   geminiModelSelect.appendChild(option);
+}
+
+if (themeSelect) {
+  for (const t of THEMES) {
+    const option = document.createElement("option");
+    option.value = t.id;
+    option.textContent = t.label;
+    themeSelect.appendChild(option);
+  }
+  themeSelect.value = settings.theme || "aurora";
+  themeSelect.onchange = async () => {
+    const chosen = themeSelect.value;
+    settings.theme = chosen;
+    applyTheme(chosen);
+    await saveSettings({ theme: chosen });
+  };
 }
 
 crossOriginToggle.checked = settings.includeCrossOriginTools === true;
@@ -158,6 +182,7 @@ function refreshSettingsUi() {
 
   if (settingsConfirmToolCalls) settingsConfirmToolCalls.checked = settings.confirmToolCalls !== false;
   if (settingsSuggestPrompt) settingsSuggestPrompt.checked = settings.suggestUserPrompt !== false;
+  if (themeSelect && settings.theme) themeSelect.value = settings.theme;
 
   const ready = providerReady(settings);
   if (settingsStatusBadge) {
@@ -300,6 +325,7 @@ if (saveSettingsBtn) {
     const patch = {
       confirmToolCalls: settingsConfirmToolCalls.checked,
       suggestUserPrompt: settingsSuggestPrompt.checked,
+      theme: themeSelect ? themeSelect.value : (settings.theme || "aurora"),
     };
 
     if (p === "gemini") {
@@ -328,8 +354,10 @@ if (saveSettingsBtn) {
 chrome.storage.onChanged.addListener(async (changes, area) => {
   if (area !== "local") return;
   settings = await loadSettings();
+  applyTheme(settings.theme);
   providerSelect.value = settings.provider;
   crossOriginToggle.checked = settings.includeCrossOriginTools === true;
+  if (themeSelect && settings.theme) themeSelect.value = settings.theme;
   refreshProviderUi();
 });
 
