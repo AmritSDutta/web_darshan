@@ -126,9 +126,26 @@ Tool annotations are written by the page. The prompt protects you from injected 
 - **The playground cannot be opened:** Confirm the server is running and that you are using the port shown in the terminal. Set `PORT` if port 8000 is already in use.
 - **The playground cannot be opened from another device:** The server accepts connections from this machine only. Start it with `HOST=0.0.0.0` to share it.
 
+## Documentation
+
+Comprehensive project documentation is built with docs7 in the `docs/` directory.
+
+To run the documentation preview server:
+
+```bash
+npx docs7 dev docs
+```
+
+Or using npm:
+
+```bash
+npm run docs:dev
+```
+
 ## Repository layout
 
 ```text
+docs/          docs7 documentation site (MDX pages, diagrams, configuration)
 extension/     Chrome MV3 extension source and icons
 public/        Playground HTML, CSS, JavaScript, and WebMCP polyfill
 server.js      Dependency-free static playground server
