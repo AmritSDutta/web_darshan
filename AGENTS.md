@@ -1,5 +1,11 @@
 # Agent Guide
 
+> [!IMPORTANT]
+> - **Be mindful of token usage**: Keep responses, context, and file operations token-efficient.
+> - **No subagents without asking**: Never invoke or spawn subagents without explicit user approval.
+> - **Git restrictions**: `git commit`, `git push`, and `git stash` are strictly forbidden. Only `git status` is allowed.
+> - **Avoid checking `.env` or credentials**: Never read, inspect, or dump `.env*` files, system environment variables, or private credentials.
+
 This file is for coding agents working in the repository. Human-facing setup and usage instructions belong in [README.md](README.md).
 
 ## Project purpose
