@@ -1,0 +1,70 @@
+---
+title: Guarded Execution Gate
+description: Human-in-the-loop approval workflow, prompt injection defense, and annotation rules.
+---
+
+# Guarded Execution Gate
+
+Web pages can register arbitrary tool names, schemas, and descriptions into `document.modelContext`. When a model reads these descriptions, an adversarial page or iframe can attempt **prompt injection** — crafting descriptions that coerce the model into modifying page content or exfiltrating sensitive data.
+
+The **Guarded Execution Gate** (`guardedExecute` in `extension/sidebar.js`) serves as the defense line protecting users from unauthorized or unexpected page mutations.
+
+## Decision Flow
+
+```mermaid
+flowchart TD
+  Call["Model requests tool execution"] --> TabCheck{"activeTab == toolsTabId?"}
+  TabCheck -->|No| RejectTab["Throw Error: Tool list belongs to another tab"]
+  TabCheck -->|Yes| FindTool{"Tool found in currentTools?"}
+  FindTool -->|No| RejectMissing["Throw Error: Tool not in list"]
+  FindTool -->|Yes| Annotations{"readOnlyHint == true AND consequentialHint != true?"}
+  Annotations -->|Yes| SafeExecute["Execute immediately without prompt"]
+  Annotations -->|No| ConfirmSetting{"confirmToolCalls enabled in settings?"}
+  ConfirmSetting -->|Disabled| ExecuteUnchecked["Execute without prompt"]
+  ConfirmSetting -->|Enabled| OriginCheck{"tool.origin in allowedOrigins?"}
+  OriginCheck -->|Yes| ExecuteAllowed["Execute without prompt"]
+  OriginCheck -->|No| ApprovalPrompt["Show Approval Bar in Side Panel"]
+  ApprovalPrompt --> UserDecision{"User Response"}
+  UserDecision -->|Allow Once| ExecuteOnce["Execute Tool Call"]
+  UserDecision -->|Always Allow| SaveOrigin["Add origin to allowedOrigins"] --> ExecuteOnce
+  UserDecision -->|Deny or Timeout| Decline["Throw Error: User declined tool call"]
+```
+
+## Annotation Evaluation Logic
+
+The gate inspects WebMCP tool annotations to distinguish read-only inspection from stateful actions:
+
+```javascript
+const readOnly =
+  tool.annotations?.readOnlyHint === true &&
+  tool.annotations?.consequentialHint !== true;
+```
+
+### Safety Rules
+
+1. **Explicit True Only**: An annotation is only honored if the page explicitly passed boolean `true`. Falsy, omitted, or string values (e.g. `"true"`) are treated as false.
+2. **Consequential Takes Precedence**: If a tool declares both `readOnlyHint: true` and `consequentialHint: true`, the consequential flag overrides read-only, forcing the call to be prompted.
+3. **Unannotated Tools Fail Closed**: A tool without annotations is presumed to have side effects and requires explicit user consent.
+
+## Approval UI & Options
+
+When approval is required, the side panel exposes an Approval Bar detailing:
+- The target tool name.
+- The originating URL/origin (e.g., `https://example.com` or `http://localhost:8000`).
+- The formatted JSON arguments provided by the model.
+
+### Approval Choices
+
+- **Allow once**: Approves this single tool invocation. Future invocations by the model will prompt again.
+- **Always allow from this origin**: Bypasses prompts for any tool originating from this exact origin for the duration of the current tab session.
+  - Disabled if the origin is unknown (`UNKNOWN_ORIGIN`).
+  - Purged automatically as soon as the user switches to another browser tab (`chrome.tabs.onActivated`).
+- **Deny**: Rejects the tool call immediately. An error message (`"The user declined this tool call."`) is returned to the model, allowing it to gracefully adjust its conversation.
+- **Timeout**: If the user does not respond within 30 seconds, the call automatically times out and aborts.
+
+## Manual vs. Model Execution
+
+| Execution Vector | Route | Approval Prompt |
+| --- | --- | --- |
+| **Model Function Call (Text / Voice)** | `guardedExecute` | **Prompted** unless marked read-only or origin pre-approved |
+| **User "Execute Tool" Button** | `executeTool` | **Never prompted** (explicit human intent) |

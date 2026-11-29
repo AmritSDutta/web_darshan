@@ -1,0 +1,83 @@
+---
+title: Local Playground & Polyfill
+description: Deep dive into the local test playground, sample WebMCP tools, and the browser polyfill contract.
+---
+
+# Local Playground & Polyfill
+
+The playground served from `public/` provides an interactive sandbox for validating WebMCP tools, testing LLM integrations, and verifying extension security boundaries without relying on native browser flags.
+
+## Playground Architecture
+
+The playground is composed of three components:
+
+1. **`public/js/webmcp-polyfill.js`**: Emulates the `document.modelContext` runtime when native browser support is absent.
+2. **`public/js/playground.js`**: Registers sample tools, handles UI events, and displays an Activity Log.
+3. **`public/index.html` & `public/css/playground.css`**: Renders the playground dashboard, theme controls, note board, and catalog.
+
+```mermaid
+flowchart TD
+  Server["server.js (127.0.0.1:8000)"] --> Browser["Browser Tab (http://localhost:8000)"]
+  Browser --> Polyfill["webmcp-polyfill.js (document.modelContext)"]
+  Polyfill --> PG["playground.js (Tool Registration)"]
+  PG --> Tools["Registered Tools (5 Sample Tools)"]
+  Tools --> Activity["Activity Log & Live DOM Updates"]
+```
+
+## Sample Tools Catalog
+
+The playground defines five representative tools demonstrating different argument schemas and WebMCP annotation behaviors:
+
+| Tool Name | Type | Annotations | Purpose |
+| --- | --- | --- | --- |
+| `get_page_info` | Query | `readOnlyHint: true` | Returns page title, URL, viewport dimensions, and timestamp. Runs instantly without approval prompt. |
+| `list_notes` | Query | `readOnlyHint: true` | Fetches the current list of notes stored in the page state. Runs without prompt. |
+| `append_note` | Mutation | None (defaults to guarded) | Appends a text note to the DOM. Prompts user for approval before running. |
+| `set_theme` | Mutation | None (defaults to guarded) | Toggles the page visual theme (`dark` / `light`). Prompts user before applying. |
+| `increment_counter` | Mutation | None (defaults to guarded) | Increments or decrements the interactive counter. Prompts user for confirmation. |
+| `search_catalog` | DOM Filter | None (defaults to guarded) | Filters catalog cards and re-renders items. Modifies page DOM, so it requires user approval. |
+
+## Playground WebMCP Polyfill Contract
+
+The polyfill exposes `document.modelContext` with the following interface:
+
+```javascript
+document.modelContext = {
+  // Registers a tool in the local context
+  registerTool(toolDefinition) { ... },
+
+  // Unregisters a tool by name
+  unregisterTool(name) { ... },
+
+  // Returns array of tools, optionally filtering by allowed origins
+  async getTools(options) { ... },
+
+  // Executes a tool with provided JSON arguments
+  async executeTool(tool, args) { ... },
+
+  // Dispatches toolsChanged event when tool definitions update
+  addEventListener(event, callback) { ... }
+};
+```
+
+## Server Hardening & Resilience
+
+The playground server (`server.js`) was specifically hardened during security review against network exposure and crashing input vectors:
+
+- **Loopback Binding**: Listens on `127.0.0.1` by default. Can be overridden with `HOST=0.0.0.0` when intentional remote access is needed.
+- **Crash-Proof URL Decoding**: Wraps `decodeURIComponent` in a `try/catch` block. Malformed percent-escapes (such as `/%E0%A4%A`) return `400 Bad Request` instead of crashing the Node process.
+- **Null-Byte Rejection**: Immediately rejects paths containing `\0` with HTTP 400.
+- **Directory Traversal Protection**: Verifies that the resolved path starts with `ROOT + path.sep`, preventing escape via `../` or encoded traversal sequences (`%2e%2e`).
+
+## Exercise Workflows
+
+### Manual Tool Execution
+1. Select `increment_counter` in the side panel tool dropdown.
+2. In the arguments field, enter `{"step": 5}`.
+3. Click **Execute Tool**. Notice that manual execution executes immediately without prompting because the user directly invoked it.
+
+### Guarded Model Execution
+1. In the text prompt box, enter: `"Add a note saying hello from Gemini"`.
+2. The model will invoke `append_note`.
+3. Notice the side panel presents the **Approval Bar** showing the tool name, origin (`http://localhost:8000`), and arguments.
+4. Click **Allow once** to commit the change, or **Deny** to abort.

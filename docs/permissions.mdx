@@ -1,0 +1,70 @@
+---
+title: Permissions & Least Privilege
+description: Technical rationale for extension permissions, CSP configuration, and privilege reduction history.
+---
+
+# Permissions & Least Privilege
+
+Chrome extensions holding broad permissions introduce significant attack surfaces. WebMCP Multi-Provider Inspector applies the principle of least privilege, retaining only the permissions essential for multi-frame tool discovery and voice interaction.
+
+## Active Permissions in Manifest V3
+
+The extension declares the following permissions in `extension/manifest.json`:
+
+```json
+{
+  "permissions": [
+    "sidePanel",
+    "scripting",
+    "webNavigation",
+    "offscreen",
+    "storage"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ]
+}
+```
+
+### Permission Justifications
+
+| Permission | Purpose & Technical Requirement |
+| --- | --- |
+| `sidePanel` | Renders the primary user interface alongside web content, allowing side-by-side inspection without obstructing page layout. |
+| `scripting` | Injects `content.js` dynamically on extension installation and injects the frame ID listener into subframes. |
+| `webNavigation` | Queries frame topologies (`getAllFrames`) to map frame IDs to origins and verify origin trustworthiness before listing tools. |
+| `offscreen` | Spawns an offscreen HTML document to capture microphone audio streams (`getUserMedia`) for Gemini Live voice chat. |
+| `storage` | Persists user preferences, provider choices, and API keys securely in `chrome.storage.local`. |
+| `<all_urls>` | Enables inspection on any web page where a developer or user chooses to run WebMCP tools. |
+
+## Permission Reductions (Security Review C9)
+
+During the November 2026 security audit, two permissions were identified as over-granted and deliberately removed:
+
+### 1. Removal of `tabs` Permission
+- **Original Usage**: `tabs` was originally declared to read `tab.url` in fallback scenarios.
+- **Why It Was Removed**: Host permissions (`<all_urls>`) already grant access to `tab.url` on web pages. Declaring `tabs` triggered Chrome's high-severity install warning: *"Read your browsing history"*.
+- **Impact**: Removing `tabs` eliminated the browsing history warning entirely without reducing any tool inspection capabilities.
+
+### 2. Removal of `activeTab` Permission
+- **Original Usage**: Declared alongside `<all_urls>`.
+- **Why It Was Removed**: `activeTab` only grants temporary privileges to the top-level tab on explicit user gesture. Because `<all_urls>` is already present for background multi-frame discovery and passive badge tracking, `activeTab` was redundant.
+
+## Content Security Policy (CSP)
+
+To prevent Cross-Site Scripting (XSS), data exfiltration, and unauthorized subresource loading inside extension pages, `manifest.json` enforces a strict CSP:
+
+```json
+"content_security_policy": {
+  "extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; img-src 'self' data:; style-src 'self'"
+}
+```
+
+### Policy Invariants
+
+- **`script-src 'self'`**: Strictly blocks inline `<script>` tags, inline event attributes (`onclick`), `eval()`, and remote script injection.
+- **`object-src 'none'`**: Disables Flash, Java applets, and legacy plugin vectors.
+- **`form-action 'none'`**: Prevents forms from posting data to external endpoints.
+- **`frame-src 'none'`**: Prevents remote or unauthorized framing inside the side panel.
+- **`style-src 'self'`**: Forbids inline `<style>` tags and `style="..."` attributes. All styles are defined in external CSS files (`styles.css`, `mic-permission.css`).
+- **No `connect-src` restriction**: Omitting `connect-src` allows the extension to make direct HTTP and WebSocket requests to configured LLM provider endpoints (OpenAI, Anthropic, Gemini, Ollama).

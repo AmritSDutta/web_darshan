@@ -1,0 +1,74 @@
+---
+title: Lifecycle & Execution Flow
+description: Step-by-step trace of tool discovery, multi-frame resolution, and model execution lifecycles.
+---
+
+# Lifecycle & Execution Flow
+
+Understanding how WebMCP tools are discovered, normalized, and executed across iframe boundaries is essential for debugging and extension development.
+
+## 1. Tool Discovery Lifecycle
+
+Tool discovery begins whenever a tab navigates, an iframe loads, or the user clicks on the extension side panel:
+
+```mermaid
+flowchart TD
+  Event["Tab Activation or Navigation Event"] --> SW["Service Worker (background.js)"]
+  SW --> Query["chrome.webNavigation.getAllFrames(tabId)"]
+  Query --> Filter["Filter Trustworthy Origins (HTTPS / loopback)"]
+  Filter --> OptIn{"includeCrossOriginTools Enabled?"}
+  OptIn -->|Yes| Origins["Pass Frame Origins to LIST_TOOLS"]
+  OptIn -->|No| LocalOnly["Omit fromOrigins (Same-Origin Only)"]
+  Origins --> Msg["Send LIST_TOOLS to Content Script (frameId: 0)"]
+  LocalOnly --> Msg
+  Msg --> Post["window.postMessage to injected.js"]
+  Post --> MC["mc.getTools({ fromOrigins })"]
+  MC --> Normalize["Normalize Annotations & Map Frame IDs"]
+  Normalize --> Return["Return Serialized Tools to Side Panel"]
+  Return --> UI["Render Tools & Update Badge"]
+```
+
+### Steps in Discovery
+
+1. **Origin Resolution**: `background.js` inspects all frames in the tab via `chrome.webNavigation.getAllFrames()`. It drops insecure HTTP origins (retaining only HTTPS and loopback addresses `localhost`, `127.0.0.1`, `[::1]`).
+2. **Opt-In Gate**: If **Include tools from other origins** is enabled in settings, the resolved list of origins is passed in `fromOrigins`. Otherwise, `fromOrigins` is omitted, restricting tools to the top frame's origin.
+3. **Main World Query**: `content.js` issues a `postMessage` with action `LIST_TOOLS`. Inside `injected.js`, `document.modelContext.getTools()` is invoked.
+4. **Frame Attribution**: For each tool, if `tool.window !== window`, `injected.js` queries the subframe via `GET_FRAME_ID` to determine its true frame ID.
+5. **Annotation Normalization**: `injected.js` extracts `readOnlyHint`, `consequentialHint`, and `untrustedContentHint`. Only explicit boolean `true` values are accepted.
+6. **Badge & UI Update**: The serialized tool array is delivered to `sidebar.js`. The extension updates the toolbar badge with the tool count and renders the tool table.
+
+## 2. Tool Execution Lifecycle
+
+Execution follows two distinct paths depending on whether the call was triggered manually by the user or initiated by an LLM:
+
+```mermaid
+flowchart TD
+  Trigger{"Execution Trigger"}
+  Trigger -->|Manual Button Click| Manual["Direct executeTool(tabId, name, args, frameId)"]
+  Trigger -->|Model Function Call| Guarded["guardedExecute Gate"]
+  Guarded --> CheckTab{"Does toolsTabId match active tab?"}
+  CheckTab -->|No| Abort["Throw Error: Tool list belongs to another tab"]
+  CheckTab -->|Yes| Find["findTool in currentTools"]
+  Find --> Annotations{"readOnlyHint == true and consequentialHint != true?"}
+  Annotations -->|Yes| Exec["executeTool(tabId, name, args, frameId)"]
+  Annotations -->|No| CheckOrigin{"Origin in allowedOrigins?"}
+  CheckOrigin -->|Yes| Exec
+  CheckOrigin -->|No| Prompt["Show Approval Bar in Side Panel"]
+  Prompt --> Decision{"User Action"}
+  Decision -->|Allow Once| Exec
+  Decision -->|Always Allow| Remember["Add origin to allowedOrigins"] --> Exec
+  Decision -->|Deny or Timeout| Reject["Reject Call: Return Error to Model"]
+  Manual --> Exec
+  Exec --> Bridge["Send EXECUTE_TOOL message to target frame"]
+  Bridge --> MC["mc.executeTool(tool, args)"]
+  MC --> Cap["Cap result at 32,000 characters"]
+  Cap --> ReturnResult["Return Result to Model / Display in UI"]
+```
+
+## 3. Tab Switching & Memory Isolation
+
+To prevent prompt injection payloads from tab A influencing actions on tab B:
+
+- **Tools Tab Pinning (`toolsTabId`)**: Recorded when tools are listed. Any execution attempt where `tab.id !== toolsTabId` throws an error prompting the user to wait for tool refresh.
+- **Chat History Scoping (`historyTabId`)**: When a user submits a prompt, `sidebar.js` checks if the target tab matches `historyTabId`. If the user switched tabs, `history` is automatically cleared.
+- **Session Allowance Reset**: Clicking between tabs triggers `chrome.tabs.onActivated`, which immediately purges the `allowedOrigins` set. Even if the user selected **Always allow from this origin**, switching away resets all tool approvals.

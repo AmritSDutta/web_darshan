@@ -5,6 +5,7 @@
   "description": "Local WebMCP inspector with multi-provider agents and Gemini Live voice",
   "scripts": {
     "start": "node server.js",
-    "dev": "node server.js"
+    "dev": "node server.js",
+    "docs:dev": "docs7 dev docs"
   }
 }

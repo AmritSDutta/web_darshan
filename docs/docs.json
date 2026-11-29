@@ -1,0 +1,45 @@
+{
+  "name": "WebMCP Inspector",
+  "theme": "maple",
+  "colors": {
+    "primary": "#2563eb",
+    "light": "#3b82f6",
+    "dark": "#1d4ed8"
+  },
+  "filterSidebar": true,
+  "navigation": {
+    "groups": [
+      {
+        "group": "Getting Started",
+        "pages": [
+          "index",
+          "installation",
+          "playground"
+        ]
+      },
+      {
+        "group": "Architecture",
+        "pages": [
+          "architecture",
+          "lifecycle"
+        ]
+      },
+      {
+        "group": "Security & Trust",
+        "pages": [
+          "security",
+          "permissions",
+          "guarded-execution"
+        ]
+      },
+      {
+        "group": "Providers & Integration",
+        "pages": [
+          "providers",
+          "voice",
+          "webmcp-spec"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,89 @@
+---
+title: LLM Providers & Schema Mapping
+description: Configuration, request formatting, tool schema conversion, and multi-turn loops across providers.
+---
+
+# LLM Providers & Schema Mapping
+
+The extension connects discovered WebMCP tools to multiple LLM backends. Tool declarations and execution results are translated into the exact function-calling format expected by each provider.
+
+## Supported Providers
+
+```mermaid
+flowchart TD
+  Discovered["WebMCP Tool Context"] --> Format{"Schema Formatter"}
+  Format -->|toGeminiDeclarations| Gemini["Google Gemini (REST)"]
+  Format -->|toOpenAITools| OpenAI["OpenAI (Chat Completions)"]
+  Format -->|toAnthropicTools| Anthropic["Anthropic (Messages API)"]
+  Format -->|toOpenAITools| Ollama["Ollama (Local /api/chat)"]
+  Format -->|toOpenAITools| Compatible["OpenAI-Compatible Custom Endpoints"]
+```
+
+### Provider Matrix
+
+| Provider | Endpoint Format | Default Model | Authentication Header |
+| --- | --- | --- | --- |
+| **Google Gemini** | `https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent` | `gemini-2.5-flash` | `x-goog-api-key: {key}` |
+| **OpenAI** | `{baseUrl}/chat/completions` | `gpt-4o-mini` | `Authorization: Bearer {key}` |
+| **Anthropic** | `https://api.anthropic.com/v1/messages` | `claude-sonnet-4-5` | `x-api-key: {key}`, `anthropic-version: 2023-06-01` |
+| **Ollama** | `http://127.0.0.1:11434/api/chat` | `llama3.1` | None |
+| **OpenAI-Compatible** | `{baseUrl}/chat/completions` | Custom | `Authorization: Bearer {key}` (if set) |
+
+## Tool Name Encoding & Frame Attribution
+
+LLM function call schemas do not provide native fields for browser frame IDs. To ensure tool calls are dispatched back to the correct iframe, tool names are encoded:
+
+```javascript
+// utils.js
+export function encodeToolName(frameId, name) {
+  return `_${Number(frameId) || 0}_${name}`;
+}
+
+export function decodeToolName(encoded) {
+  const rest = String(encoded || "").replace(/^_/, "");
+  const split = rest.split(/_(.*)/s);
+  return {
+    frameId: parseInt(split[0], 10) || 0,
+    name: split[1] || encoded,
+  };
+}
+```
+
+For example, a tool named `set_filter` exposed by frame ID `2` is declared to the model as `_2_set_filter`. When the model calls `_2_set_filter`, the executor strips the prefix and routes the execution message specifically to frame `2`.
+
+## Origin Injection for Mixed-Origin Tools
+
+When tools from multiple frames and origins are loaded simultaneously, the tool's origin is prepended to the description so the model can reason about domain boundaries:
+
+```javascript
+// schema.js
+function prepare(tools) {
+  const list = tools || [];
+  const origins = new Set(list.map((tool) => tool.origin));
+  const mixed = origins.size > 1;
+  const describe = (tool) =>
+    mixed && tool.origin
+      ? `[origin: ${tool.origin}] ${tool.description || tool.name}`
+      : tool.description || tool.name;
+  return { list, describe };
+}
+```
+
+## Context Safety & Result Capping
+
+Tool outputs can be unpredictably large or intentionally padded by malicious pages. To protect token limits and prevent prompt flooding attacks, all tool results pass through `cappedResult()`:
+
+```javascript
+// providers.js & gemini-live.js
+const MAX_RESULT_CHARS = 32000;
+
+export function cappedResult(result) {
+  const text = typeof result === "string" ? result : JSON.stringify(result);
+  if (!text || text.length <= MAX_RESULT_CHARS) return result;
+  return `${text.slice(0, MAX_RESULT_CHARS)}\n... [truncated at ${MAX_RESULT_CHARS} characters]`;
+}
+```
+
+## Auto-Suggestion Rate Limiting
+
+The extension automatically proposes a sample user prompt when a page's tools load. To prevent runaway API usage triggered by pages rapidly modifying tools, suggestions are throttled to a minimum interval of **15 seconds** (`SUGGEST_THROTTLE_MS = 15000`).

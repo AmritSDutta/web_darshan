@@ -1,0 +1,124 @@
+---
+title: WebMCP Specification & Contracts
+description: Standards, interface specifications, tool annotations, and cross-origin security rules.
+---
+
+# WebMCP Specification & Contracts
+
+WebMCP (Web Model Context Protocol) is an emerging browser API standard that allows web applications to expose structured tools and rich contextual state to AI models through `document.modelContext`.
+
+## The `document.modelContext` Interface
+
+```typescript
+interface ModelContext {
+  registerTool(tool: WebMCPTool): void;
+  unregisterTool(name: string): void;
+  getTools(options?: GetToolsOptions): Promise<WebMCPTool[]>;
+  executeTool(tool: WebMCPTool, args: Record<string, unknown>): Promise<unknown>;
+  addEventListener(type: "toolsChanged", listener: () => void): void;
+  removeEventListener(type: "toolsChanged", listener: () => void): void;
+}
+
+interface WebMCPTool {
+  name: string;
+  description?: string;
+  inputSchema?: JSONSchema;
+  annotations?: ToolAnnotations;
+  execute?: (args: Record<string, unknown>) => Promise<unknown> | unknown;
+}
+
+interface ToolAnnotations {
+  readOnlyHint?: boolean;
+  consequentialHint?: boolean;
+  untrustedContentHint?: boolean;
+}
+
+interface GetToolsOptions {
+  fromOrigins?: string[];
+}
+```
+
+## Tool Annotations Explained
+
+Annotations provide metadata to models and browser agents regarding the safety profile and side effects of each tool:
+
+| Annotation | Type | Meaning & Extension Behavior |
+| --- | --- | --- |
+| `readOnlyHint` | `boolean` | **Read-Only Operation**: When `true`, indicates the tool performs non-destructive queries. The extension allows `readOnlyHint: true` tools to execute without prompting the user. |
+| `consequentialHint` | `boolean` | **High-Impact Consequence**: When `true`, flags destructive actions (e.g., submitting transactions, deleting resources). In the extension, `consequentialHint: true` overrides `readOnlyHint` and **forces** user approval. |
+| `untrustedContentHint` | `boolean` | **Untrusted Content**: Indicates that the tool result includes unverified data from external users or third parties, alerting models to watch for prompt injection payloads. |
+
+## Cross-Origin Tool Security (Two-Sided Opt-In)
+
+The WebMCP specification isolates tools across iframe boundaries using a two-sided opt-in mechanism to prevent untrusted embedded frames from unilaterally hijacking page interactions:
+
+```mermaid
+flowchart TD
+  subgraph ParentPage["Parent Web Page"]
+    Parent["Embedder defines iframe allow='tools'"]
+    Consumer["Consumer queries mc.getTools({ fromOrigins })"]
+  end
+  subgraph ChildFrame["Cross-Origin Iframe"]
+    Child["Child exports tool with exposedTo: [parentOrigin]"]
+  end
+  Parent -->|Grants Permission| ChildFrame
+  Child -->|Explicit Consent| ParentPage
+  Consumer -->|Consumes Tools| Child
+```
+
+### The Three Consent Checks
+
+1. **Embedder Consent**: The parent frame must grant permission using the `allow="tools"` attribute on the `<iframe>` element.
+2. **Provider Consent**: The child iframe must list the parent origin in its `exposedTo` property when registering the tool.
+3. **Consumer Consent**: The consuming code must explicitly pass the child origin in `mc.getTools({ fromOrigins: [childOrigin] })`.
+
+In WebMCP Multi-Provider Inspector, consumer consent is controlled by the user-facing setting: **Include tools from other origins**. When disabled, `fromOrigins` is omitted, and cross-origin tools are isolated.
+
+## Example: Registering WebMCP Tools in Your App
+
+Here is how a web application can expose both read-only and state-modifying tools using `document.modelContext` or the playground polyfill:
+
+```javascript
+// 1. Register a read-only query tool
+document.modelContext.registerTool({
+  name: "get_user_profile",
+  description: "Retrieves the current user's profile summary and preferences",
+  inputSchema: {
+    type: "object",
+    properties: {
+      includeSettings: { type: "boolean", default: false }
+    }
+  },
+  annotations: {
+    readOnlyHint: true
+  },
+  async execute({ includeSettings }) {
+    return {
+      username: "alice",
+      role: "admin",
+      settings: includeSettings ? { theme: "dark" } : undefined
+    };
+  }
+});
+
+// 2. Register a state-modifying tool (requires user confirmation)
+document.modelContext.registerTool({
+  name: "update_status",
+  description: "Updates the user's status message on their profile",
+  inputSchema: {
+    type: "object",
+    required: ["statusText"],
+    properties: {
+      statusText: { type: "string", description: "The new status message" }
+    }
+  },
+  annotations: {
+    readOnlyHint: false,
+    consequentialHint: true
+  },
+  async execute({ statusText }) {
+    document.getElementById("user-status").textContent = statusText;
+    return { success: true, updatedStatus: statusText };
+  }
+});
+```

@@ -1,0 +1,83 @@
+---
+title: Extension Architecture
+description: Comprehensive structural breakdown of extension processes, execution contexts, and communication channels.
+---
+
+# Extension Architecture
+
+WebMCP Multi-Provider Inspector follows a modular Manifest V3 architecture designed around security boundaries, least privilege, and strict context isolation.
+
+## Component Topology
+
+```mermaid
+flowchart TD
+  subgraph PageContext["Page Context (Main World)"]
+    DOM["Web Page DOM"]
+    MC["document.modelContext"]
+    Inj["injected.js"]
+    DOM <--> MC
+    MC <--> Inj
+  end
+  subgraph IsolatedContext["Isolated World"]
+    CS["content.js"]
+  end
+  subgraph ExtensionCore["Extension Process"]
+    SW["background.js (Service Worker)"]
+    SP["sidebar.js (Side Panel UI)"]
+    Offscreen["offscreen.js (Mic Capture)"]
+    Opt["options.js (Settings)"]
+    Storage[("chrome.storage.local")]
+  end
+  Inj <-->|window.postMessage| CS
+  CS <-->|chrome.tabs.sendMessage| SW
+  CS <-->|chrome.runtime.sendMessage| SP
+  SW <-->|chrome.runtime.sendMessage| SP
+  SP <-->|chrome.runtime.sendMessage| Offscreen
+  SP <--> Storage
+  Opt <--> Storage
+```
+
+## Architectural Layers
+
+### 1. Injected Script (`injected.js`)
+- Runs in the page's **Main World**.
+- Accesses `document.modelContext`, `navigator.modelContext`, or `window.modelContext`.
+- Discovers registered tools via `mc.getTools()`.
+- Executes tools directly in the page environment via `mc.executeTool()`.
+- Communicates across the boundary to `content.js` using `window.postMessage` on a dedicated channel (`webmcp-inspector`).
+
+### 2. Content Script (`content.js`)
+- Injected into `<all_urls>` across all frames at `document_start`.
+- Runs in the browser's **Isolated World**, protecting extension APIs from page tampering.
+- Bridges messages between `injected.js` (DOM postMessage) and the extension background worker (`chrome.runtime`).
+- Dynamically injects `injected.js` using `document.createElement("script")`.
+
+### 3. Background Service Worker (`background.js`)
+- Manages extension lifecycle, tab activations, and navigation completions.
+- Queries frame origins through `chrome.webNavigation.getAllFrames()` to verify origin trustworthiness.
+- Maintains the active tab's toolbar badge, displaying the number of active WebMCP tools.
+- Coordinates multi-frame ID resolution (`GET_FRAME_ID`) for cross-frame tool routing.
+
+### 4. Side Panel UI (`sidebar.js` & `sidebar.html`)
+- Serves as the primary user interface inside Chrome's native Side Panel.
+- Displays discovered tools in an interactive table with origin and permission tags.
+- Hosts the **Guarded Execution Gate** (`guardedExecute`), intercepting all model-driven tool calls.
+- Integrates text chat, prompt history management, and token trace logging.
+- Manages bidirectional Gemini Live sessions.
+
+### 5. Offscreen Document (`offscreen.js` & `offscreen.html`)
+- Provides an offscreen DOM context for capturing microphone input via `navigator.mediaDevices.getUserMedia()`.
+- Buffers raw PCM audio data and forwards audio chunks to `gemini-live.js`.
+- Implements strict sender verification: ignores messages originating from content scripts or web pages.
+- Closed synchronously on side panel unload (`pagehide`) to ensure microphone hardware is never left active.
+
+### 6. Options Page (`options.js` & `options.html`)
+- Dedicated full-page settings interface accessible from Chrome's extension manager.
+- Validates provider endpoints: enforces HTTPS (or loopback HTTP) before persisting to `chrome.storage.local`.
+- Toggles security features such as cross-origin tool discovery and execution confirmation prompts.
+
+## Context Boundary Invariants
+
+1. **Page Data is Untrusted**: Everything received from the page bridge (`url`, `name`, `description`, `inputSchema`, tool results) is treated as untrusted input.
+2. **Safe Rendering**: All dynamic data in the side panel is rendered using safe DOM APIs (`textContent`, `createElement`) rather than `innerHTML`.
+3. **Tab Pinning**: Discovered tools and chat history are strictly bound to the active tab's ID (`toolsTabId`). Switching tabs immediately isolates history and prevents cross-tab tool execution.

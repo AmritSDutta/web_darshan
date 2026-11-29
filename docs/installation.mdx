@@ -1,0 +1,90 @@
+---
+title: Installation & Setup
+description: Step-by-step instructions to load the unpacked Chrome extension and run the local development server.
+---
+
+# Installation & Setup
+
+WebMCP Multi-Provider Inspector runs directly from source without build steps, compilers, or package bundling.
+
+## Prerequisites
+
+- **Google Chrome 116 or newer**: Supports Manifest V3, Side Panel API, and Offscreen Documents.
+- **Node.js 18+**: Required only for running the local playground server.
+- **LLM API Key**: Required for hosted providers (Gemini, OpenAI, Anthropic), or a local [Ollama](https://ollama.ai) instance.
+
+## 1. Load Unpacked Extension in Chrome
+
+1. Clone or download this repository to your local machine.
+2. Open Google Chrome and navigate to `chrome://extensions`.
+3. In the top-right corner, toggle **Developer mode** to ON.
+4. Click **Load unpacked** in the top-left toolbar.
+5. In the file selector, choose the `extension/` directory inside this repository.
+6. The extension card **WebMCP Multi-Provider Inspector** will appear. Pin the extension to your Chrome toolbar for easy access.
+
+```mermaid
+flowchart TD
+  Clone["Clone Repository"] --> Navigate["Open chrome://extensions"]
+  Navigate --> DevMode["Enable Developer Mode"]
+  DevMode --> Load["Click 'Load unpacked'"]
+  Load --> Select["Select repository's extension/ folder"]
+  Select --> Pin["Pin Extension to Toolbar"]
+```
+
+## 2. Start the Local Playground Server
+
+The repository includes a dependency-free static HTTP server (`server.js`) that serves the playground and WebMCP polyfill from `public/`.
+
+From the repository root, start the server:
+
+```bash
+npm start
+```
+
+By default, the server binds exclusively to `127.0.0.1:8000` for loopback security.
+
+### Customizing Host and Port
+
+To bind to another port:
+
+```bash
+PORT=8080 npm start
+```
+
+On Windows PowerShell:
+
+```powershell
+$env:PORT = 8080
+npm start
+```
+
+To expose the playground to other devices on your local network:
+
+```powershell
+$env:HOST = "0.0.0.0"
+npm start
+```
+
+## 3. Configure Model Providers
+
+1. Click the extension icon in the Chrome toolbar or open the side panel.
+2. Click the gear icon or choose **Settings** to open `options.html`.
+3. Select your desired provider tab and configure credentials:
+
+| Provider | Required Credentials | Default Model | Base URL Rule |
+| --- | --- | --- | --- |
+| **Google Gemini** | Gemini API Key | `gemini-2.5-flash` | Managed by Google SDK |
+| **OpenAI** | OpenAI API Key | `gpt-4o-mini` | Must be HTTPS or localhost HTTP |
+| **Anthropic** | Anthropic API Key | `claude-sonnet-4-5` | Must be HTTPS or localhost HTTP |
+| **Ollama** | None (Local server) | `llama3.1` | `http://127.0.0.1:11434` |
+| **OpenAI-Compatible** | API Key (Optional) | Custom | Must be HTTPS or localhost HTTP |
+
+> [!NOTE]
+> All API credentials remain strictly inside Chrome's `chrome.storage.local`. They are never synchronized to external servers or exposed to web page content scripts.
+
+## 4. Verify Installation
+
+1. Navigate to `http://localhost:8000` in Google Chrome.
+2. Open the extension side panel.
+3. Verify that the tool count badge shows `5` on the toolbar icon.
+4. Verify that sample tools (`get_page_info`, `append_note`, `set_theme`, etc.) appear in the side panel tool list with their origin labeled as `http://localhost:8000`.
