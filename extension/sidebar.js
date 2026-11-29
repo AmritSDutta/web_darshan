@@ -314,13 +314,14 @@ if (saveSettingsBtn) {
 
     await saveSettings(patch);
     Object.assign(settings, patch);
+    refreshProviderUi();
+    if (settingsAccordion) settingsAccordion.open = false;
     if (settingsSaveStatus) {
       settingsSaveStatus.textContent = "Saved!";
       setTimeout(() => {
         settingsSaveStatus.textContent = "";
       }, 2000);
     }
-    refreshProviderUi();
   };
 }
 

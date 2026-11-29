@@ -41,7 +41,7 @@ Providers and active models can be switched and configured directly inside the S
 - **Active Model Pill**: Always displays the currently active provider and model on the settings summary line (e.g. `Gemini • gemini-2.5-flash`).
 - **Dynamic Configuration**: Contextual fields for the active provider (API Key, Base URL, Model).
 - **⚡ Test Connection Probe**: Tests connectivity before or after saving, measuring round-trip latency in milliseconds.
-- **Persistence**: Provider/model selection and the safety toggles save immediately; API keys and Base URLs persist when **Save Settings** is clicked.
+- **Persistence**: Provider/model selection and the safety toggles save immediately; API keys and Base URLs persist when **Save Settings** is clicked, which then collapses the settings accordion and updates the summary-line model pill.
 - **AES-GCM-256 Encryption**: All stored API keys (`geminiApiKey`, `openaiApiKey`, `customApiKey`) are encrypted at rest with a non-extractable 256-bit key in IndexedDB (`webmcp_secure_vault`), preventing plain text exposure on disk.
 
 ## Tool Name Encoding & Frame Attribution
