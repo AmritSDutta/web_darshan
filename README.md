@@ -79,9 +79,9 @@ Open the extension side panel and choose **Settings**, or open the extension's o
 
 | Provider | Required configuration | Default |
 | --- | --- | --- |
-| Google Gemini | Gemini API key | `gemini-2.5-flash` |
-| OpenAI | API key, optional base URL and model | `https://api.openai.com/v1`, `gpt-4o-mini` |
-| OpenAI-compatible | Base URL, API key if required, and model | No base URL by default |
+| Google Gemini | Gemini API key | `gemini-3.8-flash` |
+| OpenAI | API key, optional base URL and model | `https://api.openai.com/v1`, `gpt-6-luna` |
+| OpenAI-compatible | Base URL, API key if required, and model | No base URL by default, model `gpt-6-luna` |
 
 Provider keys are encrypted with AES-GCM-256 via the Web Cryptography API using a non-extractable master key stored in IndexedDB before saving to Chrome's `chrome.storage.local`. Each key is sent only to the endpoint configured for its provider, which must use `https`, or `http` on localhost (universally enforced across all request and storage boundaries). Do not use this extension to store keys on a shared or untrusted Chrome profile.
 

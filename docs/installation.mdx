@@ -72,7 +72,7 @@ Providers can be configured either directly inside the Side Panel UI or via the 
 ### Option A: In-UI Settings (Side Panel)
 1. Open the extension side panel in Google Chrome.
 2. Expand the **⚙ Settings & Configuration** collapsible accordion directly beneath the header (or click the header gear icon).
-3. The summary line displays your active configuration pill (e.g., `Gemini • gemini-2.5-flash`).
+3. The summary line displays your active configuration pill (e.g., `Gemini • gemini-3.8-flash`).
 4. Select your provider (**Gemini**, **OpenAI**, or **OpenAI-Compatible**). Context-specific fields (API key, model, Base URL) dynamically appear.
 5. Click **⚡ Test Connection** to send an instant ping probe. The probe measures round-trip latency in milliseconds and verifies authentication before you commit changes.
 6. Click **Save Settings** to persist your credentials securely. The settings accordion collapses once saved, and the summary line's model pill updates to the new configuration.
@@ -84,9 +84,9 @@ Providers can be configured either directly inside the Side Panel UI or via the 
 
 | Provider | Required Credentials | Default Model | Base URL Rule |
 | --- | --- | --- | --- |
-| **Google Gemini** | Gemini API Key | `gemini-2.5-flash` | Managed by Google REST endpoint |
-| **OpenAI** | OpenAI API Key | `gpt-4o-mini` | Must be HTTPS or localhost HTTP |
-| **OpenAI-Compatible** | API Key (Optional) | Custom | Must be HTTPS or localhost HTTP |
+| **Google Gemini** | Gemini API Key | `gemini-3.8-flash` | Managed by Google REST endpoint |
+| **OpenAI** | OpenAI API Key | `gpt-6-luna` | Must be HTTPS or localhost HTTP |
+| **OpenAI-Compatible** | API Key (Optional) | `gpt-6-luna` (editable) | Must be HTTPS or localhost HTTP |
 
 > [!NOTE]
 > All credentials are encrypted at rest using AES-GCM-256 with a non-extractable master key in IndexedDB (`webmcp_secure_vault`) before writing to `chrome.storage.local`. Keys are never sent to external telemetry or exposed to page scripts.

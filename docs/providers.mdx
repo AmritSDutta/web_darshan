@@ -21,9 +21,26 @@ flowchart TD
 
 | Provider | Endpoint Format | Default Model | Authentication Header |
 | --- | --- | --- | --- |
-| **Google Gemini** | `https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent` | `gemini-2.5-flash` | `x-goog-api-key: {key}` |
-| **OpenAI** | `{baseUrl}/chat/completions` | `gpt-4o-mini` | `Authorization: Bearer {key}` |
-| **OpenAI-Compatible** | `{baseUrl}/chat/completions` | Custom | `Authorization: Bearer {key}` (if set) |
+| **Google Gemini** | `https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent` | `gemini-3.8-flash` | `x-goog-api-key: {key}` |
+| **OpenAI** | `{baseUrl}/chat/completions` | `gpt-6-luna` | `Authorization: Bearer {key}` |
+| **OpenAI-Compatible** | `{baseUrl}/chat/completions` | `gpt-6-luna` (editable) | `Authorization: Bearer {key}` (if set) |
+
+### Selectable Gemini Models
+
+The side panel and options page populate their Gemini model dropdown from `GEMINI_TEXT_MODELS` in `extension/storage.js`:
+
+| Model ID | Notes |
+| --- | --- |
+| `gemini-4-hydrogen` | Gemini 4 series |
+| `gemini-3.8-flash` | Default |
+| `gemini-3.7-flash` | Auto-routes to 3.8 Flash |
+| `gemini-3.6-flash` | |
+| `gemini-3.5-flash-lite` | |
+| `gemini-3.1-flash-lite` | |
+| `gemma-4-31b-it` | Hosted Gemma 4, 31B |
+| `gemma-4-26b-a4b-it` | Hosted Gemma 4, 26B (A4B) |
+
+OpenAI and OpenAI-compatible models are not enumerated — the side panel exposes a free-text model field pre-filled with `gpt-6-luna`, so any model ID the endpoint serves can be entered.
 
 ## Token Usage Tracking & Cached Tokens
 
@@ -38,7 +55,7 @@ Every agent completion captures and reports real-time token metrics directly ben
 ## In-UI Settings, Diagnostics & Encrypted Storage
 
 Providers and active models can be switched and configured directly inside the Side Panel's collapsible Settings accordion:
-- **Active Model Pill**: Always displays the currently active provider and model on the settings summary line (e.g. `Gemini • gemini-2.5-flash`).
+- **Active Model Pill**: Always displays the currently active provider and model on the settings summary line (e.g. `Gemini • gemini-3.8-flash`).
 - **Dynamic Configuration**: Contextual fields for the active provider (API Key, Base URL, Model).
 - **⚡ Test Connection Probe**: Tests connectivity before or after saving, measuring round-trip latency in milliseconds.
 - **Persistence**: Provider/model selection and the safety toggles save immediately; API keys and Base URLs persist when **Save Settings** is clicked, which then collapses the settings accordion and updates the summary-line model pill.

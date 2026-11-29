@@ -59,7 +59,7 @@ async function runToolLoop({ calls, executeTool, log }) {
 }
 
 async function geminiChat({ settings, message, history, tools, executeTool, log }) {
-  const model = settings.geminiModel || "gemini-2.5-flash";
+  const model = settings.geminiModel || "gemini-3.8-flash";
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
   // The key travels in a header rather than the URL query, where it could be
   // picked up by logs and diagnostics.
@@ -228,7 +228,7 @@ export async function suggestPrompt({ settings, tools }) {
   if (!tools?.length || settings.provider !== "gemini" || !settings.geminiApiKey) return "";
   const safeTools = capTools(tools);
   if (!safeTools.length) return "";
-  const model = settings.geminiModel || "gemini-2.5-flash";
+  const model = settings.geminiModel || "gemini-3.8-flash";
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
   const data = await fetch(url, {
     method: "POST",
@@ -262,7 +262,7 @@ export async function sendPrompt({ settings, message, history, tools, executeToo
     return openaiCompatibleChat({
       baseUrl: settings.openaiBaseUrl || "https://api.openai.com/v1",
       apiKey: settings.openaiApiKey,
-      model: settings.openaiModel || "gpt-4o-mini",
+      model: settings.openaiModel || "gpt-6-luna",
       message,
       history,
       tools,
@@ -274,7 +274,7 @@ export async function sendPrompt({ settings, message, history, tools, executeToo
     return openaiCompatibleChat({
       baseUrl: settings.customBaseUrl,
       apiKey: settings.customApiKey,
-      model: settings.customModel || "gpt-4o-mini",
+      model: settings.customModel || "gpt-6-luna",
       message,
       history,
       tools,

@@ -5,13 +5,13 @@ const SENSITIVE_KEYS = ["geminiApiKey", "openaiApiKey", "customApiKey"];
 const DEFAULTS = {
   provider: "gemini",
   geminiApiKey: "",
-  geminiModel: "gemini-2.5-flash",
+  geminiModel: "gemini-3.8-flash",
   openaiApiKey: "",
   openaiBaseUrl: "https://api.openai.com/v1",
-  openaiModel: "gpt-4o-mini",
+  openaiModel: "gpt-6-luna",
   customBaseUrl: "",
   customApiKey: "",
-  customModel: "gpt-4o-mini",
+  customModel: "gpt-6-luna",
   suggestUserPrompt: true,
   confirmToolCalls: true,
   includeCrossOriginTools: false,
@@ -34,14 +34,14 @@ export const PROVIDERS = [
 ];
 
 export const GEMINI_TEXT_MODELS = [
-  "gemini-2.5-flash",
-  "gemini-2.5-pro",
-  "gemini-2.0-flash",
-  "gemini-1.5-flash",
-  "gemini-1.5-pro",
-  "gemini-3-flash-preview",
+  "gemini-4-hydrogen",
+  "gemini-3.8-flash",
+  "gemini-3.7-flash",
+  "gemini-3.6-flash",
+  "gemini-3.5-flash-lite",
   "gemini-3.1-flash-lite",
-  "gemini-3.5-flash",
+  "gemma-4-31b-it",
+  "gemma-4-26b-a4b-it",
 ];
 
 export async function loadSettings() {

@@ -178,18 +178,18 @@ try {
   const geminiRes = await testProviderConnection({
     provider: "gemini",
     apiKey: "test-gemini-key-123",
-    model: "gemini-2.5-flash",
+    model: "gemini-3.8-flash",
   });
   assert.equal(geminiRes.reply, "OK");
   assert.ok(typeof geminiRes.latencyMs === "number" && geminiRes.latencyMs >= 0);
   assert.equal(capturedFetch.options.headers["x-goog-api-key"], "test-gemini-key-123");
-  assert.ok(capturedFetch.url.includes("gemini-2.5-flash:generateContent"));
+  assert.ok(capturedFetch.url.includes("gemini-3.8-flash:generateContent"));
 
   const openaiRes = await testProviderConnection({
     provider: "openai",
     apiKey: "test-openai-key-456",
     baseUrl: "https://api.openai.com/v1",
-    model: "gpt-4o-mini",
+    model: "gpt-6-luna",
   });
   assert.equal(openaiRes.reply, "OK");
   assert.ok(typeof openaiRes.latencyMs === "number" && openaiRes.latencyMs >= 0);

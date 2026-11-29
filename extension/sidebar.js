@@ -119,9 +119,9 @@ crossOriginToggle.checked = settings.includeCrossOriginTools === true;
 
 function getActiveModelName() {
   const p = settings.provider;
-  if (p === "gemini") return settings.geminiModel || "gemini-2.5-flash";
-  if (p === "openai") return settings.openaiModel || "gpt-4o-mini";
-  if (p === "custom") return settings.customModel || "gpt-4o-mini";
+  if (p === "gemini") return settings.geminiModel || "gemini-3.8-flash";
+  if (p === "openai") return settings.openaiModel || "gpt-6-luna";
+  if (p === "custom") return settings.customModel || "gpt-6-luna";
   return p;
 }
 
@@ -281,9 +281,9 @@ if (testConnectionBtn) {
 
     const p = settings.provider;
     const modelMap = {
-      gemini: settings.geminiModel || "gemini-2.5-flash",
-      openai: settings.openaiModel || "gpt-4o-mini",
-      custom: settings.customModel || "gpt-4o-mini",
+      gemini: settings.geminiModel || "gemini-3.8-flash",
+      openai: settings.openaiModel || "gpt-6-luna",
+      custom: settings.customModel || "gpt-6-luna",
     };
     const enteredKey = settingsApiKeyInput ? settingsApiKeyInput.value.trim() : "";
     const enteredBaseUrl = settingsBaseUrlInput ? settingsBaseUrlInput.value.trim() : "";

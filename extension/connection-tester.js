@@ -24,7 +24,7 @@ export async function testProviderConnection({
 
   if (provider === "gemini") {
     if (!apiKey) throw new Error("Missing Gemini API Key");
-    const targetModel = model || "gemini-2.5-flash";
+    const targetModel = model || "gemini-3.8-flash";
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${targetModel}:generateContent`;
     const res = await fetch(url, {
       method: "POST",
@@ -46,7 +46,7 @@ export async function testProviderConnection({
     if (!targetUrl) throw new Error("Missing Base URL");
     assertSecureBaseUrl(targetUrl);
     if (provider === "openai" && !apiKey) throw new Error("Missing OpenAI API Key");
-    const targetModel = model || "gpt-4o-mini";
+    const targetModel = model || "gpt-6-luna";
     const headers = { "Content-Type": "application/json" };
     if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
 
