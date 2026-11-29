@@ -1,6 +1,6 @@
 # WebMCP Multi-Provider Inspector
 
-WebMCP Multi-Provider Inspector is a local Chrome extension for discovering and running `document.modelContext` tools on the active page. It can execute tools manually, drive them through text models, and use Gemini Live for voice input and output.
+WebMCP Multi-Provider Inspector is a local Chrome extension for discovering and running `document.modelContext` tools on the active page. It can execute tools manually and drive them through text models.
 
 The repository also contains a small local playground site. The playground includes a WebMCP polyfill, so the extension can be tested without relying on browser-native WebMCP support.
 
@@ -14,7 +14,6 @@ The repository also contains a small local playground site. The playground inclu
   - Anthropic
   - Ollama
   - Any OpenAI-compatible endpoint
-- Gemini Live voice interaction with microphone input, speech output, and tool calls
 - An approval prompt before the model runs a tool that can change the page; tools marked read-only run instantly
 - Tools from the page's own origin by default, with an opt-in for tools from other origins
 - Local playground with sample tools such as `get_page_info`, `append_note`, `set_theme`, `increment_counter`, and `search_catalog`
@@ -84,12 +83,6 @@ Open the extension side panel and choose **Settings**, or open the extension's o
 
 Provider keys are stored in Chrome's `chrome.storage.local` on the current machine. Each key is sent only to the endpoint configured for its provider, which must use `https`, or `http` on localhost. Do not use this extension to store keys on a shared or untrusted Chrome profile.
 
-### Gemini Live voice
-
-Voice always uses Gemini Live, even when a different text provider is selected. Configure a Gemini API key, choose a Live model and voice in Settings, then start voice from the side panel. The first Live session may open a small window so Chrome can grant microphone permission.
-
-Available voices include `Puck`, `Charon`, `Kore`, `Fenrir`, `Aoede`, `Leda`, `Orus`, and `Zephyr`.
-
 ## Test the playground
 
 Keep the extension loaded and browse to the playground at `http://localhost:8000`. The page registers sample tools through `document.modelContext`. The side panel should list them automatically; if it does not, reload the extension and refresh the page.
@@ -98,14 +91,13 @@ You can then:
 
 1. Run a tool directly from the discovered-tools interface.
 2. Send a text request through the configured provider. When the model wants to run a tool that can change the page, allow or decline it in the side panel first.
-3. Start Gemini Live voice and ask it to inspect or modify the playground.
-4. Watch the playground's Activity panel to confirm tool calls and results.
+3. Watch the playground's Activity panel to confirm tool calls and results.
 
 The playground polyfill is intended for local testing. Pages that provide native WebMCP can also be inspected when the browser exposes `document.modelContext`; browser-native WebMCP availability depends on the Chrome version and enabled browser features.
 
 ## Test the extension
 
-There is no automated test suite; these checks are manual. Run rows 1 to 6 after any change to the side panel, and the full table before you share a build. You need the extension loaded, the playground open at `http://localhost:8000`, and a provider key. Rows 13 and 14 also need a Gemini key.
+There is no automated test suite; these checks are manual. Run rows 1 to 6 after any change to the side panel, and the full table before you share a build. You need the extension loaded, the playground open at `http://localhost:8000`, and a provider key.
 
 | # | Do | Pass when |
 | --- | --- | --- |
@@ -121,8 +113,6 @@ There is no automated test suite; these checks are manual. Run rows 1 to 6 after
 | 10 | Inspect the side panel (right-click, **Inspect**), the options page, and the service worker (link on the extension card in `chrome://extensions`) | No errors and no “Refused to” lines in any of the three consoles |
 | 11 | Paste the snippet below into the playground page's console, reopen the side panel, and reload the page afterwards | The forged text shows as plain text. No alert, no image |
 | 12 | On `chrome://serviceworker-internals`, stop the extension's service worker, then use the side panel | Everything still works |
-| 13 | Click the microphone, allow access, and ask for the theme to be changed | The approval prompt appears, and allowing it changes the theme |
-| 14 | While a voice session is connected, close the side panel | Your system's microphone-in-use indicator goes off within a few seconds. On Windows it is the microphone icon next to the clock |
 
 The snippet for row 11 forges a tool list that carries HTML:
 
@@ -132,13 +122,11 @@ window.postMessage = (d, t) =>
   orig(d?.direction === "from-page" ? { ...d, tools: [], url: "<img src=x onerror=alert(1)><b>phish</b>" } : d, t);
 ```
 
-**Known issue:** a voice session connects but does not answer, so row 13 fails until that is fixed. Details are in [VOICE_ISSUES.md](VOICE_ISSUES.md).
-
 ## Security and trust model
 
 The extension can read and act on every page, so it is worth knowing what it does with that access.
 
-- **What leaves the browser.** Your prompts, the conversation, the page's tool names, descriptions and schemas, and tool results are sent to the selected provider. Prompt suggestions and Live voice always use Gemini, whatever the text provider is.
+- **What leaves the browser.** Your prompts, the conversation, the page's tool names, descriptions and schemas, and tool results are sent to the selected provider. Prompt suggestions always use Gemini.
 - **Tool calls made by the model.** A tool the page marks as read-only runs immediately. Any other tool, including one with no annotations, waits in the side panel with its origin, name and arguments until you allow or decline it. **Always allow from this origin** covers that origin until you switch tabs. To turn the prompts off, untick **Ask before running tools that can change the page** in Settings. Running a tool by hand with **Execute Tool** never prompts.
 - **Where tools come from.** By default only tools from the page's own origin are listed. Tools in iframes on other origins appear after you tick **Include tools from other origins**, and that choice is remembered.
 - **Permissions.** `<all_urls>`, `scripting` and `webNavigation` are what make discovery work in any frame of any page and drive the toolbar badge. The extension does not ask for access to your browsing history.
@@ -153,7 +141,6 @@ Tool annotations are written by the page. The prompt protects you from injected 
 - **A request stops with "The tool list belongs to another tab":** You switched tabs while the model was working. Send the request again.
 - **A provider is marked “not configured”:** Open Settings, select the provider, enter the required API key or endpoint, and save.
 - **Ollama requests fail:** Start Ollama, verify the configured base URL, and make sure the selected model is available locally.
-- **Voice does not start:** Configure a Gemini API key, allow microphone access, and check that the selected Gemini Live model is available to your account.
 - **The playground cannot be opened:** Confirm the server is running and that you are using the port shown in the terminal. Set `PORT` if port 8000 is already in use.
 - **The playground cannot be opened from another device:** The server accepts connections from this machine only. Start it with `HOST=0.0.0.0` to share it.
 
@@ -217,4 +204,4 @@ package.json   npm scripts and project metadata
 
 ## Project background
 
-This project is inspired by [WebMCP - Model Context Tool Inspector](https://github.com/beaufortfrancois/model-context-tool-inspector), rebuilt to run unpacked on current Chrome and support multiple text providers plus Gemini Live voice.
+This project is inspired by [WebMCP - Model Context Tool Inspector](https://github.com/beaufortfrancois/model-context-tool-inspector), rebuilt to run unpacked on current Chrome and support multiple text providers.

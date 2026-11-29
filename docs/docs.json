@@ -36,7 +36,6 @@
         "group": "Providers & Integration",
         "pages": [
           "providers",
-          "voice",
           "webmcp-spec"
         ]
       }

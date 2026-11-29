@@ -14,10 +14,9 @@ The extension is loaded unpacked from `extension/`. The playground is served fro
 - `extension/background.js` coordinates tabs, frames, and tool discovery from the service worker.
 - `extension/content.js` bridges the extension to the page and injects `extension/injected.js`.
 - `extension/injected.js` communicates with `document.modelContext` in the page context.
-- `extension/sidebar.html` and `extension/sidebar.js` implement the side panel, tool listing, manual execution, text requests, and voice controls. Tool calls requested by the model pass through `guardedExecute`, which applies the approval prompt and the tab check.
+- `extension/sidebar.html` and `extension/sidebar.js` implement the side panel, tool listing, manual execution, and text requests. Tool calls requested by the model pass through `guardedExecute`, which applies the approval prompt and the tab check.
 - `extension/providers.js` implements Gemini, OpenAI, Anthropic, Ollama, and OpenAI-compatible text requests.
-- `extension/gemini-live.js` implements Gemini Live over the official Bidi WebSocket and handles voice tool calls.
-- `extension/storage.js` contains provider defaults, supported models and voices, and Chrome local-storage helpers.
+- `extension/storage.js` contains provider defaults, supported models, and Chrome local-storage helpers.
 - `extension/utils.js` resolves frame origins from `webNavigation`, checks whether a URL is trustworthy, and encodes tool names.
 - `public/js/webmcp-polyfill.js` provides `document.modelContext` for the local playground.
 - `public/js/playground.js` registers and exercises the sample tools.
@@ -41,7 +40,6 @@ The extension is loaded unpacked from `extension/`. The playground is served fro
 - Every model-initiated tool call goes through `guardedExecute` in `sidebar.js`. Only the manual Execute button may call `executeTool` directly.
 - Tool calls and chat history belong to the tab whose tools are listed (`toolsTabId`); they must not carry over to another tab.
 - Provider-specific request and tool schemas are centralized in `providers.js` and `schema.js`; update all affected provider paths when changing the tool shape, including the approval gate.
-- Gemini Live voice requires Gemini settings even if another provider is selected for text chat. The side panel stops the Live session on `pagehide` so microphone capture cannot outlive the panel.
 - Extension pages run under the CSP in `extension/manifest.json`: no inline script, no inline style, no remote subresources. Keep styles in CSS files and toggle classes instead of `style.display`.
 - API keys and provider settings must remain in `chrome.storage.local`; never hardcode credentials or commit secrets.
 - Keep the playground usable without native WebMCP by maintaining the polyfill contract.
@@ -50,7 +48,7 @@ The extension is loaded unpacked from `extension/`. The playground is served fro
 
 1. Read the relevant source and `README.md` before changing behavior.
 2. For extension changes, inspect `extension/manifest.json` and verify that new APIs have the required permission.
-3. For provider changes, check text requests, tool declaration conversion, error handling, and Live voice separately.
+3. For provider changes, check text requests, tool declaration conversion, and error handling separately.
 4. Keep UI changes synchronized between the extension and the playground only when both surfaces intentionally expose the same workflow.
 5. Update `README.md` when commands, prerequisites, provider settings, or user-visible behavior change.
 6. Update this file when architecture, invariants, or agent-facing workflows change.
@@ -65,8 +63,6 @@ Use the smallest relevant checks:
 - Test manual execution with JSON arguments.
 - Test the configured text provider and inspect the activity log.
 - Ask the model for a change to the page, then approve and decline it from the side panel; confirm that a read-only tool runs without a prompt.
-- If changing voice behavior, verify microphone permission and a Gemini Live session.
-- While Live voice is active, close the side panel and confirm the microphone indicator turns off.
 - Check browser DevTools and the extension service-worker console for errors.
 
 There is currently no automated test suite or build command. Do not claim a full automated test pass unless one is added and run.

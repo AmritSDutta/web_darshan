@@ -24,7 +24,6 @@ flowchart TD
   subgraph ExtensionCore["Extension Process"]
     SW["background.js (Service Worker)"]
     SP["sidebar.js (Side Panel UI)"]
-    Offscreen["offscreen.js (Mic Capture)"]
     Opt["options.js (Settings)"]
     Storage[("chrome.storage.local")]
   end
@@ -32,7 +31,6 @@ flowchart TD
   CS <-->|chrome.tabs.sendMessage| SW
   CS <-->|chrome.runtime.sendMessage| SP
   SW <-->|chrome.runtime.sendMessage| SP
-  SP <-->|chrome.runtime.sendMessage| Offscreen
   SP <--> Storage
   Opt <--> Storage
 ```
@@ -63,15 +61,8 @@ flowchart TD
 - Displays discovered tools in an interactive table with origin and permission tags.
 - Hosts the **Guarded Execution Gate** (`guardedExecute`), intercepting all model-driven tool calls.
 - Integrates text chat, prompt history management, and token trace logging.
-- Manages bidirectional Gemini Live sessions.
 
-### 5. Offscreen Document (`offscreen.js` & `offscreen.html`)
-- Provides an offscreen DOM context for capturing microphone input via `navigator.mediaDevices.getUserMedia()`.
-- Buffers raw PCM audio data and forwards audio chunks to `gemini-live.js`.
-- Implements strict sender verification: ignores messages originating from content scripts or web pages.
-- Closed synchronously on side panel unload (`pagehide`) to ensure microphone hardware is never left active.
-
-### 6. Options Page (`options.js` & `options.html`)
+### 5. Options Page (`options.js` & `options.html`)
 - Dedicated full-page settings interface accessible from Chrome's extension manager.
 - Validates provider endpoints: enforces HTTPS (or loopback HTTP) before persisting to `chrome.storage.local`.
 - Toggles security features such as cross-origin tool discovery and execution confirmation prompts.

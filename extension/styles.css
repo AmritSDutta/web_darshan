@@ -257,42 +257,13 @@ button:disabled {
   display: none;
 }
 
-.icon-btn,
-#micBtn {
+.icon-btn {
   background: none;
   color: #4b5563;
   width: 28px;
   height: 28px;
   border-radius: 50%;
   padding: 4px;
-}
-
-#micBtn {
-  position: absolute;
-  top: -4px;
-}
-
-#micBtn svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-/* More specific than the rule above, so the hidden icon really is hidden. */
-#micBtn svg.is-hidden {
-  display: none;
-}
-
-#micBtn.active {
-  color: #ea4335;
-}
-
-#micBtn.listening {
-  color: #16a34a;
-}
-
-#micBtn.speaking {
-  color: #2563eb;
 }
 
 .options-body {

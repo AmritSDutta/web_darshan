@@ -59,7 +59,7 @@ The following findings were documented in `SECURITY_REVIEW.md` and remediated in
 | **Finding 1** | High | Model-driven tool execution ran without confirmation; all frame tools were pooled. | Implemented `guardedExecute` approval gate with interactive user prompt, origin labels, and read-only bypass. |
 | **Finding B1** | Medium | HTML injection in side panel via interpolated URL in "no tools" row. | Replaced `innerHTML` with `createElement` and `textContent`. Data reduced to known shapes. |
 | **Finding B2** | Medium | Cross-origin tools discovered without opt-in consent. | Gated cross-origin discovery behind `includeCrossOriginTools` toggle (off by default). |
-| **Finding B3** | Medium | Microphone remained open after side panel was closed. | Bound `stopLive` and synchronous `chrome.offscreen.closeDocument()` to the `pagehide` event. |
+| **Finding B3** | Medium | Microphone remained open after side panel was closed. | Offscreen document and microphone capture were subsequently fully eliminated from the project. |
 | **Finding 2** | Medium | Broad permissions (`tabs`, `activeTab`) triggered unnecessary browser warnings. | Removed `tabs` and `activeTab` permissions; retained only strictly necessary APIs. |
 | **Finding B4** | Low / Med | Chat history persisted across tab switches, carrying injected text between origins. | Scoped chat history strictly to `toolsTabId`; history is purged on cross-tab prompts. |
 | **Finding B5** | Low / Med | Tool calls hit active tab rather than the tab whose tools were listed. | Pinned execution to `toolsTabId`; requests refuse with an error if tab focus shifts. |
@@ -69,12 +69,11 @@ The following findings were documented in `SECURITY_REVIEW.md` and remediated in
 | **Finding B7** | Low | Auto-suggest invoked Gemini with unthrottled page events. | Rate-limited auto-suggestions to at most one request every 15 seconds. |
 | **Finding B8** | Low | Missing explicit Content Security Policy in manifest. | Added strict CSP: `script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'`. |
 | **Finding B9** | Low | Non-trustworthy origins in `fromOrigins` caused native WebMCP rejection. | Filtered frame origins to include only HTTPS and loopback HTTP. |
-| **Finding B10** | Low | Offscreen document accepted microphone commands from content scripts. | Added sender check in `offscreen.js` to reject messages originating from browser tabs. |
+| **Finding B10** | Low | Offscreen document accepted microphone commands from content scripts. | Resolved permanently by removing the offscreen document and voice subsystem. |
 | **Finding B11** | Low | Tool name interpolated directly into CSS selector in `injected.js`. | Sanitized tool names with `CSS.escape`. |
 
 ## Accepted Risks & Deliberate Trade-offs
 
 1. **`<all_urls>` and `scripting`**: Required for the core extension capability: discovering tools in any frame on any page, and driving the dynamic toolbar badge.
-2. **Gemini Live Key in WebSocket Query**: Browser `WebSocket` APIs cannot set custom HTTP headers. The API key must be passed via `?key=` query parameters over TLS.
-3. **Plaintext Local Storage**: API keys are stored unencrypted in `chrome.storage.local`. This is inherent to a local Bring-Your-Own-Key developer tool.
-4. **Tool Annotation Authenticity**: Annotations (`readOnlyHint`) are declared by the web page. While an untrusted page could claim `readOnlyHint: true`, it can only execute its own tools within its own origin context.
+2. **Plaintext Local Storage**: API keys are stored in `chrome.storage.local`. This is inherent to a local Bring-Your-Own-Key developer tool.
+3. **Tool Annotation Authenticity**: Annotations (`readOnlyHint`) are declared by the web page. While an untrusted page could claim `readOnlyHint: true`, it can only execute its own tools within its own origin context.

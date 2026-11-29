@@ -30,7 +30,7 @@ async function updateBadge(tabId) {
   chrome.tabs
     .sendMessage(tabId, { action: "LIST_TOOLS", fromOrigins }, { frameId: 0 })
     .catch(({ message }) => {
-      chrome.runtime.sendMessage({ message, tabId });
+      chrome.runtime.sendMessage({ message, tabId }).catch(() => {});
     });
 }
 

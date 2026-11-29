@@ -134,7 +134,7 @@ for (const tool of tools) {
   document.modelContext.registerTool(tool);
 }
 
-notes.value = "Ship demo notes:\n- inspect tools in the extension side panel\n- try Gemini Live voice";
+notes.value = "Ship demo notes:\n- inspect tools in the extension side panel\n- run tools via text prompt";
 document.body.dataset.theme = localStorage.getItem("playground-theme") || "light";
 renderCatalog(CATALOG);
 renderToolList();

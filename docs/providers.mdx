@@ -74,7 +74,7 @@ function prepare(tools) {
 Tool outputs can be unpredictably large or intentionally padded by malicious pages. To protect token limits and prevent prompt flooding attacks, all tool results pass through `cappedResult()`:
 
 ```javascript
-// providers.js & gemini-live.js
+// providers.js
 const MAX_RESULT_CHARS = 32000;
 
 export function cappedResult(result) {

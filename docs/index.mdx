@@ -5,7 +5,7 @@ description: Overview of the dependency-free Chrome extension and playground for
 
 # WebMCP Multi-Provider Inspector
 
-WebMCP Multi-Provider Inspector is a dependency-free Chrome Manifest V3 extension designed to discover, inspect, and execute tools exposed via `document.modelContext` on active web pages. It bridges browser-embedded tools to modern Large Language Models (LLMs) through manual execution, multi-turn text conversations, and real-time bidirectional voice sessions.
+WebMCP Multi-Provider Inspector is a dependency-free Chrome Manifest V3 extension designed to discover, inspect, and execute tools exposed via `document.modelContext` on active web pages. It bridges browser-embedded tools to modern Large Language Models (LLMs) through manual execution and multi-turn text conversations.
 
 The repository includes a local playground environment with a WebMCP polyfill, allowing developers to test tool interactions without waiting for browser-native WebMCP rollouts.
 
@@ -13,7 +13,6 @@ The repository includes a local playground environment with a WebMCP polyfill, a
 
 - **Active Tab Tool Discovery**: Automatically queries the active page and its frames for declared `document.modelContext` tools, reflecting real-time tool count in the toolbar badge.
 - **Multi-Provider Text Execution**: Supports Google Gemini, OpenAI, Anthropic Claude, local Ollama, and generic OpenAI-compatible endpoints with automated tool schema translation.
-- **Gemini Live Realtime Voice**: Integrates low-latency voice chat over bidirectional WebSockets with live mic capture, speech output, and audio-driven tool invocations.
 - **Guarded Execution Gate**: Prevents prompt injection and untrusted mutations by prompting users before invoking tools that may alter the page, while safely running annotated read-only tools without friction.
 - **Origin Scoping & Frame Isolation**: Separates same-origin tools from cross-origin iframes with an explicit opt-in toggle and per-tab isolation.
 - **Zero Build Dependencies**: Runs completely unpacked with native ES modules, vanilla JavaScript, and a zero-dependency local Node server.
@@ -33,7 +32,6 @@ flowchart TD
   Prompt -->|Deny| Abort["Reject Execution"]
   Exec --> Bridge
   SidePanel --> Providers["Model Providers (Gemini / OpenAI / Claude / Ollama)"]
-  SidePanel --> Voice["Gemini Live WebSocket"]
 ```
 
 ## Repository Structure
@@ -46,7 +44,6 @@ flowchart TD
     <Tree.File name="injected.js" highlight />
     <Tree.File name="sidebar.html" />
     <Tree.File name="sidebar.js" highlight />
-    <Tree.File name="gemini-live.js" />
     <Tree.File name="providers.js" />
     <Tree.File name="schema.js" />
     <Tree.File name="storage.js" />

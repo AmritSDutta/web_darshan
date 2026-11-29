@@ -2,7 +2,6 @@ import { getFrameOrigins } from "./utils.js";
 import { generateTemplateFromSchema } from "./schema.js";
 import { loadSettings, saveSettings, PROVIDERS, providerReady } from "./storage.js";
 import { sendPrompt, suggestPrompt } from "./providers.js";
-import { initGeminiLive, updateLiveTools, stopLive } from "./gemini-live.js";
 
 const statusDiv = document.getElementById("status");
 const tbody = document.getElementById("tableBody");
@@ -18,7 +17,6 @@ const promptBtn = document.getElementById("promptBtn");
 const traceBtn = document.getElementById("traceBtn");
 const resetBtn = document.getElementById("resetBtn");
 const promptResults = document.getElementById("promptResults");
-const micBtn = document.getElementById("micBtn");
 const providerSelect = document.getElementById("providerSelect");
 const providerStatus = document.getElementById("providerStatus");
 const openOptionsBtn = document.getElementById("openOptionsBtn");
@@ -159,9 +157,7 @@ function renderTools(tools, message, url) {
       };
     });
 
-  const haveNewTools = JSON.stringify(currentTools) !== JSON.stringify(list);
   currentTools = list;
-  if (haveNewTools) updateLiveTools();
 
   if (!list.length) {
     const row = document.createElement("tr");
@@ -317,7 +313,7 @@ executeBtn.onclick = async () => {
   }
 };
 
-// Everything the model asks for goes through here, for text and voice alike.
+// Everything the model asks for goes through here.
 // The manual Execute button does not: the user already chose the tool and arguments.
 async function guardedExecute(tab, name, inputArgs, frameId) {
   assertToolsMatchTab(tab);
@@ -435,26 +431,6 @@ function updateDefaultValueForInputArgs() {
   const template = inputSchema ? generateTemplateFromSchema(inputSchema) : {};
   inputArgsText.value = JSON.stringify(template, null, 2);
 }
-
-initGeminiLive({
-  micBtn,
-  openSettings: () => chrome.runtime.openOptionsPage(),
-  getTools: () => currentTools,
-  getSettings: async () => {
-    settings = await loadSettings();
-    return settings;
-  },
-  executeTool: async (name, inputArgs, frameId) => {
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    return guardedExecute(tab, name, inputArgs, frameId);
-  },
-  logPrompt,
-  addToTrace: (o) => trace.push(o),
-});
-
-// Without this, closing the panel would leave the offscreen document holding
-// the microphone open.
-window.addEventListener("pagehide", stopLive);
 
 function logPrompt(text) {
   promptResults.textContent += `${text}\n`;

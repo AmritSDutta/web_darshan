@@ -5,7 +5,7 @@ description: Technical rationale for extension permissions, CSP configuration, a
 
 # Permissions & Least Privilege
 
-Chrome extensions holding broad permissions introduce significant attack surfaces. WebMCP Multi-Provider Inspector applies the principle of least privilege, retaining only the permissions essential for multi-frame tool discovery and voice interaction.
+Chrome extensions holding broad permissions introduce significant attack surfaces. WebMCP Multi-Provider Inspector applies the principle of least privilege, retaining only the permissions essential for multi-frame tool discovery and execution.
 
 ## Active Permissions in Manifest V3
 
@@ -17,7 +17,6 @@ The extension declares the following permissions in `extension/manifest.json`:
     "sidePanel",
     "scripting",
     "webNavigation",
-    "offscreen",
     "storage"
   ],
   "host_permissions": [
@@ -33,7 +32,6 @@ The extension declares the following permissions in `extension/manifest.json`:
 | `sidePanel` | Renders the primary user interface alongside web content, allowing side-by-side inspection without obstructing page layout. |
 | `scripting` | Injects `content.js` dynamically on extension installation and injects the frame ID listener into subframes. |
 | `webNavigation` | Queries frame topologies (`getAllFrames`) to map frame IDs to origins and verify origin trustworthiness before listing tools. |
-| `offscreen` | Spawns an offscreen HTML document to capture microphone audio streams (`getUserMedia`) for Gemini Live voice chat. |
 | `storage` | Persists user preferences, provider choices, and API keys securely in `chrome.storage.local`. |
 | `<all_urls>` | Enables inspection on any web page where a developer or user chooses to run WebMCP tools. |
 

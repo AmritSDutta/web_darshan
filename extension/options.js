@@ -3,8 +3,6 @@ import {
   saveSettings,
   PROVIDERS,
   GEMINI_TEXT_MODELS,
-  GEMINI_LIVE_MODELS,
-  GEMINI_VOICES,
 } from "./storage.js";
 import { isTrustworthyUrl } from "./utils.js";
 
@@ -25,8 +23,6 @@ function fillSelect(el, values, current) {
 
 fillSelect(document.getElementById("provider"), PROVIDERS, settings.provider);
 fillSelect(document.getElementById("geminiModel"), GEMINI_TEXT_MODELS, settings.geminiModel);
-fillSelect(document.getElementById("geminiLiveModel"), GEMINI_LIVE_MODELS, settings.geminiLiveModel);
-fillSelect(document.getElementById("geminiVoice"), GEMINI_VOICES, settings.geminiVoice);
 
 const fields = [
   "geminiApiKey",
@@ -64,8 +60,6 @@ form.onsubmit = async (event) => {
   const patch = {
     provider: document.getElementById("provider").value,
     geminiModel: document.getElementById("geminiModel").value,
-    geminiLiveModel: document.getElementById("geminiLiveModel").value,
-    geminiVoice: document.getElementById("geminiVoice").value,
     suggestUserPrompt: document.getElementById("suggestUserPrompt").checked,
     confirmToolCalls: document.getElementById("confirmToolCalls").checked,
   };
