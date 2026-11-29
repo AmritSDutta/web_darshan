@@ -22,6 +22,7 @@ export const THEMES = [
   { id: "aurora", label: "🌈 Aurora" },
   { id: "ocean", label: "🌊 Ocean" },
   { id: "sunset", label: "🌸 Sunset" },
+  { id: "haunted", label: "🌫️ Haunted" },
   { id: "light", label: "☀️ Light" },
   { id: "dark", label: "🖤 Classic" },
 ];

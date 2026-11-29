@@ -33,7 +33,7 @@ The playground defines six representative tools demonstrating different argument
 | `get_page_info` | Query | `readOnlyHint: true` | Returns the page title, URL, current time, notes, and counter value. Runs instantly without approval prompt. |
 | `list_notes` | Query | `readOnlyHint: true` | Returns the current contents of the notes field. Runs without prompt. |
 | `append_note` | Mutation | None (defaults to guarded) | Appends a line of text to the notes field (`text` required). Prompts user for approval before running. |
-| `set_theme` | Mutation | None (defaults to guarded) | Switches the playground theme (`light` / `dark` / `ocean`) and persists it. Prompts user before applying. |
+| `set_theme` | Mutation | None (defaults to guarded) | Switches the playground theme (`light` / `dark` / `ocean` / `haunted`) and persists it. Prompts user before applying. |
 | `increment_counter` | Mutation | None (defaults to guarded) | Adds an integer (`by`, default `1`) to the on-page counter. Prompts user for confirmation. |
 | `search_catalog` | DOM Filter | None (defaults to guarded) | Filters the demo catalog by keyword and re-renders it (`query` required). Modifies page DOM, so it requires user approval. |
 

@@ -25,7 +25,7 @@ The extension is loaded unpacked from `extension/`. The playground is served fro
 - `extension/connection-tester.js` performs single-turn probe pings across providers to verify credentials and measure round-trip latency.
 - `extension/crypto.js` provides AES-GCM-256 encryption for stored credentials using the Web Cryptography API and a non-extractable master key stored in IndexedDB.
 - `extension/storage.js` contains provider defaults, supported models, and Chrome local-storage helpers with transparent encryption/decryption.
-- `extension/styles.css` implements the appearance system with 5 theme palettes (Aurora, Ocean Teal, Sunset Cyberpunk, Vibrant Light, Classic Dark) applied via `data-theme` on extension roots.
+- `extension/styles.css` implements the appearance system with 6 theme palettes (Aurora, Ocean Teal, Sunset Cyberpunk, Haunted, Vibrant Light, Classic Dark) applied via `data-theme` on extension roots.
 - `extension/utils.js` resolves frame origins from `webNavigation`, checks whether a URL is trustworthy, and encodes tool names.
 - `public/js/webmcp-polyfill.js` provides `document.modelContext` for the local playground.
 - `public/js/playground.js` registers and exercises the sample tools.

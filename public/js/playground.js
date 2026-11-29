@@ -44,7 +44,7 @@ const tools = [
     inputSchema: {
       type: "object",
       properties: {
-        theme: { type: "string", enum: ["light", "dark", "ocean"] },
+        theme: { type: "string", enum: ["light", "dark", "ocean", "haunted"] },
       },
       required: ["theme"],
     },

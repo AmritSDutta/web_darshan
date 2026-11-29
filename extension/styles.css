@@ -134,6 +134,33 @@
   --danger: #dc2626;
 }
 
+[data-theme="haunted"] {
+  --bg: #16171a;
+  --panel: #1e1f23;
+  --panel-subtle: #26272c;
+  --text: #e6e7ea;
+  --muted: #9a9ca3;
+  --line: #33353b;
+  --accent: #7a7f87;
+  --accent-hover: #969ba3;
+  --accent-gradient: linear-gradient(135deg, #46494f 0%, #5c6067 50%, #6d727a 100%);
+  --header-gradient: linear-gradient(135deg, #d4d7dc 0%, #a8adb5 50%, #7d828b 100%);
+  --user-bubble-bg: linear-gradient(135deg, #3f434a 0%, #5a5f67 100%);
+  --user-bubble-shadow: 0 2px 12px rgba(150, 155, 165, 0.3);
+  --assistant-bubble-bg: #202126;
+  --card-border-glow: 0 0 14px rgba(160, 165, 175, 0.15);
+  --active-pill-bg: #2a2c32;
+  --active-pill-text: #e3e5e9;
+  --active-pill-border: #5a5f68;
+  --tools-badge-bg: #3a3d44;
+  --tools-badge-text: #e3e5e9;
+  --badge-ro-bg: rgba(150, 190, 170, 0.18);
+  --badge-ro-text: #9ec9b4;
+  --badge-mut-bg: rgba(190, 160, 110, 0.2);
+  --badge-mut-text: #d4b483;
+  --danger: #e0575f;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -285,9 +312,6 @@ h2 {
 
 .settings-accordion[open] {
   border-color: var(--accent);
-  max-height: 52vh;
-  display: flex;
-  flex-direction: column;
 }
 
 .settings-summary {
@@ -301,6 +325,7 @@ h2 {
   font-weight: 600;
   background: var(--panel);
   list-style: none;
+  flex-shrink: 0;
 }
 
 .settings-summary::-webkit-details-marker {
@@ -353,7 +378,8 @@ h2 {
   border-top: 1px solid var(--line);
   background: var(--bg);
   overflow-y: auto;
-  flex: 1;
+  max-height: 52vh;
+  overscroll-behavior: contain;
 }
 
 .input-with-button {
@@ -512,9 +538,6 @@ h2 {
 
 .tools-accordion[open] {
   border-color: var(--accent);
-  max-height: 48vh;
-  display: flex;
-  flex-direction: column;
 }
 
 .tools-summary {
@@ -528,6 +551,7 @@ h2 {
   font-weight: 600;
   background: var(--panel);
   list-style: none;
+  flex-shrink: 0;
 }
 
 .tools-summary::-webkit-details-marker {
@@ -566,7 +590,8 @@ h2 {
   border-top: 1px solid var(--line);
   background: var(--bg);
   overflow-y: auto;
-  flex: 1;
+  max-height: 48vh;
+  overscroll-behavior: contain;
 }
 
 .manual-execution-block {
