@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>WebMCP Multi-Provider Inspector</title>
+    <link rel="stylesheet" href="/css/playground.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <h1>WebMCP Multi-Provider Inspector</h1>
+        <p class="lede">
+          Local Chrome extension that inspects page tools, runs them by hand, and drives them with Gemini, OpenAI, Anthropic, Ollama, or Gemini Live voice.
+        </p>
+      </header>
+
+      <section class="panel">
+        <h2>Load the extension locally</h2>
+        <ol class="steps">
+          <li>Open <code>chrome://extensions</code> and enable Developer mode.</li>
+          <li>Click Load unpacked and select the <code>extension/</code> folder in this project.</li>
+          <li>Open the side panel from the toolbar icon, then set provider keys in Settings.</li>
+          <li>Stay on this playground page. The polyfill exposes <code>document.modelContext</code> so you can test without Chrome 155 flags.</li>
+        </ol>
+        <p class="muted">Voice always uses Gemini Live. Text chat can use Gemini, OpenAI, Anthropic, local Ollama, or any OpenAI-compatible endpoint.</p>
+      </section>
+
+      <div class="grid">
+        <section class="panel">
+          <h2>Playground page</h2>
+          <p class="muted">These widgets are also registered as WebMCP tools.</p>
+          <p>Counter: <span id="counter" class="counter">0</span></p>
+          <div class="row">
+            <button id="manualInc" type="button">Increment</button>
+          </div>
+          <label>Notes</label>
+          <textarea id="notes" rows="6"></textarea>
+          <div class="row">
+            <input id="catalogQuery" placeholder="search catalog" />
+            <button id="manualSearch" type="button">Search</button>
+          </div>
+          <div id="catalog" class="catalog"></div>
+        </section>
+        <aside>
+          <section class="panel">
+            <h2>Registered tools</h2>
+            <ul id="toolList"></ul>
+          </section>
+          <section class="panel" style="margin-top:16px">
+            <h2>Activity</h2>
+            <div id="activityLog"></div>
+          </section>
+        </aside>
+      </div>
+    </div>
+    <script src="/js/webmcp-polyfill.js"></script>
+    <script src="/js/playground.js"></script>
+  </body>
+</html>

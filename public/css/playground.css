@@ -1,0 +1,90 @@
+:root {
+  --bg: #f4f6fb;
+  --panel: #fff;
+  --text: #111827;
+  --muted: #6b7280;
+  --line: #e5e7eb;
+  --accent: #2563eb;
+}
+body[data-theme="dark"] {
+  --bg: #0f1115;
+  --panel: #171a21;
+  --text: #e5e7eb;
+  --muted: #9ca3af;
+  --line: #2a2f3a;
+}
+body[data-theme="ocean"] {
+  --bg: #e8f4f8;
+  --panel: #ffffff;
+  --text: #0f3d4c;
+  --accent: #0e7490;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+.wrap {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 28px 20px 64px;
+}
+header h1 { margin: 0 0 6px; font-size: 1.8rem; }
+.lede, .muted { color: var(--muted); }
+.grid {
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr;
+  gap: 16px;
+  margin-top: 20px;
+}
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+}
+.catalog {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 10px;
+}
+.card {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px;
+}
+.card h3 { margin: 0 0 6px; font-size: 0.95rem; }
+.tags { font-size: 0.75rem; color: var(--muted); }
+textarea, input, button {
+  font: inherit;
+}
+textarea, input {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: var(--panel);
+  color: var(--text);
+}
+button {
+  background: var(--accent);
+  color: #fff;
+  border: 0;
+  border-radius: 8px;
+  padding: 8px 12px;
+  cursor: pointer;
+  font-weight: 700;
+}
+.row { display: flex; gap: 8px; margin: 8px 0; }
+#toolList { list-style: none; padding: 0; margin: 0; }
+#toolList li { padding: 8px 0; border-bottom: 1px solid var(--line); display: grid; gap: 2px; }
+#toolList span { color: var(--muted); font-size: 0.8rem; }
+#activityLog { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.75rem; max-height: 220px; overflow: auto; }
+.counter { font-size: 2rem; font-weight: 800; }
+.steps { padding-left: 18px; }
+code { background: rgba(37,99,235,.08); padding: 1px 5px; border-radius: 4px; }
+@media (max-width: 860px) {
+  .grid { grid-template-columns: 1fr; }
+}

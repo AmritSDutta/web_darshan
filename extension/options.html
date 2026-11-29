@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>WebMCP Inspector Settings</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body class="options-body">
+    <div class="container options">
+      <h1>Provider settings</h1>
+      <p class="sub">Keys stay in Chrome local storage on this machine. They are sent only to the provider you select.</p>
+
+      <form id="settingsForm">
+        <fieldset>
+          <legend>Default text provider</legend>
+          <select id="provider"></select>
+        </fieldset>
+
+        <fieldset>
+          <legend>Google Gemini</legend>
+          <label>API key <input id="geminiApiKey" type="password" autocomplete="off" /></label>
+          <label>Text model
+            <select id="geminiModel"></select>
+          </label>
+          <label>Live voice model
+            <select id="geminiLiveModel"></select>
+          </label>
+          <label>Live voice
+            <select id="geminiVoice"></select>
+          </label>
+        </fieldset>
+
+        <fieldset>
+          <legend>OpenAI</legend>
+          <label>API key <input id="openaiApiKey" type="password" autocomplete="off" /></label>
+          <label>Base URL <input id="openaiBaseUrl" type="url" /></label>
+          <label>Model <input id="openaiModel" type="text" /></label>
+        </fieldset>
+
+        <fieldset>
+          <legend>Anthropic</legend>
+          <label>API key <input id="anthropicApiKey" type="password" autocomplete="off" /></label>
+          <label>Model <input id="anthropicModel" type="text" /></label>
+        </fieldset>
+
+        <fieldset>
+          <legend>Ollama (local)</legend>
+          <label>Base URL <input id="ollamaBaseUrl" type="url" /></label>
+          <label>Model <input id="ollamaModel" type="text" /></label>
+        </fieldset>
+
+        <fieldset>
+          <legend>OpenAI-compatible</legend>
+          <label>Base URL <input id="customBaseUrl" type="url" placeholder="https://host/v1" /></label>
+          <label>API key <input id="customApiKey" type="password" autocomplete="off" /></label>
+          <label>Model <input id="customModel" type="text" /></label>
+        </fieldset>
+
+        <label class="check">
+          <input id="suggestUserPrompt" type="checkbox" />
+          Suggest a user prompt from discovered tools (Gemini only)
+        </label>
+
+        <div class="button-row">
+          <button type="submit">Save</button>
+          <span id="saveStatus"></span>
+        </div>
+      </form>
+    </div>
+    <script type="module" src="options.js"></script>
+  </body>
+</html>

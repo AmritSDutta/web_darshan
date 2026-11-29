@@ -1,0 +1,10 @@
+{
+  "name": "webmcp-multi-inspector",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local WebMCP inspector with multi-provider agents and Gemini Live voice",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  }
+}
