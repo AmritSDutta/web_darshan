@@ -26,37 +26,41 @@ flowchart TD
 
 ## Sample Tools Catalog
 
-The playground defines five representative tools demonstrating different argument schemas and WebMCP annotation behaviors:
+The playground defines six representative tools demonstrating different argument schemas and WebMCP annotation behaviors:
 
 | Tool Name | Type | Annotations | Purpose |
 | --- | --- | --- | --- |
-| `get_page_info` | Query | `readOnlyHint: true` | Returns page title, URL, viewport dimensions, and timestamp. Runs instantly without approval prompt. |
-| `list_notes` | Query | `readOnlyHint: true` | Fetches the current list of notes stored in the page state. Runs without prompt. |
-| `append_note` | Mutation | None (defaults to guarded) | Appends a text note to the DOM. Prompts user for approval before running. |
-| `set_theme` | Mutation | None (defaults to guarded) | Toggles the page visual theme (`dark` / `light`). Prompts user before applying. |
-| `increment_counter` | Mutation | None (defaults to guarded) | Increments or decrements the interactive counter. Prompts user for confirmation. |
-| `search_catalog` | DOM Filter | None (defaults to guarded) | Filters catalog cards and re-renders items. Modifies page DOM, so it requires user approval. |
+| `get_page_info` | Query | `readOnlyHint: true` | Returns the page title, URL, current time, notes, and counter value. Runs instantly without approval prompt. |
+| `list_notes` | Query | `readOnlyHint: true` | Returns the current contents of the notes field. Runs without prompt. |
+| `append_note` | Mutation | None (defaults to guarded) | Appends a line of text to the notes field (`text` required). Prompts user for approval before running. |
+| `set_theme` | Mutation | None (defaults to guarded) | Switches the playground theme (`light` / `dark` / `ocean`) and persists it. Prompts user before applying. |
+| `increment_counter` | Mutation | None (defaults to guarded) | Adds an integer (`by`, default `1`) to the on-page counter. Prompts user for confirmation. |
+| `search_catalog` | DOM Filter | None (defaults to guarded) | Filters the demo catalog by keyword and re-renders it (`query` required). Modifies page DOM, so it requires user approval. |
 
 ## Playground WebMCP Polyfill Contract
 
 The polyfill exposes `document.modelContext` with the following interface:
 
 ```javascript
-document.modelContext = {
-  // Registers a tool in the local context
-  registerTool(toolDefinition) { ... },
+window.modelContext = document.modelContext = {
+  // Optional callback fired whenever a tool is registered/unregistered
+  ontoolchange: null,
 
-  // Unregisters a tool by name
+  // Registers a tool and emits a change event; returns the tool name
+  registerTool(tool) { ... },
+
+  // Unregisters a tool by name and emits a change event
   unregisterTool(name) { ... },
 
-  // Returns array of tools, optionally filtering by allowed origins
-  async getTools(options) { ... },
+  // Returns the array of currently registered tools
+  async getTools() { ... },
 
-  // Executes a tool with provided JSON arguments
-  async executeTool(tool, args) { ... },
+  // Executes a tool by name (or by tool object) with JSON arguments
+  async executeTool(toolOrName, inputArgs) { ... },
 
-  // Dispatches toolsChanged event when tool definitions update
-  addEventListener(event, callback) { ... }
+  // "toolchange" listeners; also dispatches a "webmcp-tools-changed" DOM event
+  addEventListener(type, listener) { ... },
+  removeEventListener(type, listener) { ... }
 };
 ```
 
@@ -73,7 +77,7 @@ The playground server (`server.js`) was specifically hardened during security re
 
 ### Manual Tool Execution
 1. Select `increment_counter` in the side panel tool dropdown.
-2. In the arguments field, enter `{"step": 5}`.
+2. In the arguments field, enter `{"by": 5}`.
 3. Click **Execute Tool**. Notice that manual execution executes immediately without prompting because the user directly invoked it.
 
 ### Guarded Model Execution

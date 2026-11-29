@@ -98,7 +98,13 @@ The playground polyfill is intended for local testing. Pages that provide native
 
 ## Test the extension
 
-There is no automated test suite; these checks are manual. Run rows 1 to 6 after any change to the side panel, and the full table before you share a build. You need the extension loaded, the playground open at `http://localhost:8000`, and a provider key.
+Run the automated suite first:
+
+```bash
+npm test
+```
+
+This runs `tests/security_remediation.test.mjs` and `tests/major_usecases.test.mjs` under Node, covering base-URL enforcement, tool-metadata capping, `expectReadOnly` enforcement in `injected.js`, guarded-execution safety, AES-GCM encryption, provider mappings, and the WebMCP polyfill. Then run these manual checks with the extension loaded, the playground open at `http://localhost:8000`, and a provider key.
 
 | # | Do | Pass when |
 | --- | --- | --- |
@@ -133,7 +139,7 @@ The extension can read and act on every page, so it is worth knowing what it doe
 - **Permissions.** `<all_urls>`, `scripting` and `webNavigation` are what make discovery work in any frame of any page and drive the toolbar badge. The extension does not ask for access to your browsing history.
 - **Keys.** Encrypted at rest using AES-GCM-256 via the Web Cryptography API with a non-extractable master key in IndexedDB before storing in `chrome.storage.local`, and sent only to the endpoint configured for their provider.
 
-Tool annotations are written by the page. The prompt protects you from injected content on an honest site. A page that mislabels a tool can still change its own content, which it can do with or without this extension. The full list of findings, including the accepted risks, is in [SECURITY_CODE_REVIEW.md](SECURITY_CODE_REVIEW.md) and [SECURITY_REMEDIATION_PLAN.md](SECURITY_REMEDIATION_PLAN.md).
+Tool annotations are written by the page. The prompt protects you from injected content on an honest site. A page that mislabels a tool can still change its own content, which it can do with or without this extension. The full findings matrix, including the accepted risks, is on the [Security & Trust Model](/docs/security) documentation page and asserted by `tests/security_remediation.test.mjs`.
 
 ## Troubleshooting
 

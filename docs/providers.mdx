@@ -41,7 +41,7 @@ Providers and active models can be switched and configured directly inside the S
 - **Active Model Pill**: Always displays the currently active provider and model on the settings summary line (e.g. `Gemini • gemini-2.5-flash`).
 - **Dynamic Configuration**: Contextual fields for the active provider (API Key, Base URL, Model).
 - **⚡ Test Connection Probe**: Tests connectivity before or after saving, measuring round-trip latency in milliseconds.
-- **Immediate Persistence**: Changes save immediately to local storage.
+- **Persistence**: Provider/model selection and the safety toggles save immediately; API keys and Base URLs persist when **Save Settings** is clicked.
 - **AES-GCM-256 Encryption**: All stored API keys (`geminiApiKey`, `openaiApiKey`, `customApiKey`) are encrypted at rest with a non-extractable 256-bit key in IndexedDB (`webmcp_secure_vault`), preventing plain text exposure on disk.
 
 ## Tool Name Encoding & Frame Attribution
@@ -113,13 +113,28 @@ Tool outputs returned from `document.modelContext.executeTool` pass through `cap
 // providers.js
 const MAX_RESULT_CHARS = 32000;
 
-export function cappedResult(result) {
-  const text = typeof result === "string" ? result : JSON.stringify(result);
-  if (!text || text.length <= MAX_RESULT_CHARS) return result;
-  return `${text.slice(0, MAX_RESULT_CHARS)}\n... [truncated at ${MAX_RESULT_CHARS} characters]`;
+function stringifyResult(value) {
+  let text;
+  if (value == null) text = "null";
+  else if (typeof value === "string") text = value;
+  else {
+    try {
+      text = JSON.stringify(value) ?? String(value);
+    } catch {
+      text = String(value);
+    }
+  }
+  if (text.length <= MAX_RESULT_CHARS) return text;
+  return `${text.slice(0, MAX_RESULT_CHARS)} [truncated ${text.length - MAX_RESULT_CHARS} chars]`;
+}
+
+// Unchanged when it fits; otherwise the truncated string.
+export function cappedResult(value) {
+  const text = stringifyResult(value);
+  return text.length > MAX_RESULT_CHARS ? text : value;
 }
 ```
 
 ## Auto-Suggestion Rate Limiting
 
-The extension automatically proposes a sample user prompt when a page's tools load. To prevent runaway API usage triggered by pages rapidly modifying tools, suggestions are throttled to a minimum interval of **15 seconds** (`SUGGEST_THROTTLE_MS = 15000`).
+The extension automatically proposes a sample user prompt when a page's tools load. To prevent runaway API usage triggered by pages rapidly modifying tools, suggestions are throttled to a minimum interval of **15 seconds** (`SUGGEST_INTERVAL_MS = 15000`). Suggestions are Gemini-only and only offered when `suggestUserPrompt` is enabled.

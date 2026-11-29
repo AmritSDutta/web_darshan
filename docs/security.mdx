@@ -5,7 +5,7 @@ description: Comprehensive security audit findings, threat model analysis, and v
 
 # Security & Trust Model
 
-The extension operates with broad browser permissions (`<all_urls>`, `scripting`, `webNavigation`) to discover and interact with tools across any webpage. Because of this privileged position, the extension enforces a defense-in-depth security model based on a formal code audit conducted on November 29, 2026 (detailed in `SECURITY_CODE_REVIEW.md` and `SECURITY_REMEDIATION_PLAN.md`).
+The extension operates with broad browser permissions (`<all_urls>`, `scripting`, `webNavigation`) to discover and interact with tools across any webpage. Because of this privileged position, the extension enforces a defense-in-depth security model based on a formal code audit conducted on November 29, 2026. The controls below are regression-tested by `tests/security_remediation.test.mjs`.
 
 ## Threat Model
 
@@ -55,7 +55,7 @@ The local playground server (`server.js`) serves static assets:
 
 ## Audit Findings & Fixes Matrix
 
-The following findings were documented in `SECURITY_CODE_REVIEW.md` and remediated in the codebase:
+The following findings were documented during the audit and remediated in the codebase:
 
 | Finding | Severity | Problem Description | Resolution & Remediation |
 | --- | --- | --- | --- |
