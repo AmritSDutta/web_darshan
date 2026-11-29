@@ -16,43 +16,73 @@
       </header>
 
       <div class="provider-bar">
-        <label for="providerSelect">Provider</label>
-        <select id="providerSelect"></select>
-        <span id="providerStatus" class="pill">not configured</span>
+        <div class="control-row">
+          <label for="providerSelect">Provider</label>
+          <select id="providerSelect"></select>
+          <span id="providerStatus" class="pill">not configured</span>
+        </div>
+        <div class="control-row model-row">
+          <label for="geminiModelSelect">Model</label>
+          <select id="geminiModelSelect"></select>
+          <input id="modelTextInput" type="text" class="is-hidden" placeholder="Model name..." />
+        </div>
       </div>
 
-      <h2 class="collapsible-header">WebMCP Tools</h2>
-      <div class="section-content">
-        <div id="status"></div>
-        <label class="check">
-          <input id="crossOriginToggle" type="checkbox" />
-          Include tools from other origins (iframes on other sites)
-        </label>
-        <div class="table-container">
-          <table id="resultsTable">
-            <thead>
-              <tr id="tableHeaderRow"></tr>
-            </thead>
-            <tbody id="tableBody"></tbody>
-          </table>
-          <div id="copyToClipboard">
-            <span id="copyAsJSON">Copy as JSON</span>
+      <!-- Collapsible WebMCP Tools & Direct Execution -->
+      <details id="toolsAccordion" class="tools-accordion">
+        <summary class="tools-summary">
+          <span class="summary-left">
+            <span class="summary-arrow">&#9656;</span>
+            <span class="summary-title">WebMCP Tools &amp; Execution</span>
+          </span>
+          <span id="toolCountBadge" class="tools-badge">0 tools</span>
+        </summary>
+        <div class="tools-accordion-content">
+          <div id="status"></div>
+          <label class="check">
+            <input id="crossOriginToggle" type="checkbox" />
+            Include tools from other origins (iframes on other sites)
+          </label>
+          <div class="table-container">
+            <table id="resultsTable">
+              <thead>
+                <tr id="tableHeaderRow"></tr>
+              </thead>
+              <tbody id="tableBody"></tbody>
+            </table>
+            <div id="copyToClipboard">
+              <span id="copyAsJSON">Copy as JSON</span>
+            </div>
+          </div>
+
+          <div class="manual-execution-block">
+            <div class="section-subtitle">Manual Execution</div>
+            <div class="form-group">
+              <label for="toolNames">Tool</label>
+              <select id="toolNames"></select>
+            </div>
+            <div class="form-group">
+              <label for="inputArgsText">Input Arguments</label>
+              <textarea id="inputArgsText">{}</textarea>
+            </div>
+            <div class="form-group button-row">
+              <button id="executeBtn">Execute Tool</button>
+            </div>
+            <pre id="toolResults" class="is-hidden"></pre>
           </div>
         </div>
-      </div>
+      </details>
 
-      <h2 class="collapsible-header">Interact with the Page</h2>
-      <div class="section-content">
-        <div class="form-group">
-          <label for="userPromptText">User Prompt</label>
-          <textarea id="userPromptText" placeholder="Ask the model to use page tools..."></textarea>
+      <!-- Complete Chat-Like Window -->
+      <div class="chat-window">
+        <div id="chatMessages" class="chat-messages">
+          <div id="chatEmptyState" class="chat-empty-state">
+            <div class="empty-icon">&#128172;</div>
+            <div class="empty-title">Chat with the Page</div>
+            <div class="empty-sub">Ask the model questions or give instructions. It will call discovered page tools to take actions.</div>
+          </div>
         </div>
 
-        <div class="form-group button-row">
-          <button id="promptBtn" disabled>Send</button>
-          <button id="resetBtn" class="secondary" disabled>Reset</button>
-          <button id="traceBtn" class="secondary">Copy trace</button>
-        </div>
         <div id="approvalBar" class="approval is-hidden">
           <div id="approvalText"></div>
           <div class="button-row">
@@ -61,20 +91,19 @@
             <button id="denyBtn" class="secondary">Deny</button>
           </div>
         </div>
-        <pre id="promptResults"></pre>
 
-        <div class="form-group">
-          <label for="toolNames">Tool</label>
-          <select id="toolNames"></select>
+        <pre id="promptResults" class="is-hidden"></pre>
+
+        <div class="chat-input-dock">
+          <textarea id="userPromptText" placeholder="Ask the model to use page tools... (Enter to send, Shift+Enter for newline)" rows="2"></textarea>
+          <div class="chat-action-row">
+            <div class="chat-left-actions">
+              <button id="resetBtn" class="secondary small-btn" disabled title="Clear chat history">Clear</button>
+              <button id="traceBtn" class="secondary small-btn" title="Copy trace diagnostics">Trace</button>
+            </div>
+            <button id="promptBtn" class="primary-send-btn" disabled>Send</button>
+          </div>
         </div>
-        <div class="form-group">
-          <label for="inputArgsText">Input Arguments</label>
-          <textarea id="inputArgsText">{}</textarea>
-        </div>
-        <div class="form-group">
-          <button id="executeBtn">Execute Tool</button>
-        </div>
-        <pre id="toolResults"></pre>
       </div>
     </div>
     <script type="module" src="sidebar.js"></script>

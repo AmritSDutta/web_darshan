@@ -6,8 +6,11 @@ The repository also contains a small local playground site. The playground inclu
 
 ## Features
 
-- Chrome Manifest V3 side panel that lists tools exposed by the active tab
-- Manual tool execution with JSON arguments
+- Chrome Manifest V3 side panel with top-level provider and active model selector
+- Collapsible WebMCP tools & manual execution accordion with live tool count badge
+- Full chat-like conversation window with user bubbles, assistant response cards, in-stream collapsible tool activity cards, and docked input
+- AES-GCM-256 encrypted credential storage via Web Cryptography API and a non-extractable IndexedDB key
+- Manual tool execution with JSON arguments and collapsible tool output
 - Text providers:
   - Google Gemini
   - OpenAI
@@ -81,7 +84,7 @@ Open the extension side panel and choose **Settings**, or open the extension's o
 | Ollama | Running local Ollama server and model | `http://127.0.0.1:11434`, `llama3.1` |
 | OpenAI-compatible | Base URL, API key if required, and model | No base URL by default |
 
-Provider keys are stored in Chrome's `chrome.storage.local` on the current machine. Each key is sent only to the endpoint configured for its provider, which must use `https`, or `http` on localhost. Do not use this extension to store keys on a shared or untrusted Chrome profile.
+Provider keys are encrypted with AES-GCM-256 via the Web Cryptography API using a non-extractable master key stored in IndexedDB before saving to Chrome's `chrome.storage.local`. Each key is sent only to the endpoint configured for its provider, which must use `https`, or `http` on localhost. Do not use this extension to store keys on a shared or untrusted Chrome profile.
 
 ## Test the playground
 

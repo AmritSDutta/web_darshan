@@ -29,6 +29,14 @@ flowchart TD
 | **Ollama** | `http://127.0.0.1:11434/api/chat` | `llama3.1` | None |
 | **OpenAI-Compatible** | `{baseUrl}/chat/completions` | Custom | `Authorization: Bearer {key}` (if set) |
 
+## Top-Level Selection & Encrypted Storage
+
+Providers and active models can be configured in Options and switched directly from the top bar of the side panel:
+- **Gemini**: Selection dropdown populated with available models (`gemini-2.5-flash`, `gemini-2.5-pro`, etc.).
+- **OpenAI / Anthropic / Ollama / Custom**: Text input displaying the active model name, editable inline.
+- **Immediate Persistence**: Changes save immediately to local storage.
+- **AES-GCM-256 Encryption**: All stored API keys (`geminiApiKey`, `openaiApiKey`, `anthropicApiKey`, `customApiKey`) are encrypted at rest with a non-extractable 256-bit key in IndexedDB (`webmcp_secure_vault`), preventing plain text exposure on disk.
+
 ## Tool Name Encoding & Frame Attribution
 
 LLM function call schemas do not provide native fields for browser frame IDs. To ensure tool calls are dispatched back to the correct iframe, tool names are encoded:

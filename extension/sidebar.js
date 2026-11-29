@@ -1,6 +1,6 @@
 import { getFrameOrigins } from "./utils.js";
 import { generateTemplateFromSchema } from "./schema.js";
-import { loadSettings, saveSettings, PROVIDERS, providerReady } from "./storage.js";
+import { loadSettings, saveSettings, PROVIDERS, GEMINI_TEXT_MODELS, providerReady } from "./storage.js";
 import { sendPrompt, suggestPrompt } from "./providers.js";
 
 const statusDiv = document.getElementById("status");
@@ -19,6 +19,12 @@ const resetBtn = document.getElementById("resetBtn");
 const promptResults = document.getElementById("promptResults");
 const providerSelect = document.getElementById("providerSelect");
 const providerStatus = document.getElementById("providerStatus");
+const geminiModelSelect = document.getElementById("geminiModelSelect");
+const modelTextInput = document.getElementById("modelTextInput");
+const toolCountBadge = document.getElementById("toolCountBadge");
+const toolsAccordion = document.getElementById("toolsAccordion");
+const chatMessages = document.getElementById("chatMessages");
+const chatEmptyState = document.getElementById("chatEmptyState");
 const openOptionsBtn = document.getElementById("openOptionsBtn");
 const crossOriginToggle = document.getElementById("crossOriginToggle");
 const approvalBar = document.getElementById("approvalBar");
@@ -54,7 +60,34 @@ for (const provider of PROVIDERS) {
   providerSelect.appendChild(option);
 }
 providerSelect.value = settings.provider;
+
+for (const model of GEMINI_TEXT_MODELS) {
+  const option = document.createElement("option");
+  option.value = model;
+  option.textContent = model;
+  geminiModelSelect.appendChild(option);
+}
+
 crossOriginToggle.checked = settings.includeCrossOriginTools === true;
+
+function refreshModelUi() {
+  if (settings.provider === "gemini") {
+    geminiModelSelect.classList.remove("is-hidden");
+    modelTextInput.classList.add("is-hidden");
+    geminiModelSelect.value = settings.geminiModel;
+  } else {
+    geminiModelSelect.classList.add("is-hidden");
+    modelTextInput.classList.remove("is-hidden");
+    const providerModelMap = {
+      openai: settings.openaiModel,
+      anthropic: settings.anthropicModel,
+      ollama: settings.ollamaModel,
+      custom: settings.customModel,
+    };
+    modelTextInput.value = providerModelMap[settings.provider] || "";
+    modelTextInput.placeholder = `${settings.provider} model...`;
+  }
+}
 
 function refreshProviderUi() {
   const ready = providerReady(settings);
@@ -62,6 +95,7 @@ function refreshProviderUi() {
   resetBtn.disabled = !ready;
   providerStatus.textContent = ready ? settings.provider : "not configured";
   providerStatus.classList.toggle("ok", ready);
+  refreshModelUi();
 }
 
 refreshProviderUi();
@@ -72,6 +106,27 @@ providerSelect.onchange = async () => {
   history = [];
   historyTabId = null;
   refreshProviderUi();
+};
+
+geminiModelSelect.onchange = async () => {
+  settings.geminiModel = geminiModelSelect.value;
+  await saveSettings({ geminiModel: settings.geminiModel });
+};
+
+modelTextInput.onchange = async () => {
+  const val = modelTextInput.value.trim();
+  if (!val) return;
+  const fieldMap = {
+    openai: "openaiModel",
+    anthropic: "anthropicModel",
+    ollama: "ollamaModel",
+    custom: "customModel",
+  };
+  const field = fieldMap[settings.provider];
+  if (field) {
+    settings[field] = val;
+    await saveSettings({ [field]: val });
+  }
 };
 
 crossOriginToggle.onchange = async () => {
@@ -157,7 +212,13 @@ function renderTools(tools, message, url) {
       };
     });
 
+  const haveNewTools = list.length > 0 && JSON.stringify(list) !== JSON.stringify(currentTools);
   currentTools = list;
+
+  if (toolCountBadge) {
+    const count = list.length;
+    toolCountBadge.textContent = `${count} ${count === 1 ? "tool" : "tools"}`;
+  }
 
   if (!list.length) {
     const row = document.createElement("tr");
@@ -192,10 +253,32 @@ function renderTools(tools, message, url) {
     const row = document.createElement("tr");
     for (const key of KEYS) {
       const td = document.createElement("td");
-      const pre = document.createElement("pre");
-      const value = key === "annotations" ? describeAnnotations(item.annotations) : item[key];
-      pre.textContent = typeof value === "object" ? JSON.stringify(value, null, 2) : value || "";
-      td.appendChild(pre);
+      if (key === "description" && item.description) {
+        const desc = item.description;
+        const isLong = desc.length > 50 || desc.includes("\n");
+        if (isLong) {
+          const details = document.createElement("details");
+          details.className = "tool-desc-collapse";
+          const summary = document.createElement("summary");
+          const firstLine = desc.split("\n")[0].trim();
+          summary.textContent = firstLine.length > 50 ? `${firstLine.slice(0, 47)}...` : (firstLine || "description");
+          summary.title = "Click to expand/collapse full description";
+          const pre = document.createElement("pre");
+          pre.textContent = desc;
+          details.appendChild(summary);
+          details.appendChild(pre);
+          td.appendChild(details);
+        } else {
+          const pre = document.createElement("pre");
+          pre.textContent = desc;
+          td.appendChild(pre);
+        }
+      } else {
+        const pre = document.createElement("pre");
+        const value = key === "annotations" ? describeAnnotations(item.annotations) : item[key];
+        pre.textContent = typeof value === "object" ? JSON.stringify(value, null, 2) : value || "";
+        td.appendChild(pre);
+      }
       row.appendChild(td);
     }
     tbody.appendChild(row);
@@ -252,12 +335,103 @@ userPromptText.onkeydown = (event) => {
   }
 };
 
+let thinkingEl = null;
+
+function appendChatMessage(type, payload) {
+  if (chatEmptyState) chatEmptyState.classList.add("is-hidden");
+
+  if (type === "user") {
+    const msg = document.createElement("div");
+    msg.className = "chat-msg user-msg";
+    const sender = document.createElement("div");
+    sender.className = "msg-sender";
+    sender.textContent = "You";
+    const content = document.createElement("div");
+    content.className = "msg-content";
+    content.textContent = payload;
+    msg.appendChild(sender);
+    msg.appendChild(content);
+    chatMessages.appendChild(msg);
+  } else if (type === "assistant") {
+    hideThinking();
+    const msg = document.createElement("div");
+    msg.className = "chat-msg assistant-msg";
+    const sender = document.createElement("div");
+    sender.className = "msg-sender";
+    sender.textContent = "Assistant";
+    const content = document.createElement("div");
+    content.className = "msg-content";
+    content.textContent = payload;
+    msg.appendChild(sender);
+    msg.appendChild(content);
+    chatMessages.appendChild(msg);
+  } else if (type === "tool_call") {
+    const msg = document.createElement("div");
+    msg.className = "chat-msg tool-call-msg";
+    const card = document.createElement("details");
+    card.className = "chat-tool-card";
+    const summary = document.createElement("summary");
+    summary.textContent = `⚡ Calling tool "${payload.name}"`;
+    const pre = document.createElement("pre");
+    pre.className = "tool-payload";
+    pre.textContent = typeof payload.args === "object" ? JSON.stringify(payload.args, null, 2) : String(payload.args || "{}");
+    card.appendChild(summary);
+    card.appendChild(pre);
+    msg.appendChild(card);
+    chatMessages.appendChild(msg);
+  } else if (type === "tool_result") {
+    const msg = document.createElement("div");
+    msg.className = "chat-msg tool-result-msg";
+    const card = document.createElement("details");
+    card.className = "chat-tool-card";
+    const summary = document.createElement("summary");
+    summary.textContent = `✓ Tool "${payload.name}" finished`;
+    const pre = document.createElement("pre");
+    pre.className = "tool-payload";
+    pre.textContent = typeof payload.result === "string" ? payload.result : JSON.stringify(payload.result, null, 2);
+    card.appendChild(summary);
+    card.appendChild(pre);
+    msg.appendChild(card);
+    chatMessages.appendChild(msg);
+  } else if (type === "error") {
+    hideThinking();
+    const msg = document.createElement("div");
+    msg.className = "chat-msg error-msg";
+    msg.textContent = payload;
+    chatMessages.appendChild(msg);
+  }
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function showThinking() {
+  hideThinking();
+  if (chatEmptyState) chatEmptyState.classList.add("is-hidden");
+  thinkingEl = document.createElement("div");
+  thinkingEl.className = "chat-msg thinking-msg";
+  const dot = document.createElement("span");
+  dot.className = "thinking-dot";
+  const label = document.createElement("span");
+  label.textContent = "Assistant is working...";
+  thinkingEl.appendChild(dot);
+  thinkingEl.appendChild(label);
+  chatMessages.appendChild(thinkingEl);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function hideThinking() {
+  if (thinkingEl) {
+    thinkingEl.remove();
+    thinkingEl = null;
+  }
+}
+
 promptBtn.onclick = async () => {
   try {
     await promptAI();
   } catch (error) {
+    hideThinking();
     trace.push({ error: String(error) });
-    logPrompt(`Error: ${error.message || error}`);
+    appendChatMessage("error", `Error: ${error.message || error}`);
   }
 };
 
@@ -273,16 +447,23 @@ async function promptAI() {
     history = [];
     historyTabId = tab.id;
   }
-  logPrompt(`User prompt: "${text}"`);
+  appendChatMessage("user", text);
+  showThinking();
+  promptBtn.disabled = true;
   trace.push({ userPrompt: text, provider: settings.provider });
-  await sendPrompt({
-    settings,
-    message: text,
-    history,
-    tools: currentTools,
-    executeTool: (name, inputArgs, frameId) => guardedExecute(tab, name, inputArgs, frameId),
-    log: logPrompt,
-  });
+  try {
+    await sendPrompt({
+      settings,
+      message: text,
+      history,
+      tools: currentTools,
+      executeTool: (name, inputArgs, frameId) => guardedExecute(tab, name, inputArgs, frameId),
+      log: logPrompt,
+    });
+  } finally {
+    hideThinking();
+    refreshProviderUi();
+  }
 }
 
 resetBtn.onclick = () => {
@@ -291,7 +472,13 @@ resetBtn.onclick = () => {
   trace = [];
   userPromptText.value = "";
   lastSuggested = "";
-  promptResults.textContent = "";
+  if (promptResults) promptResults.textContent = "";
+  hideThinking();
+  chatMessages.replaceChildren();
+  if (chatEmptyState) {
+    chatEmptyState.classList.remove("is-hidden");
+    chatMessages.appendChild(chatEmptyState);
+  }
   maybeSuggest();
 };
 
@@ -301,6 +488,7 @@ traceBtn.onclick = async () => {
 
 executeBtn.onclick = async () => {
   toolResults.textContent = "";
+  toolResults.classList.remove("is-hidden");
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   const { name, frameId } = currentTools[toolNames.selectedIndex] || {};
   try {
@@ -433,8 +621,40 @@ function updateDefaultValueForInputArgs() {
 }
 
 function logPrompt(text) {
-  promptResults.textContent += `${text}\n`;
-  promptResults.scrollTop = promptResults.scrollHeight;
+  if (promptResults) {
+    promptResults.textContent += `${text}\n`;
+    promptResults.scrollTop = promptResults.scrollHeight;
+  }
+
+  if (!text || text.startsWith("User prompt: ")) {
+    return;
+  }
+
+  const callMatch = text.match(/^AI calling tool "([^"]+)" with ([\s\S]*)$/);
+  if (callMatch) {
+    let args = callMatch[2];
+    try {
+      args = JSON.parse(args);
+    } catch {}
+    appendChatMessage("tool_call", { name: callMatch[1], args });
+    return;
+  }
+
+  const resultMatch = text.match(/^Tool "([^"]+)" result: ([\s\S]*)$/);
+  if (resultMatch) {
+    appendChatMessage("tool_result", { name: resultMatch[1], result: resultMatch[2] });
+    return;
+  }
+
+  if (text.startsWith("AI result: ")) {
+    appendChatMessage("assistant", text.slice(11).trim());
+    return;
+  }
+
+  if (text.startsWith("Error")) {
+    appendChatMessage("error", text);
+    return;
+  }
 }
 
 function waitForPageLoad(tabId) {

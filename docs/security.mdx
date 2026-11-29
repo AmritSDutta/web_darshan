@@ -40,7 +40,7 @@ Without isolation, an untrusted third-party advertisement or iframe could unilat
 
 ### 3. Extension to Model Provider
 Prompts, conversation history, tool schemas, and tool results leave the browser for the configured LLM provider:
-- **API Key Security**: Provider keys reside exclusively in `chrome.storage.local` on the user's local machine.
+- **AES-GCM-256 Key Encryption**: Provider keys are never stored in plaintext. They are encrypted using the Web Cryptography API (`crypto.subtle`) with a non-extractable 256-bit key in IndexedDB before writing to `chrome.storage.local`.
 - **Header Authentication**: Gemini REST requests send keys via the `x-goog-api-key` header rather than URL query parameters.
 - **Context Capping**: Tool execution results are truncated at 32,000 characters before reaching the model, preventing context window exhaustion and prompt flooding attacks.
 
@@ -75,5 +75,5 @@ The following findings were documented in `SECURITY_REVIEW.md` and remediated in
 ## Accepted Risks & Deliberate Trade-offs
 
 1. **`<all_urls>` and `scripting`**: Required for the core extension capability: discovering tools in any frame on any page, and driving the dynamic toolbar badge.
-2. **Plaintext Local Storage**: API keys are stored in `chrome.storage.local`. This is inherent to a local Bring-Your-Own-Key developer tool.
+2. **Local Key Storage**: API keys are saved locally on the machine rather than a remote cloud server. While encrypted via AES-GCM-256 and a non-extractable IndexedDB key, Chrome extensions running in the same browser profile operate with the same local storage privileges.
 3. **Tool Annotation Authenticity**: Annotations (`readOnlyHint`) are declared by the web page. While an untrusted page could claim `readOnlyHint: true`, it can only execute its own tools within its own origin context.

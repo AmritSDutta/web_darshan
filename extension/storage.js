@@ -1,3 +1,7 @@
+import { encryptString, decryptString } from "./crypto.js";
+
+const SENSITIVE_KEYS = ["geminiApiKey", "openaiApiKey", "anthropicApiKey", "customApiKey"];
+
 const DEFAULTS = {
   provider: "gemini",
   geminiApiKey: "",
@@ -38,11 +42,23 @@ export const GEMINI_TEXT_MODELS = [
 
 export async function loadSettings() {
   const stored = await chrome.storage.local.get(Object.keys(DEFAULTS));
-  return { ...DEFAULTS, ...stored };
+  const settings = { ...DEFAULTS, ...stored };
+  for (const key of SENSITIVE_KEYS) {
+    if (settings[key]) {
+      settings[key] = await decryptString(settings[key]);
+    }
+  }
+  return settings;
 }
 
 export async function saveSettings(patch) {
-  await chrome.storage.local.set(patch);
+  const toSave = { ...patch };
+  for (const key of SENSITIVE_KEYS) {
+    if (key in toSave && toSave[key]) {
+      toSave[key] = await encryptString(toSave[key]);
+    }
+  }
+  await chrome.storage.local.set(toSave);
 }
 
 export function providerReady(settings) {
