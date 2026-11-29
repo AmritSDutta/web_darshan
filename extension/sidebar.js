@@ -2,6 +2,7 @@ import { getFrameOrigins } from "./utils.js";
 import { generateTemplateFromSchema } from "./schema.js";
 import { loadSettings, saveSettings, PROVIDERS, GEMINI_TEXT_MODELS, providerReady } from "./storage.js";
 import { sendPrompt, suggestPrompt } from "./providers.js";
+import { testProviderConnection } from "./connection-tester.js";
 
 const statusDiv = document.getElementById("status");
 const tbody = document.getElementById("tableBody");
@@ -32,6 +33,22 @@ const approvalText = document.getElementById("approvalText");
 const approveOnceBtn = document.getElementById("approveOnceBtn");
 const approveAlwaysBtn = document.getElementById("approveAlwaysBtn");
 const denyBtn = document.getElementById("denyBtn");
+
+const settingsAccordion = document.getElementById("settingsAccordion");
+const settingsStatusBadge = document.getElementById("settingsStatusBadge");
+const activeProviderModelPill = document.getElementById("activeProviderModelPill");
+const settingsApiKeyGroup = document.getElementById("settingsApiKeyGroup");
+const settingsApiKeyInput = document.getElementById("settingsApiKeyInput");
+const toggleApiKeyVisibilityBtn = document.getElementById("toggleApiKeyVisibilityBtn");
+const settingsBaseUrlGroup = document.getElementById("settingsBaseUrlGroup");
+const settingsBaseUrlInput = document.getElementById("settingsBaseUrlInput");
+const testConnectionBtn = document.getElementById("testConnectionBtn");
+const testConnectionStatus = document.getElementById("testConnectionStatus");
+const settingsConfirmToolCalls = document.getElementById("settingsConfirmToolCalls");
+const settingsSuggestPrompt = document.getElementById("settingsSuggestPrompt");
+const saveSettingsBtn = document.getElementById("saveSettingsBtn");
+const settingsSaveStatus = document.getElementById("settingsSaveStatus");
+const openFullOptionsLink = document.getElementById("openFullOptionsLink");
 
 const UNKNOWN_ORIGIN = "(unknown origin)";
 const APPROVAL_TIMEOUT_MS = 60000;
@@ -70,6 +87,22 @@ for (const model of GEMINI_TEXT_MODELS) {
 
 crossOriginToggle.checked = settings.includeCrossOriginTools === true;
 
+function updateActiveModelPill() {
+  if (!activeProviderModelPill) return;
+  const p = settings.provider;
+  const providerObj = PROVIDERS.find((item) => item.id === p);
+  const providerName = providerObj ? providerObj.label.replace(/\s*\(.*\)/, "") : p;
+  const modelMap = {
+    gemini: settings.geminiModel || "gemini-2.5-flash",
+    openai: settings.openaiModel || "gpt-4o-mini",
+    anthropic: settings.anthropicModel || "claude-sonnet-4-5",
+    ollama: settings.ollamaModel || "llama3.1",
+    custom: settings.customModel || "gpt-4o-mini",
+  };
+  const currentModel = modelMap[p] || p;
+  activeProviderModelPill.textContent = `${providerName} • ${currentModel}`;
+}
+
 function refreshModelUi() {
   if (settings.provider === "gemini") {
     geminiModelSelect.classList.remove("is-hidden");
@@ -87,6 +120,48 @@ function refreshModelUi() {
     modelTextInput.value = providerModelMap[settings.provider] || "";
     modelTextInput.placeholder = `${settings.provider} model...`;
   }
+  updateActiveModelPill();
+}
+
+function refreshSettingsUi() {
+  const p = settings.provider;
+  const hasKey = p !== "ollama";
+  if (settingsApiKeyGroup) settingsApiKeyGroup.classList.toggle("is-hidden", !hasKey);
+  if (hasKey && settingsApiKeyInput) {
+    const keyMap = {
+      gemini: "geminiApiKey",
+      openai: "openaiApiKey",
+      anthropic: "anthropicApiKey",
+      custom: "customApiKey",
+    };
+    settingsApiKeyInput.value = settings[keyMap[p]] || "";
+  }
+
+  const hasBaseUrl = p === "openai" || p === "ollama" || p === "custom";
+  if (settingsBaseUrlGroup) settingsBaseUrlGroup.classList.toggle("is-hidden", !hasBaseUrl);
+  if (hasBaseUrl && settingsBaseUrlInput) {
+    const urlMap = {
+      openai: "openaiBaseUrl",
+      ollama: "ollamaBaseUrl",
+      custom: "customBaseUrl",
+    };
+    settingsBaseUrlInput.value = settings[urlMap[p]] || "";
+    const placeholderMap = {
+      openai: "https://api.openai.com/v1",
+      ollama: "http://127.0.0.1:11434",
+      custom: "https://api.your-endpoint.com/v1",
+    };
+    settingsBaseUrlInput.placeholder = placeholderMap[p] || "";
+  }
+
+  if (settingsConfirmToolCalls) settingsConfirmToolCalls.checked = settings.confirmToolCalls !== false;
+  if (settingsSuggestPrompt) settingsSuggestPrompt.checked = settings.suggestUserPrompt !== false;
+
+  const ready = providerReady(settings);
+  if (settingsStatusBadge) {
+    settingsStatusBadge.textContent = ready ? "configured" : "not configured";
+    settingsStatusBadge.classList.toggle("ok", ready);
+  }
 }
 
 function refreshProviderUi() {
@@ -96,6 +171,7 @@ function refreshProviderUi() {
   providerStatus.textContent = ready ? settings.provider : "not configured";
   providerStatus.classList.toggle("ok", ready);
   refreshModelUi();
+  refreshSettingsUi();
 }
 
 refreshProviderUi();
@@ -105,12 +181,14 @@ providerSelect.onchange = async () => {
   await saveSettings({ provider: settings.provider });
   history = [];
   historyTabId = null;
+  if (testConnectionStatus) testConnectionStatus.classList.add("is-hidden");
   refreshProviderUi();
 };
 
 geminiModelSelect.onchange = async () => {
   settings.geminiModel = geminiModelSelect.value;
   await saveSettings({ geminiModel: settings.geminiModel });
+  updateActiveModelPill();
 };
 
 modelTextInput.onchange = async () => {
@@ -126,6 +204,7 @@ modelTextInput.onchange = async () => {
   if (field) {
     settings[field] = val;
     await saveSettings({ [field]: val });
+    updateActiveModelPill();
   }
 };
 
@@ -136,7 +215,108 @@ crossOriginToggle.onchange = async () => {
   if (tab) await listTools(tab.id);
 };
 
-openOptionsBtn.onclick = () => chrome.runtime.openOptionsPage();
+if (openOptionsBtn) {
+  openOptionsBtn.onclick = () => {
+    if (settingsAccordion) {
+      settingsAccordion.open = !settingsAccordion.open;
+      if (settingsAccordion.open) {
+        settingsAccordion.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    }
+  };
+}
+
+if (openFullOptionsLink) {
+  openFullOptionsLink.onclick = (e) => {
+    e.preventDefault();
+    chrome.runtime.openOptionsPage();
+  };
+}
+
+if (toggleApiKeyVisibilityBtn) {
+  toggleApiKeyVisibilityBtn.onclick = () => {
+    const isPw = settingsApiKeyInput.type === "password";
+    settingsApiKeyInput.type = isPw ? "text" : "password";
+  };
+}
+
+if (testConnectionBtn) {
+  testConnectionBtn.onclick = async () => {
+    testConnectionBtn.disabled = true;
+    testConnectionStatus.classList.remove("is-hidden", "passed", "failed");
+    testConnectionStatus.classList.add("testing");
+    testConnectionStatus.replaceChildren();
+
+    const spinner = document.createElement("span");
+    spinner.className = "test-spinner";
+    const label = document.createElement("span");
+    label.textContent = `Testing ${settings.provider}...`;
+    testConnectionStatus.appendChild(spinner);
+    testConnectionStatus.appendChild(label);
+
+    const p = settings.provider;
+    const modelMap = {
+      gemini: settings.geminiModel || "gemini-2.5-flash",
+      openai: settings.openaiModel || "gpt-4o-mini",
+      anthropic: settings.anthropicModel || "claude-sonnet-4-5",
+      ollama: settings.ollamaModel || "llama3.1",
+      custom: settings.customModel || "gpt-4o-mini",
+    };
+    const enteredKey = settingsApiKeyInput ? settingsApiKeyInput.value.trim() : "";
+    const enteredBaseUrl = settingsBaseUrlInput ? settingsBaseUrlInput.value.trim() : "";
+    const enteredModel = p === "gemini" ? geminiModelSelect.value : (modelTextInput.value.trim() || modelMap[p]);
+
+    try {
+      const res = await testProviderConnection({
+        provider: p,
+        apiKey: enteredKey,
+        baseUrl: enteredBaseUrl,
+        model: enteredModel,
+      });
+      testConnectionStatus.className = "test-status-box passed";
+      testConnectionStatus.textContent = `✓ Connected in ${res.latencyMs}ms: "${res.reply}"`;
+    } catch (err) {
+      testConnectionStatus.className = "test-status-box failed";
+      testConnectionStatus.textContent = `✕ Connection failed: ${err.message || String(err)}`;
+    } finally {
+      testConnectionBtn.disabled = false;
+    }
+  };
+}
+
+if (saveSettingsBtn) {
+  saveSettingsBtn.onclick = async () => {
+    const p = settings.provider;
+    const patch = {
+      confirmToolCalls: settingsConfirmToolCalls.checked,
+      suggestUserPrompt: settingsSuggestPrompt.checked,
+    };
+
+    if (p === "gemini") {
+      patch.geminiApiKey = settingsApiKeyInput.value.trim();
+    } else if (p === "openai") {
+      patch.openaiApiKey = settingsApiKeyInput.value.trim();
+      patch.openaiBaseUrl = settingsBaseUrlInput.value.trim() || "https://api.openai.com/v1";
+    } else if (p === "anthropic") {
+      patch.anthropicApiKey = settingsApiKeyInput.value.trim();
+    } else if (p === "ollama") {
+      patch.ollamaBaseUrl = settingsBaseUrlInput.value.trim() || "http://127.0.0.1:11434";
+    } else if (p === "custom") {
+      patch.customApiKey = settingsApiKeyInput.value.trim();
+      patch.customBaseUrl = settingsBaseUrlInput.value.trim();
+    }
+
+    await saveSettings(patch);
+    Object.assign(settings, patch);
+    if (settingsSaveStatus) {
+      settingsSaveStatus.textContent = "Saved!";
+      setTimeout(() => {
+        settingsSaveStatus.textContent = "";
+      }, 2000);
+    }
+    refreshProviderUi();
+  };
+}
 
 chrome.storage.onChanged.addListener(async (changes, area) => {
   if (area !== "local") return;

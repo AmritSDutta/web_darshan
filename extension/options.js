@@ -5,9 +5,12 @@ import {
   GEMINI_TEXT_MODELS,
 } from "./storage.js";
 import { isTrustworthyUrl } from "./utils.js";
+import { testProviderConnection } from "./connection-tester.js";
 
 const form = document.getElementById("settingsForm");
 const saveStatus = document.getElementById("saveStatus");
+const testConnectionBtn = document.getElementById("testConnectionBtn");
+const testConnectionStatus = document.getElementById("testConnectionStatus");
 const settings = await loadSettings();
 let statusTimer;
 
@@ -70,3 +73,59 @@ form.onsubmit = async (event) => {
     saveStatus.textContent = "";
   }, 1600);
 };
+
+if (testConnectionBtn) {
+  testConnectionBtn.onclick = async () => {
+    testConnectionBtn.disabled = true;
+    testConnectionStatus.classList.remove("is-hidden", "passed", "failed");
+    testConnectionStatus.classList.add("testing");
+    testConnectionStatus.replaceChildren();
+
+    const spinner = document.createElement("span");
+    spinner.className = "test-spinner";
+    const label = document.createElement("span");
+    const p = document.getElementById("provider").value;
+    label.textContent = `Testing ${p}...`;
+    testConnectionStatus.appendChild(spinner);
+    testConnectionStatus.appendChild(label);
+
+    const keyFieldMap = {
+      gemini: "geminiApiKey",
+      openai: "openaiApiKey",
+      anthropic: "anthropicApiKey",
+      custom: "customApiKey",
+    };
+    const urlFieldMap = {
+      openai: "openaiBaseUrl",
+      ollama: "ollamaBaseUrl",
+      custom: "customBaseUrl",
+    };
+    const modelFieldMap = {
+      gemini: "geminiModel",
+      openai: "openaiModel",
+      anthropic: "anthropicModel",
+      ollama: "ollamaModel",
+      custom: "customModel",
+    };
+
+    const keyInput = keyFieldMap[p] ? document.getElementById(keyFieldMap[p]) : null;
+    const urlInput = urlFieldMap[p] ? document.getElementById(urlFieldMap[p]) : null;
+    const modelInput = modelFieldMap[p] ? document.getElementById(modelFieldMap[p]) : null;
+
+    try {
+      const res = await testProviderConnection({
+        provider: p,
+        apiKey: keyInput ? keyInput.value.trim() : "",
+        baseUrl: urlInput ? urlInput.value.trim() : "",
+        model: modelInput ? modelInput.value.trim() : "",
+      });
+      testConnectionStatus.className = "test-status-box passed";
+      testConnectionStatus.textContent = `✓ Connected in ${res.latencyMs}ms: "${res.reply}"`;
+    } catch (err) {
+      testConnectionStatus.className = "test-status-box failed";
+      testConnectionStatus.textContent = `✕ Connection failed: ${err.message || String(err)}`;
+    } finally {
+      testConnectionBtn.disabled = false;
+    }
+  };
+}

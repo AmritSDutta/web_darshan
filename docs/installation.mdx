@@ -67,20 +67,31 @@ npm start
 
 ## 3. Configure Model Providers
 
-1. Click the extension icon in the Chrome toolbar or open the side panel.
-2. Click the gear icon or choose **Settings** to open `options.html`.
-3. Select your desired provider tab and configure credentials:
+Providers can be configured either directly inside the Side Panel UI or via the dedicated Options page.
+
+### Option A: In-UI Settings (Side Panel)
+1. Open the extension side panel in Google Chrome.
+2. Expand the **⚙ Settings & Configuration** collapsible accordion directly beneath the header (or click the header gear icon).
+3. The summary line displays your active configuration pill (e.g., `Gemini • gemini-2.5-flash`).
+4. Select your provider (**Gemini**, **OpenAI**, **Anthropic**, **Ollama**, or **OpenAI-Compatible**). Context-specific fields (API key, model, Base URL) dynamically appear.
+5. Click **⚡ Test Connection** to send an instant ping probe. The probe measures round-trip latency in milliseconds and verifies authentication before you commit changes.
+6. Click **Save Settings** to persist your credentials securely.
+
+### Option B: Dedicated Options Page
+1. Right-click the extension toolbar icon and select **Options**, or navigate to `chrome://extensions` and click **Details -> Extension options**.
+2. Select your desired provider tab, enter credentials, and run the **⚡ Test Connection** probe.
+3. Save options.
 
 | Provider | Required Credentials | Default Model | Base URL Rule |
 | --- | --- | --- | --- |
-| **Google Gemini** | Gemini API Key | `gemini-2.5-flash` | Managed by Google SDK |
+| **Google Gemini** | Gemini API Key | `gemini-2.5-flash` | Managed by Google REST endpoint |
 | **OpenAI** | OpenAI API Key | `gpt-4o-mini` | Must be HTTPS or localhost HTTP |
 | **Anthropic** | Anthropic API Key | `claude-sonnet-4-5` | Must be HTTPS or localhost HTTP |
 | **Ollama** | None (Local server) | `llama3.1` | `http://127.0.0.1:11434` |
 | **OpenAI-Compatible** | API Key (Optional) | Custom | Must be HTTPS or localhost HTTP |
 
 > [!NOTE]
-> All API credentials remain strictly inside Chrome's `chrome.storage.local`. They are never synchronized to external servers or exposed to web page content scripts.
+> All credentials are encrypted at rest using AES-GCM-256 with a non-extractable master key in IndexedDB (`webmcp_secure_vault`) before writing to `chrome.storage.local`. Keys are never sent to external telemetry or exposed to page scripts.
 
 ## 4. Verify Installation
 

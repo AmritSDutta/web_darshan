@@ -12,7 +12,8 @@ The repository includes a local playground environment with a WebMCP polyfill, a
 ## Key Capabilities
 
 - **Active Tab Tool Discovery**: Automatically queries the active page and its frames for declared `document.modelContext` tools, reflecting real-time tool count in the toolbar badge.
-- **Top-Level Controls & Collapsible Tools**: Compact provider and model selection bar on top, collapsible WebMCP tools accordion with live count badge, and manual execution interface.
+- **In-UI Settings & Live Connection Probe**: Collapsible settings accordion housing provider and model selectors, API keys, Base URLs, and an instant "⚡ Test Connection" latency probe inspired by `b_aassistant`.
+- **Collapsible WebMCP Tools Accordion**: Compact, expandable tools table with live count badge, origin tags, and manual execution interface.
 - **Full Chat-Like Window**: Conversational message stream with user bubbles, assistant cards, in-stream collapsible tool activity cards, thinking indicator, and docked input.
 - **AES-GCM-256 Encrypted Credential Vault**: Secures API keys stored in local browser storage using the Web Cryptography API (`crypto.subtle`) with a non-extractable IndexedDB master key.
 - **Multi-Provider Text Execution**: Supports Google Gemini, OpenAI, Anthropic Claude, local Ollama, and generic OpenAI-compatible endpoints with automated tool schema translation.
@@ -48,6 +49,7 @@ flowchart TD
     <Tree.File name="sidebar.html" />
     <Tree.File name="sidebar.js" highlight />
     <Tree.File name="providers.js" />
+    <Tree.File name="connection-tester.js" highlight />
     <Tree.File name="crypto.js" highlight />
     <Tree.File name="schema.js" />
     <Tree.File name="storage.js" />

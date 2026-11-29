@@ -29,11 +29,12 @@ flowchart TD
 | **Ollama** | `http://127.0.0.1:11434/api/chat` | `llama3.1` | None |
 | **OpenAI-Compatible** | `{baseUrl}/chat/completions` | Custom | `Authorization: Bearer {key}` (if set) |
 
-## Top-Level Selection & Encrypted Storage
+## In-UI Settings, Diagnostics & Encrypted Storage
 
-Providers and active models can be configured in Options and switched directly from the top bar of the side panel:
-- **Gemini**: Selection dropdown populated with available models (`gemini-2.5-flash`, `gemini-2.5-pro`, etc.).
-- **OpenAI / Anthropic / Ollama / Custom**: Text input displaying the active model name, editable inline.
+Providers and active models can be switched and configured directly inside the Side Panel's collapsible Settings accordion:
+- **Active Model Pill**: Always displays the currently active provider and model on the settings summary line (e.g. `Gemini • gemini-2.5-flash`).
+- **Dynamic Configuration**: Contextual fields for the active provider (API Key, Base URL, Model).
+- **⚡ Test Connection Probe**: Tests connectivity before or after saving, measuring round-trip latency in milliseconds.
 - **Immediate Persistence**: Changes save immediately to local storage.
 - **AES-GCM-256 Encryption**: All stored API keys (`geminiApiKey`, `openaiApiKey`, `anthropicApiKey`, `customApiKey`) are encrypted at rest with a non-extractable 256-bit key in IndexedDB (`webmcp_secure_vault`), preventing plain text exposure on disk.
 

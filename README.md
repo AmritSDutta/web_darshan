@@ -6,7 +6,8 @@ The repository also contains a small local playground site. The playground inclu
 
 ## Features
 
-- Chrome Manifest V3 side panel with top-level provider and active model selector
+- Chrome Manifest V3 side panel with in-UI collapsible settings and active model indicator
+- Live "⚡ Test Connection" latency probe to verify provider endpoints and credentials instantly
 - Collapsible WebMCP tools & manual execution accordion with live tool count badge
 - Full chat-like conversation window with user bubbles, assistant response cards, in-stream collapsible tool activity cards, and docked input
 - AES-GCM-256 encrypted credential storage via Web Cryptography API and a non-extractable IndexedDB key
@@ -133,7 +134,7 @@ The extension can read and act on every page, so it is worth knowing what it doe
 - **Tool calls made by the model.** A tool the page marks as read-only runs immediately. Any other tool, including one with no annotations, waits in the side panel with its origin, name and arguments until you allow or decline it. **Always allow from this origin** covers that origin until you switch tabs. To turn the prompts off, untick **Ask before running tools that can change the page** in Settings. Running a tool by hand with **Execute Tool** never prompts.
 - **Where tools come from.** By default only tools from the page's own origin are listed. Tools in iframes on other origins appear after you tick **Include tools from other origins**, and that choice is remembered.
 - **Permissions.** `<all_urls>`, `scripting` and `webNavigation` are what make discovery work in any frame of any page and drive the toolbar badge. The extension does not ask for access to your browsing history.
-- **Keys.** Stored in `chrome.storage.local`, unencrypted, and sent only to the endpoint configured for their provider.
+- **Keys.** Encrypted at rest using AES-GCM-256 via the Web Cryptography API with a non-extractable master key in IndexedDB before storing in `chrome.storage.local`, and sent only to the endpoint configured for their provider.
 
 Tool annotations are written by the page. The prompt protects you from injected content on an honest site. A page that mislabels a tool can still change its own content, which it can do with or without this extension. The full list of findings, including the accepted risks, is in [SECURITY_REVIEW.md](SECURITY_REVIEW.md).
 
