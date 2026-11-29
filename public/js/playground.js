@@ -3,6 +3,7 @@ const tools = [
     name: "get_page_info",
     description: "Return the playground title, current time, and a short status summary.",
     inputSchema: { type: "object", properties: {} },
+    annotations: { readOnlyHint: true },
     execute() {
       return {
         title: document.title,
@@ -17,6 +18,7 @@ const tools = [
     name: "list_notes",
     description: "Read the current notes textarea.",
     inputSchema: { type: "object", properties: {} },
+    annotations: { readOnlyHint: true },
     execute() {
       return { notes: notes.value };
     },

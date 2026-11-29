@@ -1,3 +1,6 @@
+import { toGeminiDeclarations } from "./schema.js";
+import { cappedResult } from "./providers.js";
+
 const DEFAULT_LIVE_MODEL = "gemini-2.5-flash-native-audio-preview-12-2025";
 
 class AudioScheduler {
@@ -172,16 +175,18 @@ let isReconnecting = false;
 let updateToolsTimeout = null;
 let lastToolsHash = null;
 let toolCallInProgress = false;
+let micButton = null;
 
 export function initGeminiLive(params) {
-  params.micBtn.onclick = async () => {
+  micButton = params.micBtn;
+  micButton.onclick = async () => {
     const settings = await params.getSettings();
     if (!settings.geminiApiKey) {
       params.openSettings();
       params.logPrompt("Set a Gemini API key before starting Live voice.");
       return;
     }
-    if (liveSocket) stopLive(params.micBtn);
+    if (liveSocket) stopLive();
     else {
       lastStartParams = params;
       startLive(params);
@@ -221,8 +226,8 @@ async function startLive(params) {
       return;
     }
     micBtn.classList.add("active");
-    micBtn.querySelector(".mic-icon").style.display = "none";
-    micBtn.querySelector(".stop-icon").style.display = "block";
+    micBtn.querySelector(".mic-icon").classList.add("is-hidden");
+    micBtn.querySelector(".stop-icon").classList.remove("is-hidden");
   }
 
   const model = settings.geminiLiveModel || DEFAULT_LIVE_MODEL;
@@ -244,11 +249,7 @@ async function startLive(params) {
 
   socket.onopen = () => {
     isReconnecting = false;
-    const declarations = (getTools() || []).map(({ frameId, name, description, inputSchema }) => ({
-      name: `_${Number(frameId) || 0}_${name}`,
-      description: description || name,
-      parameters: inputSchema || { type: "object", properties: {} },
-    }));
+    const declarations = toGeminiDeclarations(getTools());
     socket.send(
       JSON.stringify({
         setup: {
@@ -278,14 +279,14 @@ async function startLive(params) {
     if (liveSocket === socket) liveSocket = null;
     if (!isReconnecting) {
       logPrompt(`Live session closed${event.reason ? `: ${event.reason}` : "."}`);
-      stopLive(micBtn);
+      stopLive();
     }
   };
 
   socket.onerror = () => {
     if (!isReconnecting) {
       logPrompt("Live session websocket error.");
-      stopLive(micBtn);
+      stopLive();
     }
   };
 
@@ -349,7 +350,7 @@ async function startLive(params) {
         let response;
         try {
           const result = await executeTool(toolName, inputArgs, frameId);
-          response = { result: result === undefined ? null : result };
+          response = { result: result === undefined ? null : cappedResult(result) };
           logPrompt(`Tool "${toolName}" result: ${JSON.stringify(result)}`);
         } catch (error) {
           response = { error: error.message };
@@ -365,7 +366,11 @@ async function startLive(params) {
   };
 }
 
-function stopLive(micBtn) {
+// Ends the voice session and releases the microphone. Safe to call when idle.
+// The side panel calls it on unload so capture cannot outlive the panel.
+export function stopLive() {
+  const micBtn = micButton;
+  if (!micBtn) return;
   if (updateToolsTimeout) {
     clearTimeout(updateToolsTimeout);
     updateToolsTimeout = null;
@@ -384,6 +389,13 @@ function stopLive(micBtn) {
     }
   }
   if (micCapture) {
+    // Called from pagehide, this may be the last code that runs before the
+    // panel is destroyed, so nothing here may wait on a promise.
+    try {
+      chrome.offscreen.closeDocument().catch(() => {});
+    } catch {
+      /* ignore */
+    }
     micCapture.stop();
     micCapture = null;
   }
@@ -392,8 +404,6 @@ function stopLive(micBtn) {
     audioScheduler = null;
   }
   micBtn.classList.remove("active", "listening", "speaking");
-  const micIcon = micBtn.querySelector(".mic-icon");
-  const stopIcon = micBtn.querySelector(".stop-icon");
-  if (micIcon) micIcon.style.display = "block";
-  if (stopIcon) stopIcon.style.display = "none";
+  micBtn.querySelector(".mic-icon")?.classList.remove("is-hidden");
+  micBtn.querySelector(".stop-icon")?.classList.add("is-hidden");
 }

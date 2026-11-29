@@ -9,14 +9,30 @@ function json(res) {
   return res.json();
 }
 
+// A page can return a result of any size. Past this many characters the model
+// receives a truncated copy, so one call cannot run up the whole token bill.
+const MAX_RESULT_CHARS = 32000;
+
 function stringifyResult(value) {
-  if (value == null) return "null";
-  if (typeof value === "string") return value;
-  try {
-    return JSON.stringify(value);
-  } catch {
-    return String(value);
+  let text;
+  if (value == null) text = "null";
+  else if (typeof value === "string") text = value;
+  else {
+    try {
+      text = JSON.stringify(value) ?? String(value);
+    } catch {
+      text = String(value);
+    }
   }
+  if (text.length <= MAX_RESULT_CHARS) return text;
+  return `${text.slice(0, MAX_RESULT_CHARS)} [truncated ${text.length - MAX_RESULT_CHARS} chars]`;
+}
+
+// For providers that take the raw value: unchanged when it fits, otherwise the
+// truncated string from stringifyResult.
+export function cappedResult(value) {
+  const text = stringifyResult(value);
+  return text.length > MAX_RESULT_CHARS ? text : value;
 }
 
 async function runToolLoop({ calls, executeTool, log }) {
@@ -43,7 +59,10 @@ async function runToolLoop({ calls, executeTool, log }) {
 
 async function geminiChat({ settings, message, history, tools, executeTool, log }) {
   const model = settings.geminiModel || "gemini-2.5-flash";
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(settings.geminiApiKey)}`;
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+  // The key travels in a header rather than the URL query, where it could be
+  // picked up by logs and diagnostics.
+  const headers = { "Content-Type": "application/json", "x-goog-api-key": settings.geminiApiKey };
   const contents = [
     ...history,
     { role: "user", parts: [{ text: message }] },
@@ -56,7 +75,7 @@ async function geminiChat({ settings, message, history, tools, executeTool, log 
   for (let step = 0; step < 8; step++) {
     const data = await fetch(url, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers,
       body: JSON.stringify({ ...bodyBase, contents }),
     }).then(json);
 
@@ -83,7 +102,7 @@ async function geminiChat({ settings, message, history, tools, executeTool, log 
       parts: results.map((r) => ({
         functionResponse: {
           name: r.name,
-          response: r.ok ? { result: r.result } : { error: r.error },
+          response: r.ok ? { result: cappedResult(r.result) } : { error: r.error },
         },
       })),
     });
@@ -219,10 +238,10 @@ function safeParse(value) {
 export async function suggestPrompt({ settings, tools }) {
   if (!tools?.length || settings.provider !== "gemini" || !settings.geminiApiKey) return "";
   const model = settings.geminiModel || "gemini-2.5-flash";
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(settings.geminiApiKey)}`;
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
   const data = await fetch(url, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", "x-goog-api-key": settings.geminiApiKey },
     body: JSON.stringify({
       contents: [
         {

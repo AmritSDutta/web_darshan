@@ -15,6 +15,8 @@ const DEFAULTS = {
   customApiKey: "",
   customModel: "gpt-4o-mini",
   suggestUserPrompt: true,
+  confirmToolCalls: true,
+  includeCrossOriginTools: false,
 };
 
 export const PROVIDERS = [

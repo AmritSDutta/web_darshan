@@ -2,7 +2,10 @@ let ctx;
 let stream;
 let worklet;
 
-chrome.runtime.onMessage.addListener(async (message) => {
+chrome.runtime.onMessage.addListener((message, sender) => {
+  // Only extension pages may start or stop the microphone; content scripts
+  // share this message bus and are not trusted with it.
+  if (sender.tab) return;
   if (message.target !== "offscreen") return;
   if (message.type === "start-mic") startMic();
   else if (message.type === "stop-mic") stopMic();

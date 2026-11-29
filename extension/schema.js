@@ -1,3 +1,5 @@
+import { encodeToolName } from "./utils.js";
+
 export function generateTemplateFromSchema(schema) {
   if (!schema || typeof schema !== "object") return null;
   if (Object.prototype.hasOwnProperty.call(schema, "const")) return schema.const;
@@ -38,30 +40,46 @@ export function generateTemplateFromSchema(schema) {
 }
 
 export function toOpenAITools(tools) {
-  return (tools || []).map(({ frameId, name, description, inputSchema }) => ({
+  const { list, describe } = prepare(tools);
+  return list.map((tool) => ({
     type: "function",
     function: {
-      name: `_${Number(frameId) || 0}_${name}`,
-      description: description || name,
-      parameters: inputSchema || { type: "object", properties: {} },
+      name: encodeToolName(tool.frameId, tool.name),
+      description: describe(tool),
+      parameters: tool.inputSchema || { type: "object", properties: {} },
     },
   }));
 }
 
 export function toAnthropicTools(tools) {
-  return (tools || []).map(({ frameId, name, description, inputSchema }) => ({
-    name: `_${Number(frameId) || 0}_${name}`,
-    description: description || name,
-    input_schema: inputSchema || { type: "object", properties: {} },
+  const { list, describe } = prepare(tools);
+  return list.map((tool) => ({
+    name: encodeToolName(tool.frameId, tool.name),
+    description: describe(tool),
+    input_schema: tool.inputSchema || { type: "object", properties: {} },
   }));
 }
 
 export function toGeminiDeclarations(tools) {
-  return (tools || []).map(({ frameId, name, description, inputSchema }) => ({
-    name: `_${Number(frameId) || 0}_${name}`,
-    description: description || name,
-    parameters: inputSchema || { type: "object", properties: {} },
+  const { list, describe } = prepare(tools);
+  return list.map((tool) => ({
+    name: encodeToolName(tool.frameId, tool.name),
+    description: describe(tool),
+    parameters: tool.inputSchema || { type: "object", properties: {} },
   }));
+}
+
+// The origin of a tool only tells the model something when tools come from
+// more than one origin, so it is added to the description only in that case.
+function prepare(tools) {
+  const list = tools || [];
+  const origins = new Set(list.map((tool) => tool.origin));
+  const mixed = origins.size > 1;
+  const describe = (tool) =>
+    mixed && tool.origin
+      ? `[origin: ${tool.origin}] ${tool.description || tool.name}`
+      : tool.description || tool.name;
+  return { list, describe };
 }
 
 export function systemInstruction(extra = []) {

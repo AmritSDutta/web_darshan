@@ -8,7 +8,7 @@
   <body class="options-body">
     <div class="container options">
       <h1>Provider settings</h1>
-      <p class="sub">Keys stay in Chrome local storage on this machine. They are sent only to the provider you select.</p>
+      <p class="sub">Keys stay in Chrome local storage on this machine. Each key is sent only to the endpoint configured for its provider.</p>
 
       <form id="settingsForm">
         <fieldset>
@@ -59,6 +59,11 @@
         <label class="check">
           <input id="suggestUserPrompt" type="checkbox" />
           Suggest a user prompt from discovered tools (Gemini only)
+        </label>
+
+        <label class="check">
+          <input id="confirmToolCalls" type="checkbox" />
+          Ask before running tools that can change the page (read-only tools run instantly)
         </label>
 
         <div class="button-row">

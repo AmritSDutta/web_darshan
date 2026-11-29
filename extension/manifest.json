@@ -12,14 +12,15 @@
   },
   "permissions": [
     "sidePanel",
-    "activeTab",
     "scripting",
     "webNavigation",
     "offscreen",
-    "storage",
-    "tabs"
+    "storage"
   ],
   "host_permissions": ["<all_urls>"],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; img-src 'self' data:; style-src 'self'"
+  },
   "action": {
     "default_title": "WebMCP Inspector",
     "default_icon": {

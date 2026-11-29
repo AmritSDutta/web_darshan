@@ -1,4 +1,5 @@
-import { getAllFrameOrigins } from "./utils.js";
+import { getFrameOrigins } from "./utils.js";
+import { loadSettings } from "./storage.js";
 
 chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
 
@@ -23,7 +24,9 @@ async function updateBadge(tabId) {
   if (tab?.id !== tabId) return;
   chrome.action.setBadgeText({ text: "", tabId });
   chrome.action.setBadgeBackgroundColor({ color: "#2563eb" });
-  const fromOrigins = await getAllFrameOrigins(tab.id);
+  const { origins } = await getFrameOrigins(tab.id);
+  const { includeCrossOriginTools } = await loadSettings();
+  const fromOrigins = includeCrossOriginTools ? origins : undefined;
   chrome.tabs
     .sendMessage(tabId, { action: "LIST_TOOLS", fromOrigins }, { frameId: 0 })
     .catch(({ message }) => {

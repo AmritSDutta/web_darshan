@@ -25,13 +25,19 @@
       const sameWindow = !tool.window || tool.window === window;
       let frameId = 0;
       if (!sameWindow) frameId = await requestFrameId(tool.window);
+      // Only an explicit `true` counts, so a missing or malformed annotation
+      // never makes a tool look safer than it is.
+      const source = tool.annotations || {};
+      const annotation = (key) => source[key] === true;
       tools.push({
         name: tool.name,
         description: tool.description || "",
         inputSchema: tool.inputSchema || { type: "object", properties: {} },
-        annotations: Object.keys(tool.annotations || {})
-          .filter((k) => tool.annotations[k])
-          .join(", "),
+        annotations: {
+          readOnlyHint: annotation("readOnlyHint"),
+          consequentialHint: annotation("consequentialHint"),
+          untrustedContentHint: annotation("untrustedContentHint"),
+        },
         frameId,
       });
     }
@@ -65,8 +71,8 @@
     if (!tool) throw new Error(`Tool "${name}" was not found in this frame`);
     let targetFrame;
     let loadPromise;
-    const formTarget = document.querySelector(`form[toolname="${name}"]`)?.target;
-    if (formTarget) targetFrame = document.querySelector(`[name="${formTarget}"]`);
+    const formTarget = document.querySelector(`form[toolname="${CSS.escape(name)}"]`)?.target;
+    if (formTarget) targetFrame = document.querySelector(`[name="${CSS.escape(formTarget)}"]`);
     if (targetFrame) {
       loadPromise = new Promise((resolve) => {
         targetFrame.addEventListener("load", resolve, { once: true });

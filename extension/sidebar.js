@@ -1,8 +1,8 @@
-import { getAllFrameOrigins } from "./utils.js";
+import { getFrameOrigins } from "./utils.js";
 import { generateTemplateFromSchema } from "./schema.js";
 import { loadSettings, saveSettings, PROVIDERS, providerReady } from "./storage.js";
 import { sendPrompt, suggestPrompt } from "./providers.js";
-import { initGeminiLive, updateLiveTools } from "./gemini-live.js";
+import { initGeminiLive, updateLiveTools, stopLive } from "./gemini-live.js";
 
 const statusDiv = document.getElementById("status");
 const tbody = document.getElementById("tableBody");
@@ -22,13 +22,32 @@ const micBtn = document.getElementById("micBtn");
 const providerSelect = document.getElementById("providerSelect");
 const providerStatus = document.getElementById("providerStatus");
 const openOptionsBtn = document.getElementById("openOptionsBtn");
+const crossOriginToggle = document.getElementById("crossOriginToggle");
+const approvalBar = document.getElementById("approvalBar");
+const approvalText = document.getElementById("approvalText");
+const approveOnceBtn = document.getElementById("approveOnceBtn");
+const approveAlwaysBtn = document.getElementById("approveAlwaysBtn");
+const denyBtn = document.getElementById("denyBtn");
+
+const UNKNOWN_ORIGIN = "(unknown origin)";
+const APPROVAL_TIMEOUT_MS = 60000;
+const SUGGEST_INTERVAL_MS = 15000;
+const MAX_DISPLAYED_ARGS = 2000;
 
 let currentTools = [];
+let originByFrameId = {};
+// The tab whose tools are in currentTools. Calls only ever go to this tab.
+let toolsTabId = null;
+// Origins the user chose to trust with "Always allow", for the current tab only.
+let allowedOrigins = new Set();
 let settings = await loadSettings();
 let history = [];
+let historyTabId = null;
 let trace = [];
 let lastSuggested = "";
 let suggestId = 0;
+let lastSuggestAt = 0;
+let settleApproval = null;
 
 for (const provider of PROVIDERS) {
   const option = document.createElement("option");
@@ -37,6 +56,7 @@ for (const provider of PROVIDERS) {
   providerSelect.appendChild(option);
 }
 providerSelect.value = settings.provider;
+crossOriginToggle.checked = settings.includeCrossOriginTools === true;
 
 function refreshProviderUi() {
   const ready = providerReady(settings);
@@ -52,7 +72,15 @@ providerSelect.onchange = async () => {
   settings.provider = providerSelect.value;
   await saveSettings({ provider: settings.provider });
   history = [];
+  historyTabId = null;
   refreshProviderUi();
+};
+
+crossOriginToggle.onchange = async () => {
+  settings.includeCrossOriginTools = crossOriginToggle.checked;
+  await saveSettings({ includeCrossOriginTools: settings.includeCrossOriginTools });
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (tab) await listTools(tab.id);
 };
 
 openOptionsBtn.onclick = () => chrome.runtime.openOptionsPage();
@@ -61,51 +89,88 @@ chrome.storage.onChanged.addListener(async (changes, area) => {
   if (area !== "local") return;
   settings = await loadSettings();
   providerSelect.value = settings.provider;
+  crossOriginToggle.checked = settings.includeCrossOriginTools === true;
   refreshProviderUi();
 });
 
-(async () => {
+async function listTools(tabId) {
   try {
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    const fromOrigins = await getAllFrameOrigins(tab.id);
-    await chrome.tabs.sendMessage(tab.id, { action: "LIST_TOOLS", fromOrigins }, { frameId: 0 });
+    const { byFrameId, origins } = await getFrameOrigins(tabId);
+    originByFrameId = byFrameId;
+    // Other origins are only asked for when the user opted in.
+    const fromOrigins = settings.includeCrossOriginTools ? origins : undefined;
+    await chrome.tabs.sendMessage(tabId, { action: "LIST_TOOLS", fromOrigins }, { frameId: 0 });
   } catch (error) {
     statusDiv.textContent = error.message || String(error);
     statusDiv.hidden = false;
     copyToClipboard.hidden = true;
   }
+}
+
+(async () => {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (tab) await listTools(tab.id);
 })();
 
-chrome.runtime.onMessage.addListener(async ({ message, tools, url, type, tabId }, sender) => {
+chrome.runtime.onMessage.addListener(async (message, sender) => {
+  const { type, tools, url, tabId } = message;
+  if (type && type !== "toolsChanged") return;
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (!tab) return;
+  // Every message type is checked the same way: top frame of the active tab.
+  if (sender.tab && sender.tab.id !== tab.id) return;
+  if (sender.frameId) return;
+  if (tabId && tabId !== tab.id) return;
   if (type === "toolsChanged") {
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    const fromOrigins = await getAllFrameOrigins(tab.id);
-    chrome.tabs.sendMessage(tab.id, { action: "LIST_TOOLS", fromOrigins }, { frameId: 0 }).catch(() => {});
+    await listTools(tab.id);
     return;
   }
-  if (type) return;
-  if (sender.frameId && sender.frameId !== 0) return;
-  if (!message && !tools) return;
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (sender.tab && sender.tab.id !== tab.id) return;
-  if (tabId && tabId !== tab.id) return;
-  renderTools(tools, message, url || tab.url);
+  if (!message.message && !tools) return;
+  toolsTabId = tab.id;
+  renderTools(tools, message.message, url || tab.url);
+});
+
+// "Always allow from this origin" lasts until the user switches tabs, however
+// the switch happens. It is not tied to the next tool list arriving.
+chrome.tabs.onActivated.addListener(() => {
+  allowedOrigins = new Set();
 });
 
 function renderTools(tools, message, url) {
-  tbody.innerHTML = "";
-  thead.innerHTML = "";
-  toolNames.innerHTML = "";
+  tbody.replaceChildren();
+  thead.replaceChildren();
+  toolNames.replaceChildren();
   statusDiv.textContent = message || "";
   statusDiv.hidden = !message;
 
-  const haveNewTools = JSON.stringify(currentTools) !== JSON.stringify(tools);
-  currentTools = tools || [];
+  // Bridge data is page-controlled, so it is reduced to known shapes here.
+  const list = (Array.isArray(tools) ? tools : [])
+    .filter((item) => item && typeof item.name === "string")
+    .map((item) => {
+      const frameId = Number.isInteger(item.frameId) && item.frameId > 0 ? item.frameId : 0;
+      return {
+        name: item.name,
+        description: typeof item.description === "string" ? item.description : "",
+        inputSchema: item.inputSchema || { type: "object", properties: {} },
+        annotations: item.annotations || {},
+        frameId,
+        // Labelled with where the call will really go.
+        origin: originByFrameId[frameId] || UNKNOWN_ORIGIN,
+      };
+    });
+
+  const haveNewTools = JSON.stringify(currentTools) !== JSON.stringify(list);
+  currentTools = list;
   if (haveNewTools) updateLiveTools();
 
-  if (!tools || tools.length === 0) {
+  if (!list.length) {
     const row = document.createElement("tr");
-    row.innerHTML = `<td colspan="100%"><i>No tools registered yet in ${url || "this tab"}</i></td>`;
+    const td = document.createElement("td");
+    const note = document.createElement("i");
+    td.colSpan = 100;
+    note.textContent = `No tools registered yet in ${url || "this tab"}`;
+    td.appendChild(note);
+    row.appendChild(td);
     tbody.appendChild(row);
     inputArgsText.value = "";
     inputArgsText.disabled = true;
@@ -120,30 +185,39 @@ function renderTools(tools, message, url) {
   executeBtn.disabled = false;
   copyToClipboard.hidden = false;
 
-  const KEYS = ["name", "description", "inputSchema", "annotations"];
-  KEYS.forEach((key) => {
+  const KEYS = ["name", "origin", "description", "inputSchema", "annotations"];
+  for (const key of KEYS) {
     const th = document.createElement("th");
     th.textContent = key;
     thead.appendChild(th);
-  });
+  }
 
-  tools.forEach((item) => {
+  for (const item of list) {
     const row = document.createElement("tr");
-    KEYS.forEach((key) => {
+    for (const key of KEYS) {
       const td = document.createElement("td");
       const pre = document.createElement("pre");
-      const value = item[key];
+      const value = key === "annotations" ? describeAnnotations(item.annotations) : item[key];
       pre.textContent = typeof value === "object" ? JSON.stringify(value, null, 2) : value || "";
       td.appendChild(pre);
       row.appendChild(td);
-    });
+    }
     tbody.appendChild(row);
     const option = document.createElement("option");
-    option.textContent = `"${item.name}"${item.frameId ? ` (${item.frameId})` : ""}`;
+    option.textContent = `"${item.name}" (${item.origin}${item.frameId ? `, frame ${item.frameId}` : ""})`;
     toolNames.appendChild(option);
-  });
+  }
   updateDefaultValueForInputArgs();
   if (haveNewTools) maybeSuggest();
+}
+
+function describeAnnotations(annotations) {
+  const source = annotations && typeof annotations === "object" ? annotations : {};
+  const labels = [];
+  if (source.readOnlyHint === true) labels.push("read-only");
+  if (source.consequentialHint === true) labels.push("consequential");
+  if (source.untrustedContentHint === true) labels.push("untrusted content");
+  return labels.join(", ");
 }
 
 tbody.ondblclick = () => tbody.classList.toggle("prettify");
@@ -160,6 +234,10 @@ copyAsJSON.onclick = async () => {
 async function maybeSuggest() {
   if (!settings.suggestUserPrompt) return;
   if (!currentTools.length || userPromptText.value !== lastSuggested) return;
+  // A page can change its tools at any time; this keeps it from driving
+  // back-to-back Gemini requests.
+  if (Date.now() - lastSuggestAt < SUGGEST_INTERVAL_MS) return;
+  lastSuggestAt = Date.now();
   const id = ++suggestId;
   try {
     const text = await suggestPrompt({ settings, tools: currentTools });
@@ -189,24 +267,31 @@ promptBtn.onclick = async () => {
 
 async function promptAI() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  const message = userPromptText.value.trim();
-  if (!message) return;
+  const text = userPromptText.value.trim();
+  if (!text) return;
   userPromptText.value = "";
   lastSuggested = "";
-  logPrompt(`User prompt: "${message}"`);
-  trace.push({ userPrompt: message, provider: settings.provider });
+  // History belongs to one tab: results from one origin must not travel
+  // into prompts about another.
+  if (historyTabId !== tab.id) {
+    history = [];
+    historyTabId = tab.id;
+  }
+  logPrompt(`User prompt: "${text}"`);
+  trace.push({ userPrompt: text, provider: settings.provider });
   await sendPrompt({
     settings,
-    message,
+    message: text,
     history,
     tools: currentTools,
-    executeTool: (name, inputArgs, frameId) => executeTool(tab.id, name, inputArgs, frameId),
+    executeTool: (name, inputArgs, frameId) => guardedExecute(tab, name, inputArgs, frameId),
     log: logPrompt,
   });
 }
 
 resetBtn.onclick = () => {
   history = [];
+  historyTabId = null;
   trace = [];
   userPromptText.value = "";
   lastSuggested = "";
@@ -224,12 +309,80 @@ executeBtn.onclick = async () => {
   const { name, frameId } = currentTools[toolNames.selectedIndex] || {};
   try {
     const inputArgs = JSON.parse(inputArgsText.value || "{}");
+    assertToolsMatchTab(tab);
     const result = await executeTool(tab.id, name, inputArgs, frameId);
     toolResults.textContent = typeof result === "string" ? result : JSON.stringify(result, null, 2);
   } catch (error) {
     toolResults.textContent = `Error: ${error.message || error}`;
   }
 };
+
+// Everything the model asks for goes through here, for text and voice alike.
+// The manual Execute button does not: the user already chose the tool and arguments.
+async function guardedExecute(tab, name, inputArgs, frameId) {
+  assertToolsMatchTab(tab);
+  const tool = findTool(name, frameId);
+  if (!tool) throw new Error(`Tool "${name}" is not in the tool list for this tab.`);
+  const readOnly =
+    tool.annotations?.readOnlyHint === true && tool.annotations?.consequentialHint !== true;
+  if (settings.confirmToolCalls && !readOnly && !allowedOrigins.has(tool.origin)) {
+    const choice = await requestApproval(tool, inputArgs);
+    // "Always" is per origin, so it cannot apply when the origin is unknown.
+    if (choice === "always" && tool.origin !== UNKNOWN_ORIGIN) allowedOrigins.add(tool.origin);
+    if (choice === "once" || choice === "always") {
+      logPrompt(`User allowed tool "${name}".`);
+    } else {
+      throw new Error("The user declined this tool call.");
+    }
+  }
+  return executeTool(tab.id, name, inputArgs, frameId);
+}
+
+function assertToolsMatchTab(tab) {
+  if (tab.id !== toolsTabId) {
+    throw new Error("The tool list belongs to another tab. Wait for it to refresh, then retry.");
+  }
+}
+
+function findTool(name, frameId) {
+  return currentTools.find((tool) => tool.name === name && tool.frameId === (frameId || 0));
+}
+
+function requestApproval(tool, inputArgs) {
+  return new Promise((resolve) => {
+    approvalText.textContent = [
+      "The model wants to run a tool that can change the page.",
+      `Tool: ${tool.name}`,
+      `From: ${tool.origin}`,
+      `Arguments: ${displayArgs(inputArgs)}`,
+    ].join("\n");
+    approvalBar.classList.remove("is-hidden");
+    approveAlwaysBtn.disabled = tool.origin === UNKNOWN_ORIGIN;
+    const settle = (choice) => {
+      clearTimeout(timer);
+      approvalBar.classList.add("is-hidden");
+      approveAlwaysBtn.disabled = false;
+      settleApproval = null;
+      resolve(choice);
+    };
+    const timer = setTimeout(() => settle("timeout"), APPROVAL_TIMEOUT_MS);
+    settleApproval = settle;
+  });
+}
+
+function displayArgs(inputArgs) {
+  let text;
+  try {
+    text = JSON.stringify(inputArgs, null, 2) ?? String(inputArgs);
+  } catch {
+    text = String(inputArgs);
+  }
+  return text.length > MAX_DISPLAYED_ARGS ? `${text.slice(0, MAX_DISPLAYED_ARGS)}…` : text;
+}
+
+approveOnceBtn.onclick = () => settleApproval?.("once");
+approveAlwaysBtn.onclick = () => settleApproval?.("always");
+denyBtn.onclick = () => settleApproval?.("deny");
 
 async function executeTool(tabId, name, inputArgs, frameId) {
   let toolsReady;
@@ -293,11 +446,15 @@ initGeminiLive({
   },
   executeTool: async (name, inputArgs, frameId) => {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    return executeTool(tab.id, name, inputArgs, frameId);
+    return guardedExecute(tab, name, inputArgs, frameId);
   },
   logPrompt,
   addToTrace: (o) => trace.push(o),
 });
+
+// Without this, closing the panel would leave the offscreen document holding
+// the microphone open.
+window.addEventListener("pagehide", stopLive);
 
 function logPrompt(text) {
   promptResults.textContent += `${text}\n`;
