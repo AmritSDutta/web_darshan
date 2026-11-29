@@ -12,7 +12,7 @@ The extension is loaded unpacked from `extension/`. The playground is served fro
 
 - `extension/manifest.json` defines the MV3 extension, permissions, side panel, options page, content script, and service worker.
 - `extension/background.js` coordinates tabs, frames, and tool discovery from the service worker.
-- `extension/content.js` bridges the extension to the page and injects `extension/injected.js`.
+- `extension/content.js` bridges the extension to the page (`extension/injected.js` runs in the main world).
 - `extension/injected.js` communicates with `document.modelContext` in the page context.
 - `extension/sidebar.html` and `extension/sidebar.js` implement the side panel, tool listing, manual execution, and text requests. Tool calls requested by the model pass through `guardedExecute`, which applies the approval prompt and the tab check.
 - `extension/providers.js` implements Gemini, OpenAI, Anthropic, Ollama, and OpenAI-compatible text requests.

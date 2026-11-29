@@ -12,6 +12,13 @@ chrome.runtime.onInstalled.addListener(async () => {
         files: ["content.js"],
       })
       .catch(() => {});
+    chrome.scripting
+      .executeScript({
+        target: { tabId, allFrames: true },
+        files: ["injected.js"],
+        world: "MAIN",
+      })
+      .catch(() => {});
   }
 });
 

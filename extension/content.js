@@ -2,21 +2,7 @@ const CHANNEL = "webmcp-inspector";
 let rpcId = 0;
 const pending = new Map();
 
-function injectBridge() {
-  if (document.documentElement?.dataset.webmcpBridge === "1") return;
-  if (document.documentElement) document.documentElement.dataset.webmcpBridge = "1";
-  const script = document.createElement("script");
-  script.src = chrome.runtime.getURL("injected.js");
-  script.type = "text/javascript";
-  script.addEventListener("load", () => script.remove());
-  (document.documentElement || document.head || document.body).appendChild(script);
-}
-
-injectBridge();
-document.addEventListener("DOMContentLoaded", injectBridge);
-
 function callPage(payload, timeoutMs = 8000) {
-  injectBridge();
   return new Promise((resolve, reject) => {
     const id = ++rpcId;
     const timer = setTimeout(() => {

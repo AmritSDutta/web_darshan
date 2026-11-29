@@ -48,7 +48,7 @@ flowchart TD
 - Injected into `<all_urls>` across all frames at `document_start`.
 - Runs in the browser's **Isolated World**, protecting extension APIs from page tampering.
 - Bridges messages between `injected.js` (DOM postMessage) and the extension background worker (`chrome.runtime`).
-- Dynamically injects `injected.js` using `document.createElement("script")`.
+- Runs alongside `injected.js` (which Chrome injects directly into the Main World at `document_start`).
 
 ### 3. Background Service Worker (`background.js`)
 - Manages extension lifecycle, tab activations, and navigation completions.
