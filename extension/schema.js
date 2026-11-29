@@ -60,10 +60,46 @@ export function toGeminiDeclarations(tools) {
   }));
 }
 
+export const MAX_TOOLS = 20;
+export const MAX_DESCRIPTION_CHARS = 2000;
+export const MAX_SCHEMA_CHARS = 8000;
+export const MAX_TOTAL_METADATA_CHARS = 40000;
+
+export function capTools(tools) {
+  const capped = [];
+  let totalChars = 0;
+
+  for (const tool of (tools || []).slice(0, MAX_TOOLS)) {
+    const desc = String(tool.description || "").slice(0, MAX_DESCRIPTION_CHARS);
+    const rawSchema = tool.inputSchema || {};
+    let schemaStr;
+    try {
+      schemaStr = JSON.stringify(rawSchema);
+    } catch {
+      schemaStr = "{}";
+    }
+    const schema = schemaStr.length <= MAX_SCHEMA_CHARS ? rawSchema : { type: "object", properties: {} };
+    const toolSize = desc.length + JSON.stringify(schema).length;
+
+    if (totalChars + toolSize > MAX_TOTAL_METADATA_CHARS && capped.length > 0) {
+      break;
+    }
+
+    capped.push({
+      ...tool,
+      description: desc,
+      inputSchema: schema,
+    });
+    totalChars += toolSize;
+  }
+
+  return capped;
+}
+
 // The origin of a tool only tells the model something when tools come from
 // more than one origin, so it is added to the description only in that case.
 function prepare(tools) {
-  const list = tools || [];
+  const list = capTools(tools);
   const origins = new Set(list.map((tool) => tool.origin));
   const mixed = origins.size > 1;
   const describe = (tool) =>

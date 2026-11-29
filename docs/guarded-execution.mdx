@@ -17,17 +17,26 @@ flowchart TD
   TabCheck -->|No| RejectTab["Throw Error: Tool list belongs to another tab"]
   TabCheck -->|Yes| FindTool{"Tool found in currentTools?"}
   FindTool -->|No| RejectMissing["Throw Error: Tool not in list"]
-  FindTool -->|Yes| Annotations{"readOnlyHint == true AND consequentialHint != true?"}
-  Annotations -->|Yes| SafeExecute["Execute immediately without prompt"]
+  FindTool -->|Yes| LiveOrigin["Dynamic origin check: getFrameOrigins(tab.id)"]
+  LiveOrigin --> CrossOriginGate{"tool from subframe & !includeCrossOriginTools?"}
+  CrossOriginGate -->|Yes| RejectCross["Throw Error: Cross-origin execution blocked"]
+  CrossOriginGate -->|No| Annotations{"readOnlyHint == true AND consequentialHint != true?"}
+  Annotations -->|Yes| SafeExecute["Set expectReadOnly: true"] --> ExecBridge["Dispatch to target frame"]
   Annotations -->|No| ConfirmSetting{"confirmToolCalls enabled in settings?"}
-  ConfirmSetting -->|Disabled| ExecuteUnchecked["Execute without prompt"]
+  ConfirmSetting -->|Disabled| ExecuteUnchecked["Execute without prompt"] --> ExecBridge
   ConfirmSetting -->|Enabled| OriginCheck{"tool.origin in allowedOrigins?"}
-  OriginCheck -->|Yes| ExecuteAllowed["Execute without prompt"]
-  OriginCheck -->|No| ApprovalPrompt["Show Approval Bar in Side Panel"]
+  OriginCheck -->|Yes| ExecuteAllowed["Execute without prompt"] --> ExecBridge
+  OriginCheck -->|No| ApprovalPrompt["Show Approval Bar with scrollable args (60s timeout)"]
   ApprovalPrompt --> UserDecision{"User Response"}
-  UserDecision -->|Allow Once| ExecuteOnce["Execute Tool Call"]
-  UserDecision -->|Always Allow| SaveOrigin["Add origin to allowedOrigins"] --> ExecuteOnce
+  UserDecision -->|Allow Once| PostCheck["Re-check getFrameOrigins(tab.id)"]
+  UserDecision -->|Always Allow| SaveOrigin["Add origin to allowedOrigins"] --> PostCheck
   UserDecision -->|Deny or Timeout| Decline["Throw Error: User declined tool call"]
+  PostCheck --> DriftCheck{"Origin changed or frame gone?"}
+  DriftCheck -->|Yes| RejectDrift["Throw Error: Frame origin changed during approval"]
+  DriftCheck -->|No| ExecBridge
+  ExecBridge --> FrameVerify{"Target frame verifies expectReadOnly vs genuine annotations"}
+  FrameVerify -->|Mutating call under expectReadOnly| FailVerify["Throw Error: Refusing mutating execution"]
+  FrameVerify -->|Valid| RunTool["document.modelContext.executeTool"]
 ```
 
 ## Annotation Evaluation Logic
@@ -50,8 +59,8 @@ const readOnly =
 
 When approval is required, the side panel exposes an Approval Bar detailing:
 - The target tool name.
-- The originating URL/origin (e.g., `https://example.com` or `http://localhost:8000`).
-- The formatted JSON arguments provided by the model.
+- The originating URL/origin (e.g., `https://example.com` or `http://localhost:8000`), verified dynamically via `getFrameOrigins(tab.id)`.
+- The formatted JSON arguments provided by the model, rendered inside a scrollable `<pre id="approvalArgs">` block displaying the complete payload without truncation.
 
 ### Approval Choices
 
@@ -60,11 +69,17 @@ When approval is required, the side panel exposes an Approval Bar detailing:
   - Disabled if the origin is unknown (`UNKNOWN_ORIGIN`).
   - Purged automatically as soon as the user switches to another browser tab (`chrome.tabs.onActivated`).
 - **Deny**: Rejects the tool call immediately. An error message (`"The user declined this tool call."`) is returned to the model, allowing it to gracefully adjust its conversation.
-- **Timeout**: If the user does not respond within 30 seconds, the call automatically times out and aborts.
+- **Timeout**: If the user does not respond within 60 seconds (`APPROVAL_TIMEOUT_MS = 60000`), the call automatically times out and aborts.
+
+### Origin Drift & Target Frame Verification
+
+To protect against cross-origin attacks and iframe manipulation:
+1. **Post-Approval Origin Re-check**: Because an iframe can navigate during the 60-second approval window, `guardedExecute` queries `getFrameOrigins(tab.id)` again once the user approves. If the frame's origin changed or the frame navigated away, the execution aborts immediately.
+2. **Target Frame `expectReadOnly` Self-Check**: When an execution is dispatched without a prompt under read-only rules, `sidebar.js` passes `expectReadOnly: true`. Inside `injected.js`, the receiving frame validates the requested tool against its own local annotations in `document.modelContext`. If a compromised top frame forged a `readOnlyHint: true` annotation for a mutating subframe tool, the target frame refuses execution with `"Refusing to execute mutating tool under expectReadOnly: true"`.
 
 ## Manual vs. Model Execution
 
-| Execution Vector | Route | Approval Prompt |
-| --- | --- | --- |
-| **Model Function Call** | `guardedExecute` | **Prompted** unless marked read-only or origin pre-approved |
-| **User "Execute Tool" Button** | `executeTool` | **Never prompted** (explicit human intent) |
+| Execution Vector | Route | Approval Prompt | Target Verification |
+| --- | --- | --- | --- |
+| **Model Function Call** | `guardedExecute` | **Prompted** unless marked read-only or origin pre-approved | Enforces `expectReadOnly` against target frame annotations |
+| **User "Execute Tool" Button** | `executeTool` | **Never prompted** (explicit human intent) | Direct execution with `expectReadOnly: false` |

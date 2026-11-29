@@ -63,12 +63,19 @@
     });
   }
 
-  async function executeNamedTool(name, inputArgs) {
+  async function executeNamedTool(name, inputArgs, expectReadOnly = false) {
     const mc = await getModelContext();
     if (!mc) throw new Error("document.modelContext is not available");
     const tools = await mc.getTools();
     const tool = (tools || []).find((t) => t.name === name && (!t.window || t.window === window));
     if (!tool) throw new Error(`Tool "${name}" was not found in this frame`);
+
+    const real = tool.annotations || {};
+    const readOnlyHere = real.readOnlyHint === true && real.consequentialHint !== true;
+    if (expectReadOnly && !readOnlyHere) {
+      throw new Error(`Tool "${name}" can change its page, so it needs approval.`);
+    }
+
     let targetFrame;
     let loadPromise;
     const formTarget = document.querySelector(`form[toolname="${CSS.escape(name)}"]`)?.target;
@@ -105,7 +112,7 @@
         return;
       }
       if (action === "EXECUTE_TOOL") {
-        const result = await executeNamedTool(data.name, data.inputArgs);
+        const result = await executeNamedTool(data.name, data.inputArgs, Boolean(data.expectReadOnly));
         reply(id, { ok: true, result });
         return;
       }

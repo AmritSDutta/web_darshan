@@ -82,7 +82,7 @@ Open the extension side panel and choose **Settings**, or open the extension's o
 | OpenAI | API key, optional base URL and model | `https://api.openai.com/v1`, `gpt-4o-mini` |
 | OpenAI-compatible | Base URL, API key if required, and model | No base URL by default |
 
-Provider keys are encrypted with AES-GCM-256 via the Web Cryptography API using a non-extractable master key stored in IndexedDB before saving to Chrome's `chrome.storage.local`. Each key is sent only to the endpoint configured for its provider, which must use `https`, or `http` on localhost. Do not use this extension to store keys on a shared or untrusted Chrome profile.
+Provider keys are encrypted with AES-GCM-256 via the Web Cryptography API using a non-extractable master key stored in IndexedDB before saving to Chrome's `chrome.storage.local`. Each key is sent only to the endpoint configured for its provider, which must use `https`, or `http` on localhost (universally enforced across all request and storage boundaries). Do not use this extension to store keys on a shared or untrusted Chrome profile.
 
 ## Test the playground
 
@@ -128,12 +128,12 @@ window.postMessage = (d, t) =>
 The extension can read and act on every page, so it is worth knowing what it does with that access.
 
 - **What leaves the browser.** Your prompts, the conversation, the page's tool names, descriptions and schemas, and tool results are sent to the selected provider. Prompt suggestions always use Gemini.
-- **Tool calls made by the model.** A tool the page marks as read-only runs immediately. Any other tool, including one with no annotations, waits in the side panel with its origin, name and arguments until you allow or decline it. **Always allow from this origin** covers that origin until you switch tabs. To turn the prompts off, untick **Ask before running tools that can change the page** in Settings. Running a tool by hand with **Execute Tool** never prompts.
-- **Where tools come from.** By default only tools from the page's own origin are listed. Tools in iframes on other origins appear after you tick **Include tools from other origins**, and that choice is remembered.
+- **Tool calls made by the model.** A tool the page marks as read-only runs immediately provided the target frame independently verifies its genuine annotations; any other tool waits in the side panel with its origin, name, and full scrollable arguments until you allow or decline it. **Always allow from this origin** covers that origin until you switch tabs, and origin freshness is verified in real time. To turn the prompts off, untick **Ask before running tools that can change the page** in Settings. Running a tool by hand with **Execute Tool** never prompts.
+- **Where tools come from.** By default only tools from the page's own origin are listed. Tools in iframes on other origins appear after you tick **Include tools from other origins**, and that choice is remembered. Cross-origin executions are refused unless this toggle is on.
 - **Permissions.** `<all_urls>`, `scripting` and `webNavigation` are what make discovery work in any frame of any page and drive the toolbar badge. The extension does not ask for access to your browsing history.
 - **Keys.** Encrypted at rest using AES-GCM-256 via the Web Cryptography API with a non-extractable master key in IndexedDB before storing in `chrome.storage.local`, and sent only to the endpoint configured for their provider.
 
-Tool annotations are written by the page. The prompt protects you from injected content on an honest site. A page that mislabels a tool can still change its own content, which it can do with or without this extension. The full list of findings, including the accepted risks, is in [SECURITY_REVIEW.md](SECURITY_REVIEW.md).
+Tool annotations are written by the page. The prompt protects you from injected content on an honest site. A page that mislabels a tool can still change its own content, which it can do with or without this extension. The full list of findings, including the accepted risks, is in [SECURITY_CODE_REVIEW.md](SECURITY_CODE_REVIEW.md) and [SECURITY_REMEDIATION_PLAN.md](SECURITY_REMEDIATION_PLAN.md).
 
 ## Troubleshooting
 

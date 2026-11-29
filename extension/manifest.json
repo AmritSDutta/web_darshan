@@ -55,11 +55,5 @@
       "world": "MAIN",
       "js": ["injected.js"]
     }
-  ],
-  "web_accessible_resources": [
-    {
-      "resources": ["injected.js"],
-      "matches": ["<all_urls>"]
-    }
   ]
 }

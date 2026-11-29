@@ -5,7 +5,7 @@ description: Comprehensive security audit findings, threat model analysis, and v
 
 # Security & Trust Model
 
-The extension operates with broad browser permissions (`<all_urls>`, `scripting`, `webNavigation`) to discover and interact with tools across any webpage. Because of this privileged position, the extension enforces a defense-in-depth security model based on a formal code audit conducted on November 29, 2026 (detailed in `SECURITY_REVIEW.md`).
+The extension operates with broad browser permissions (`<all_urls>`, `scripting`, `webNavigation`) to discover and interact with tools across any webpage. Because of this privileged position, the extension enforces a defense-in-depth security model based on a formal code audit conducted on November 29, 2026 (detailed in `SECURITY_CODE_REVIEW.md` and `SECURITY_REMEDIATION_PLAN.md`).
 
 ## Threat Model
 
@@ -34,7 +34,8 @@ The bridge relies on `window.postMessage`. Any script running on the page can fo
 ### 2. Frame-to-Frame Isolation Inside One Tab
 Without isolation, an untrusted third-party advertisement or iframe could unilaterally expose tools with prompt-injected descriptions to hijack the model's intent:
 - Cross-origin discovery is disabled by default.
-- Origin information is derived directly from `chrome.webNavigation.getAllFrames()`, which the page cannot spoof.
+- **Dynamic Origin Verification**: While initial tool discovery maps frame IDs, `guardedExecute` queries `chrome.webNavigation.getAllFrames()` in real time both before prompting and immediately after user approval to ensure frame identity and origins cannot drift through navigation.
+- **Dual-Layer Isolation Gate**: If a tool belongs to another origin, execution is refused unless `includeCrossOriginTools` is enabled. Furthermore, an `expectReadOnly` flag is passed to the target frame's injected script, which verifies against its own genuine annotations before executing.
 - Only HTTPS and loopback origins are accepted; insecure origins are discarded.
 - When tools from multiple origins are listed, the origin is prepended to the tool description passed to the LLM (e.g., `[origin: https://example.com] ...`).
 
@@ -42,7 +43,9 @@ Without isolation, an untrusted third-party advertisement or iframe could unilat
 Prompts, conversation history, tool schemas, and tool results leave the browser for the configured LLM provider:
 - **AES-GCM-256 Key Encryption**: Provider keys are never stored in plaintext. They are encrypted using the Web Cryptography API (`crypto.subtle`) with a non-extractable 256-bit key in IndexedDB before writing to `chrome.storage.local`.
 - **Header Authentication**: Gemini REST requests send keys via the `x-goog-api-key` header rather than URL query parameters.
-- **Context Capping**: Tool execution results are truncated at 32,000 characters before reaching the model, preventing context window exhaustion and prompt flooding attacks.
+- **Universal HTTPS / Localhost Enforcement**: All base URL configurations (Side Panel save, test connection probes, OpenAI completions) are strictly asserted against `assertSecureBaseUrl()` to prevent cleartext credential leakage.
+- **Context & Metadata Capping**: Tool execution results are truncated at 32,000 characters (`MAX_RESULT_CHARS`). Tool declarations are bounded by `capTools()` to at most 20 tools, 2,000 characters per description, 8,000 characters per schema, and a global cumulative budget of 40,000 characters across all tools, preventing prompt flooding and API quota exhaustion.
+- **Scrollable Full Arguments Inspection**: The approval prompt displays the complete argument payload in a scrollable `<pre id="approvalArgs">` block rather than truncating it, ensuring users can verify all parameters before allowing execution.
 
 ### 4. Network to Playground Server
 The local playground server (`server.js`) serves static assets:
@@ -52,28 +55,30 @@ The local playground server (`server.js`) serves static assets:
 
 ## Audit Findings & Fixes Matrix
 
-The following findings were documented in `SECURITY_REVIEW.md` and remediated in the codebase:
+The following findings were documented in `SECURITY_CODE_REVIEW.md` and remediated in the codebase:
 
 | Finding | Severity | Problem Description | Resolution & Remediation |
 | --- | --- | --- | --- |
-| **Finding 1** | High | Model-driven tool execution ran without confirmation; all frame tools were pooled. | Implemented `guardedExecute` approval gate with interactive user prompt, origin labels, and read-only bypass. |
+| **Finding 1** | High | Page chooses frame id, allowing cross-origin approval gate bypass via forged readOnlyHint. | Enforced live `getFrameOrigins` resolution before and after approval, normalized unknown/HTTP origins without false aborts, blocked cross-origin executions regardless of top-frame scheme when opt-in is off, and enforced target-frame `expectReadOnly` verification in `injected.js`. |
+| **Finding 2** | Medium | HTTPS-or-localhost rule for Base URLs was only enforced in the options form. | Added `assertSecureBaseUrl()` across `connection-tester.js`, `providers.js`, and side panel save/test handlers. |
+| **Finding 3** | Medium | Approval prompt truncated arguments at 2,000 chars while executing full payload. | Replaced string truncation with a scrollable `<pre id="approvalArgs">` box displaying full arguments. |
+| **Finding 4** | Medium | Page-controlled tool metadata reached paid model API uncapped. | Implemented `capTools()` enforcing max 20 tools, 2,000 chars per description, 8,000 chars per schema, and 40,000 chars total metadata ceiling. |
+| **Finding 5** | Low | `injected.js` was declared in `web_accessible_resources`, exposing extension presence to websites. | Removed `web_accessible_resources` completely from `manifest.json`. |
+| **Finding 6** | Medium | Tool origins could be labelled from the previous tab's frame map. | Refreshed `originByFrameId` dynamically before rendering tools in the side panel and re-queried during `guardedExecute`. |
 | **Finding B1** | Medium | HTML injection in side panel via interpolated URL in "no tools" row. | Replaced `innerHTML` with `createElement` and `textContent`. Data reduced to known shapes. |
 | **Finding B2** | Medium | Cross-origin tools discovered without opt-in consent. | Gated cross-origin discovery behind `includeCrossOriginTools` toggle (off by default). |
 | **Finding B3** | Medium | Microphone remained open after side panel was closed. | Offscreen document and microphone capture were subsequently fully eliminated from the project. |
-| **Finding 2** | Medium | Broad permissions (`tabs`, `activeTab`) triggered unnecessary browser warnings. | Removed `tabs` and `activeTab` permissions; retained only strictly necessary APIs. |
+| **Finding 2 (Old)** | Medium | Broad permissions (`tabs`, `activeTab`) triggered unnecessary browser warnings. | Removed `tabs` and `activeTab` permissions; retained only strictly necessary APIs. |
 | **Finding B4** | Low / Med | Chat history persisted across tab switches, carrying injected text between origins. | Scoped chat history strictly to `toolsTabId`; history is purged on cross-tab prompts. |
 | **Finding B5** | Low / Med | Tool calls hit active tab rather than the tab whose tools were listed. | Pinned execution to `toolsTabId`; requests refuse with an error if tab focus shifts. |
-| **Finding 3** | Low | Gemini REST API key exposed in URL parameters. | Migrated API key transmission to the `x-goog-api-key` HTTP header. |
-| **Finding 5** | Low | Playground server crashed on malformed URL percent-encoding. | Wrapped path parsing in `try/catch`, bound server to `127.0.0.1`, added traversal checks. |
 | **Finding B6** | Low | `toolsChanged` event triggered without checking message sender. | Enforced sender validation: only messages from the top frame of the active tab are processed. |
 | **Finding B7** | Low | Auto-suggest invoked Gemini with unthrottled page events. | Rate-limited auto-suggestions to at most one request every 15 seconds. |
 | **Finding B8** | Low | Missing explicit Content Security Policy in manifest. | Added strict CSP: `script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'`. |
 | **Finding B9** | Low | Non-trustworthy origins in `fromOrigins` caused native WebMCP rejection. | Filtered frame origins to include only HTTPS and loopback HTTP. |
-| **Finding B10** | Low | Offscreen document accepted microphone commands from content scripts. | Resolved permanently by removing the offscreen document and voice subsystem. |
 | **Finding B11** | Low | Tool name interpolated directly into CSS selector in `injected.js`. | Sanitized tool names with `CSS.escape`. |
 
 ## Accepted Risks & Deliberate Trade-offs
 
 1. **`<all_urls>` and `scripting`**: Required for the core extension capability: discovering tools in any frame on any page, and driving the dynamic toolbar badge.
 2. **Local Key Storage**: API keys are saved locally on the machine rather than a remote cloud server. While encrypted via AES-GCM-256 and a non-extractable IndexedDB key, Chrome extensions running in the same browser profile operate with the same local storage privileges.
-3. **Tool Annotation Authenticity**: Annotations (`readOnlyHint`) are declared by the web page. While an untrusted page could claim `readOnlyHint: true`, it can only execute its own tools within its own origin context.
+3. **Tool Annotation Authenticity & Frame Isolation**: Tool annotations are declared by the web page. While an untrusted top page could claim `readOnlyHint: true` for a subframe tool, the target frame verifies its genuine annotations against `expectReadOnly` before executing, ensuring that state-changing cross-origin tools cannot be executed without explicit user consent.

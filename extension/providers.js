@@ -1,4 +1,5 @@
-import { toOpenAITools, toGeminiDeclarations, systemInstruction } from "./schema.js";
+import { toOpenAITools, toGeminiDeclarations, capTools, systemInstruction } from "./schema.js";
+import { assertSecureBaseUrl } from "./utils.js";
 
 function json(res) {
   if (!res.ok) {
@@ -140,6 +141,7 @@ async function openaiCompatibleChat({
   executeTool,
   log,
 }) {
+  assertSecureBaseUrl(baseUrl);
   const url = `${baseUrl.replace(/\/$/, "")}/chat/completions`;
   const messages = [
     { role: "system", content: systemInstruction() },
@@ -224,6 +226,8 @@ function safeParse(value) {
 
 export async function suggestPrompt({ settings, tools }) {
   if (!tools?.length || settings.provider !== "gemini" || !settings.geminiApiKey) return "";
+  const safeTools = capTools(tools);
+  if (!safeTools.length) return "";
   const model = settings.geminiModel || "gemini-2.5-flash";
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
   const data = await fetch(url, {
@@ -238,7 +242,7 @@ export async function suggestPrompt({ settings, tools }) {
               text: [
                 "Generate one natural user query that would use a range of the tools below, ideally chaining them.",
                 "Output the query text only.",
-                JSON.stringify(tools.map(({ name, description, inputSchema }) => ({ name, description, inputSchema }))),
+                JSON.stringify(safeTools.map(({ name, description, inputSchema }) => ({ name, description, inputSchema }))),
               ].join("\n"),
             },
           ],

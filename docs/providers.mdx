@@ -84,9 +84,30 @@ function prepare(tools) {
 }
 ```
 
-## Context Safety & Result Capping
+## Context Safety & Tool Metadata Capping
 
-Tool outputs can be unpredictably large or intentionally padded by malicious pages. To protect token limits and prevent prompt flooding attacks, all tool results pass through `cappedResult()`:
+Tool declarations and outputs can be unpredictably large, padded by adversarial pages, or weaponized for prompt flooding and API quota exhaustion. The extension enforces strict boundaries at both schema preparation and execution result phases.
+
+### 1. Tool Declaration Capping (`capTools()`)
+
+Before formatting tools for Gemini, OpenAI, or auto-suggestions, `capTools()` in `extension/schema.js` enforces strict dimensional and cumulative ceilings:
+
+```javascript
+// schema.js
+const MAX_TOOLS = 20;
+const MAX_DESCRIPTION_CHARS = 2000;
+const MAX_SCHEMA_CHARS = 8000;
+const MAX_TOTAL_METADATA_CHARS = 40000;
+```
+
+- **Tool Count Ceiling**: At most 20 tools are presented to the model (`MAX_TOOLS = 20`).
+- **Description Truncation**: Tool descriptions are sliced to at most 2,000 characters.
+- **Input Schema Truncation**: Parameter JSON schemas are bounded to at most 8,000 serialized characters.
+- **Global Metadata Budget**: A global ceiling of 40,000 characters (`MAX_TOTAL_METADATA_CHARS = 40000`) is enforced across all tool names, descriptions, and schemas combined. Once the budget is exhausted, any remaining tools are excluded to prevent quota exhaustion during auto-suggestions.
+
+### 2. Execution Result Truncation (`cappedResult()`)
+
+Tool outputs returned from `document.modelContext.executeTool` pass through `cappedResult()` before being handed to the LLM:
 
 ```javascript
 // providers.js

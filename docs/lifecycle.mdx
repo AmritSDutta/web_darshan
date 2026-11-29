@@ -44,26 +44,43 @@ Execution follows two distinct paths depending on whether the call was triggered
 ```mermaid
 flowchart TD
   Trigger{"Execution Trigger"}
-  Trigger -->|Manual Button Click| Manual["Direct executeTool(tabId, name, args, frameId)"]
+  Trigger -->|Manual Button Click| Manual["executeTool(tabId, name, args, frameId, expectReadOnly: false)"]
   Trigger -->|Model Function Call| Guarded["guardedExecute Gate"]
   Guarded --> CheckTab{"Does toolsTabId match active tab?"}
   CheckTab -->|No| Abort["Throw Error: Tool list belongs to another tab"]
-  CheckTab -->|Yes| Find["findTool in currentTools"]
+  CheckTab -->|Yes| LiveOrigin["Refresh Frame Origins via getFrameOrigins(tab.id)"]
+  LiveOrigin --> CrossOriginGate{"Subframe tool & !includeCrossOriginTools?"}
+  CrossOriginGate -->|Yes| RejectCross["Throw Error: Cross-origin execution blocked"]
+  CrossOriginGate -->|No| Find["findTool in currentTools"]
   Find --> Annotations{"readOnlyHint == true and consequentialHint != true?"}
-  Annotations -->|Yes| Exec["executeTool(tabId, name, args, frameId)"]
+  Annotations -->|Yes| ExecReadOnly["executeTool(..., expectReadOnly: true)"]
   Annotations -->|No| CheckOrigin{"Origin in allowedOrigins?"}
-  CheckOrigin -->|Yes| Exec
-  CheckOrigin -->|No| Prompt["Show Approval Bar in Side Panel"]
+  CheckOrigin -->|Yes| ExecMutating["executeTool(..., expectReadOnly: false)"]
+  CheckOrigin -->|No| Prompt["Show Approval Bar with scrollable args (60s timeout)"]
   Prompt --> Decision{"User Action"}
-  Decision -->|Allow Once| Exec
-  Decision -->|Always Allow| Remember["Add origin to allowedOrigins"] --> Exec
+  Decision -->|Allow Once or Always| PostApprovalCheck["Re-check getFrameOrigins(tab.id)"]
+  PostApprovalCheck --> DriftCheck{"Frame navigated or origin changed?"}
+  DriftCheck -->|Yes| RejectDrift["Throw Error: Frame origin changed during approval"]
+  DriftCheck -->|No| ExecMutating
   Decision -->|Deny or Timeout| Reject["Reject Call: Return Error to Model"]
-  Manual --> Exec
-  Exec --> Bridge["Send EXECUTE_TOOL message to target frame"]
-  Bridge --> MC["mc.executeTool(tool, args)"]
-  MC --> Cap["Cap result at 32,000 characters"]
+  Manual --> ExecMutating
+  ExecReadOnly --> Bridge["Send EXECUTE_TOOL message to target frame"]
+  ExecMutating --> Bridge
+  Bridge --> TargetCheck{"injected.js verifies expectReadOnly vs tool annotations"}
+  TargetCheck -->|Mutating under expectReadOnly| FailTarget["Throw Error: Refusing mutating tool execution"]
+  TargetCheck -->|Allowed| MC["document.modelContext.executeTool(tool, args)"]
+  MC --> Cap["Cap result at 32,000 characters (cappedResult)"]
   Cap --> ReturnResult["Return Result to Model / Display in UI"]
 ```
+
+### Steps in Execution
+
+1. **Tab & Frame Origin Validation**: `guardedExecute` validates that the target tab matches `toolsTabId`. It dynamically queries `chrome.webNavigation.getAllFrames()` to resolve current frame origins.
+2. **Cross-Origin Enforcement**: If the tool belongs to a subframe with an origin different from the top frame, execution is blocked unless the user explicitly enabled **Include tools from other origins**.
+3. **Approval Gating**: Read-only tools proceed immediately with `expectReadOnly: true`. Mutating tools trigger the side panel approval bar displaying full scrollable arguments and a 60-second timeout.
+4. **Post-Approval Drift Check**: When the user approves a tool call, `guardedExecute` re-fetches frame origins. If the target frame navigated during the prompt, execution is aborted.
+5. **Target Frame Verification**: `content.js` relays `expectReadOnly` to `injected.js`. The target frame checks its genuine tool declaration; if `expectReadOnly: true` but the tool lacks `readOnlyHint: true` (or has `consequentialHint: true`), execution is rejected.
+6. **Result Truncation**: Execution outputs are capped at 32,000 characters (`MAX_RESULT_CHARS`) via `cappedResult()` to prevent context exhaustion.
 
 ## 3. Tab Switching & Memory Isolation
 

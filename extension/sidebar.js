@@ -1,4 +1,11 @@
-import { getFrameOrigins } from "./utils.js";
+import {
+  getFrameOrigins,
+  isTrustworthyUrl,
+  assertSecureBaseUrl,
+  UNKNOWN_ORIGIN,
+  evaluateExecutionSafety,
+  verifyPostApprovalOrigin,
+} from "./utils.js";
 import { generateTemplateFromSchema } from "./schema.js";
 import { loadSettings, saveSettings, PROVIDERS, GEMINI_TEXT_MODELS, providerReady } from "./storage.js";
 import { sendPrompt, suggestPrompt } from "./providers.js";
@@ -30,6 +37,7 @@ const openOptionsBtn = document.getElementById("openOptionsBtn");
 const crossOriginToggle = document.getElementById("crossOriginToggle");
 const approvalBar = document.getElementById("approvalBar");
 const approvalText = document.getElementById("approvalText");
+const approvalArgs = document.getElementById("approvalArgs");
 const approveOnceBtn = document.getElementById("approveOnceBtn");
 const approveAlwaysBtn = document.getElementById("approveAlwaysBtn");
 const denyBtn = document.getElementById("denyBtn");
@@ -50,10 +58,8 @@ const saveSettingsBtn = document.getElementById("saveSettingsBtn");
 const settingsSaveStatus = document.getElementById("settingsSaveStatus");
 const openFullOptionsLink = document.getElementById("openFullOptionsLink");
 
-const UNKNOWN_ORIGIN = "(unknown origin)";
 const APPROVAL_TIMEOUT_MS = 60000;
 const SUGGEST_INTERVAL_MS = 15000;
-const MAX_DISPLAYED_ARGS = 2000;
 
 let currentTools = [];
 let originByFrameId = {};
@@ -279,6 +285,18 @@ if (testConnectionBtn) {
 if (saveSettingsBtn) {
   saveSettingsBtn.onclick = async () => {
     const p = settings.provider;
+    if (p === "openai" || p === "custom") {
+      const bUrl = settingsBaseUrlInput ? settingsBaseUrlInput.value.trim() : "";
+      if (bUrl && !isTrustworthyUrl(bUrl)) {
+        if (settingsSaveStatus) {
+          settingsSaveStatus.textContent = "Base URLs must use https, or http on localhost.";
+          setTimeout(() => {
+            settingsSaveStatus.textContent = "";
+          }, 3000);
+        }
+        return;
+      }
+    }
     const patch = {
       confirmToolCalls: settingsConfirmToolCalls.checked,
       suggestUserPrompt: settingsSuggestPrompt.checked,
@@ -348,6 +366,10 @@ chrome.runtime.onMessage.addListener(async (message, sender) => {
   }
   if (!message.message && !tools) return;
   toolsTabId = tab.id;
+  try {
+    const { byFrameId } = await getFrameOrigins(tab.id);
+    originByFrameId = byFrameId;
+  } catch {}
   renderTools(tools, message.message, url || tab.url);
 });
 
@@ -712,19 +734,32 @@ async function guardedExecute(tab, name, inputArgs, frameId) {
   assertToolsMatchTab(tab);
   const tool = findTool(name, frameId);
   if (!tool) throw new Error(`Tool "${name}" is not in the tool list for this tab.`);
-  const readOnly =
-    tool.annotations?.readOnlyHint === true && tool.annotations?.consequentialHint !== true;
-  if (settings.confirmToolCalls && !readOnly && !allowedOrigins.has(tool.origin)) {
-    const choice = await requestApproval(tool, inputArgs);
-    // "Always" is per origin, so it cannot apply when the origin is unknown.
-    if (choice === "always" && tool.origin !== UNKNOWN_ORIGIN) allowedOrigins.add(tool.origin);
+
+  const { byFrameId } = await getFrameOrigins(tab.id);
+  originByFrameId = byFrameId;
+
+  const safety = evaluateExecutionSafety({
+    tool,
+    byFrameId,
+    includeCrossOriginTools: settings.includeCrossOriginTools,
+    confirmToolCalls: settings.confirmToolCalls,
+    allowedOrigins,
+  });
+
+  if (safety.needsApproval) {
+    const choice = await requestApproval({ ...tool, origin: safety.targetOrigin }, inputArgs);
+    if (choice === "always" && safety.targetOrigin !== UNKNOWN_ORIGIN) allowedOrigins.add(safety.targetOrigin);
     if (choice === "once" || choice === "always") {
       logPrompt(`User allowed tool "${name}".`);
     } else {
       throw new Error("The user declined this tool call.");
     }
+
+    const { byFrameId: postApprovalFrames } = await getFrameOrigins(tab.id);
+    verifyPostApprovalOrigin(safety.targetOrigin, postApprovalFrames, safety.targetFrameId);
   }
-  return executeTool(tab.id, name, inputArgs, frameId);
+
+  return executeTool(tab.id, name, inputArgs, frameId, safety.expectReadOnly);
 }
 
 function assertToolsMatchTab(tab) {
@@ -743,13 +778,17 @@ function requestApproval(tool, inputArgs) {
       "The model wants to run a tool that can change the page.",
       `Tool: ${tool.name}`,
       `From: ${tool.origin}`,
-      `Arguments: ${displayArgs(inputArgs)}`,
+      "Arguments:",
     ].join("\n");
+    if (approvalArgs) {
+      approvalArgs.textContent = displayArgs(inputArgs);
+    }
     approvalBar.classList.remove("is-hidden");
     approveAlwaysBtn.disabled = tool.origin === UNKNOWN_ORIGIN;
     const settle = (choice) => {
       clearTimeout(timer);
       approvalBar.classList.add("is-hidden");
+      if (approvalArgs) approvalArgs.textContent = "";
       approveAlwaysBtn.disabled = false;
       settleApproval = null;
       resolve(choice);
@@ -760,20 +799,18 @@ function requestApproval(tool, inputArgs) {
 }
 
 function displayArgs(inputArgs) {
-  let text;
   try {
-    text = JSON.stringify(inputArgs, null, 2) ?? String(inputArgs);
+    return JSON.stringify(inputArgs, null, 2) ?? String(inputArgs);
   } catch {
-    text = String(inputArgs);
+    return String(inputArgs);
   }
-  return text.length > MAX_DISPLAYED_ARGS ? `${text.slice(0, MAX_DISPLAYED_ARGS)}…` : text;
 }
 
 approveOnceBtn.onclick = () => settleApproval?.("once");
 approveAlwaysBtn.onclick = () => settleApproval?.("always");
 denyBtn.onclick = () => settleApproval?.("deny");
 
-async function executeTool(tabId, name, inputArgs, frameId) {
+async function executeTool(tabId, name, inputArgs, frameId, expectReadOnly = false) {
   let toolsReady;
   const toolsPromise = new Promise((resolve) => {
     toolsReady = resolve;
@@ -797,7 +834,7 @@ async function executeTool(tabId, name, inputArgs, frameId) {
     try {
       const result = await chrome.tabs.sendMessage(
         tabId,
-        { action: "EXECUTE_TOOL", name, inputArgs },
+        { action: "EXECUTE_TOOL", name, inputArgs, expectReadOnly: Boolean(expectReadOnly) },
         { frameId: frameId || 0 }
       );
       if (result !== null && result !== undefined) return result;

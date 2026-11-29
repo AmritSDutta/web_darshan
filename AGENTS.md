@@ -23,6 +23,8 @@ The extension is loaded unpacked from `extension/`. The playground is served fro
 - `public/js/webmcp-polyfill.js` provides `document.modelContext` for the local playground.
 - `public/js/playground.js` registers and exercises the sample tools.
 - `server.js` is a small static HTTP server with no external dependencies.
+- `tests/security_remediation.test.mjs` validates security controls (base URL assertions, capTools limits, injected frame expectReadOnly enforcement, and guarded execution safety) via Node.
+- `tests/major_usecases.test.mjs` provides hermetic tests for 10 major use cases (tool encoding, schema templating, Gemini/OpenAI mappings, result capping, AES-GCM vault, provider readiness, diagnostic probes, WebMCP polyfill, and trustworthy URLs).
 
 ## Runtime and build model
 
@@ -38,8 +40,10 @@ The extension is loaded unpacked from `extension/`. The playground is served fro
 - Preserve the page/extension boundary: page-context WebMCP access belongs in `injected.js`; extension APIs belong in content scripts, the service worker, or extension pages.
 - Tool calls may originate from multiple frames. Preserve frame identity when discovering, displaying, or executing tools.
 - Cross-origin tool discovery is opt-in: pass `fromOrigins` only when `includeCrossOriginTools` is on, and only with potentially-trustworthy origins.
+- Every model-initiated tool call goes through `guardedExecute` in `sidebar.js`. Only the manual Execute button may call `executeTool` directly. `guardedExecute` dynamically refreshes frame origins from `webNavigation` before prompting and re-checks post-approval to prevent origin drift. Mutating tools in subframes cannot be executed under `expectReadOnly: true`.
+- Tool declarations are strictly bounded by `capTools()` to at most 20 tools and 40,000 characters total across all tools.
+- Base URLs are universally verified with `assertSecureBaseUrl()`.
 - Everything that arrives from the page bridge is untrusted. Render it with `textContent`, never `innerHTML`.
-- Every model-initiated tool call goes through `guardedExecute` in `sidebar.js`. Only the manual Execute button may call `executeTool` directly.
 - Tool calls and chat history belong to the tab whose tools are listed (`toolsTabId`); they must not carry over to another tab.
 - Provider-specific request and tool schemas are centralized in `providers.js` and `schema.js`; update all affected provider paths when changing the tool shape, including the approval gate.
 - Extension pages run under the CSP in `extension/manifest.json`: no inline script, no inline style, no remote subresources. Keep styles in CSS files and toggle classes instead of `style.display`.
@@ -66,8 +70,7 @@ Use the smallest relevant checks:
 - Test the configured text provider and inspect the activity log.
 - Ask the model for a change to the page, then approve and decline it from the side panel; confirm that a read-only tool runs without a prompt.
 - Check browser DevTools and the extension service-worker console for errors.
-
-There is currently no automated test suite or build command. Do not claim a full automated test pass unless one is added and run.
+- Run the automated test suite: `npm test` (or `node tests/security_remediation.test.mjs`).
 
 ## Editing boundaries
 

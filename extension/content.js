@@ -47,7 +47,15 @@ chrome.runtime.onMessage.addListener((message, _sender, reply) => {
     return;
   }
   if (action === "EXECUTE_TOOL") {
-    callPage({ action: "EXECUTE_TOOL", name, inputArgs }, 20000)
+    callPage(
+      {
+        action: "EXECUTE_TOOL",
+        name,
+        inputArgs,
+        expectReadOnly: Boolean(message.expectReadOnly),
+      },
+      20000
+    )
       .then(({ result }) => reply(result))
       .catch((error) => reply(JSON.stringify(error.message)));
     return true;

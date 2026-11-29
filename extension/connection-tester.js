@@ -1,3 +1,5 @@
+import { assertSecureBaseUrl } from "./utils.js";
+
 const PING_PROMPT = "Respond with only the word OK to verify connection.";
 
 function parseErrorResponse(res, text) {
@@ -42,6 +44,7 @@ export async function testProviderConnection({
     const defaultUrl = provider === "openai" ? "https://api.openai.com/v1" : "";
     const targetUrl = (baseUrl || defaultUrl).replace(/\/$/, "");
     if (!targetUrl) throw new Error("Missing Base URL");
+    assertSecureBaseUrl(targetUrl);
     if (provider === "openai" && !apiKey) throw new Error("Missing OpenAI API Key");
     const targetModel = model || "gpt-4o-mini";
     const headers = { "Content-Type": "application/json" };
