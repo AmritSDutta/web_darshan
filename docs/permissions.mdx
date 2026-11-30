@@ -59,7 +59,7 @@ To prevent Cross-Site Scripting (XSS), data exfiltration, and unauthorized subre
 
 ```json
 "content_security_policy": {
-  "extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; img-src 'self' data:; style-src 'self'"
+  "extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; img-src 'self' data:; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com"
 }
 ```
 
@@ -69,5 +69,6 @@ To prevent Cross-Site Scripting (XSS), data exfiltration, and unauthorized subre
 - **`object-src 'none'`**: Disables Flash, Java applets, and legacy plugin vectors.
 - **`form-action 'none'`**: Prevents forms from posting data to external endpoints.
 - **`frame-src 'none'`**: Prevents remote or unauthorized framing inside the side panel.
-- **`style-src 'self'`**: Forbids inline `<style>` tags and `style="..."` attributes. All styles are defined in external CSS files (`extension/styles.css`).
+- **`style-src 'self' https://fonts.googleapis.com`**: Forbids inline `<style>` tags and `style="..."` attributes. All styles are defined in external CSS files (`extension/styles.css`); the extra origin permits fetching the Google Fonts stylesheet for the Lora typeface.
+- **`font-src 'self' https://fonts.gstatic.com`**: Allows the Lora font files to load from Google's font CDN. Only font assets are requested — no credentials, prompts, or other user data are transmitted. This font egress is disclosed in `PRIVACY.md` §4.
 - **No `connect-src` restriction**: Omitting `connect-src` allows the extension to make direct HTTP requests to configured LLM provider endpoints (OpenAI, Gemini, and OpenAI-compatible services).

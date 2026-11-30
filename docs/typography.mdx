@@ -35,6 +35,10 @@ The extension's Content Security Policy allows loading Lora from Google Fonts:
 
 When offline or the Google Fonts CDN is unreachable, the UI falls back to **Georgia** (system serif), followed by a generic `serif` fallback. This ensures the extension remains fully functional without network access.
 
+## Privacy & Disclosure
+
+Extension pages load Lora from Google Fonts (`fonts.googleapis.com` for the stylesheet, `fonts.gstatic.com` for the font files). When an extension UI surface is displayed, the browser may request these assets from Google, subject to the [Google Privacy Policy](https://policies.google.com/privacy). This egress is disclosed in `PRIVACY.md` §4. Only font assets are requested — no API keys, prompts, conversation history, tool data, or personal identifiers are transmitted to Google Fonts. To remove the request entirely, self-host the font and drop the `@import` plus the two CSP font origins.
+
 ## Application Scope
 
 The Lora font applies exclusively to extension pages (`sidebar.html` and `options.html`). The local playground (`public/`) uses its own separate typography and is unaffected by these changes.

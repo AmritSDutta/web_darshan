@@ -119,6 +119,7 @@ Under the Data Usage section:
 * **Does this extension collect or transmit user data?**: Select **Yes**.
 * Check **Authentication information**: API keys are stored locally in encrypted form via AES-GCM-256 and transmitted directly to the user-selected AI provider endpoint.
 * Check **User content**: Prompts and tool metadata are transmitted solely to the user's selected AI provider to generate completions.
+* **Third-party font CDN**: Extension UI loads the Lora font from Google Fonts (`fonts.googleapis.com` / `fonts.gstatic.com`). Only font stylesheets and font files are requested; no credentials, prompts, or other user data are transmitted. This is disclosed in the linked privacy policy.
 * Certify compliance:
   * "The extension does not sell user data to third parties."
   * "The extension does not use or transfer user data for purposes unrelated to the extension's single purpose."
