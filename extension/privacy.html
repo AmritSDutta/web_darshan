@@ -36,7 +36,7 @@
       <h3>A. Provider API Keys &amp; Credentials</h3>
       <ul>
         <li><strong>What is handled:</strong> API keys for Google Gemini, OpenAI, or user-specified OpenAI-compatible endpoints.</li>
-        <li><strong>How it is stored:</strong> API keys are encrypted client-side using AES-GCM-256 with a non-extractable 256-bit cryptographic master key stored in extension IndexedDB (<code>webmcp_secure_vault</code>). Encrypted ciphertexts are persisted in <code>chrome.storage.local</code>.</li>
+        <li><strong>How it is stored:</strong> API keys are encrypted client-side using AES-GCM-256 with a non-extractable 256-bit cryptographic master key stored in extension IndexedDB (<code>webmcp_darshan_secure_vault</code>). Encrypted ciphertexts are persisted in <code>chrome.storage.local</code>.</li>
         <li><strong>Where it is sent:</strong> Credentials are sent strictly and directly to the official endpoint of the provider you configure:
           <ul>
             <li>Google Gemini: <code>https://generativelanguage.googleapis.com</code></li>

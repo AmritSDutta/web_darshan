@@ -77,7 +77,7 @@ flowchart TD
 - Toggles security features such as cross-origin tool discovery and execution confirmation prompts.
 
 ### 6. Encrypted Storage Vault (`crypto.js` & `storage.js`)
-- Generates a 256-bit AES-GCM master key marked `extractable: false` stored in extension IndexedDB (`webmcp_secure_vault`).
+- Generates a 256-bit AES-GCM master key marked `extractable: false` stored in extension IndexedDB (`webmcp_darshan_secure_vault`).
 - Automatically encrypts sensitive provider keys (`geminiApiKey`, `openaiApiKey`, `customApiKey`) with a fresh 12-byte IV per write before saving to `chrome.storage.local`.
 - Transparently decrypts credentials into memory upon `loadSettings()`, preventing plain text key storage on disk.
 

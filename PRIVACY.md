@@ -21,7 +21,7 @@ WebMCP Darshan ("the Extension", "we", "us", or "our") is a developer tool and b
 
 ### A. Provider API Keys & Credentials
 * **What is handled:** API keys for Google Gemini, OpenAI, or user-specified OpenAI-compatible endpoints.
-* **How it is stored:** API keys are encrypted client-side using AES-GCM-256 with a non-extractable 256-bit cryptographic master key stored in extension IndexedDB (`webmcp_secure_vault`). Encrypted ciphertexts are persisted in `chrome.storage.local`.
+* **How it is stored:** API keys are encrypted client-side using AES-GCM-256 with a non-extractable 256-bit cryptographic master key stored in extension IndexedDB (`webmcp_darshan_secure_vault`). Encrypted ciphertexts are persisted in `chrome.storage.local`.
 * **Where it is sent:** Credentials are sent strictly and directly to the official endpoint of the provider you configure:
   * Google Gemini: `https://generativelanguage.googleapis.com`
   * OpenAI: `https://api.openai.com/v1`

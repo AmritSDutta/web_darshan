@@ -1,6 +1,6 @@
-const DB_NAME = "webmcp_secure_vault";
-const STORE_NAME = "webmcp_keys";
-const KEY_ID = "webmcp_master_key_v1";
+const DB_NAME = "webmcp_darshan_secure_vault";
+const STORE_NAME = "webmcp_darshan_keys";
+const KEY_ID = "webmcp_darshan_master_key_v1";
 const PREFIX = "__WEBMCP_ENC__:v1:";
 
 let cachedKey = null;
