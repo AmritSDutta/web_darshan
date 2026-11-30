@@ -165,13 +165,15 @@
   box-sizing: border-box;
 }
 
+@import url('https://fonts.googleapis.com/css2?family=Lora:wght@400;700&display=swap');
+
 html, body {
   height: 100%;
   margin: 0;
 }
 
 body {
-  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  font-family: "Lora", Georgia, serif;
   background: var(--bg);
   color: var(--text);
   overflow: hidden;

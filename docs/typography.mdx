@@ -1,0 +1,40 @@
+---
+title: Typography
+description: Lora font system for the WebMCP Inspector extension UI, CSP configuration, and fallback strategy.
+---
+
+# Typography
+
+WebMCP Inspector uses the **Lora** serif font for its extension UI, providing a distinctive, readable aesthetic for the side panel and options page.
+
+## Font Details
+
+| Property | Value |
+| --- | --- |
+| **Primary Font** | Lora (Google Fonts) |
+| **Weights** | 400 (Regular), 700 (Bold) |
+| **Fallback** | Georgia, serif |
+| **Loading** | Google Fonts CDN with offline fallback |
+
+## CSP Configuration
+
+The extension's Content Security Policy allows loading Lora from Google Fonts:
+
+```json
+{
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; ...; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com"
+  }
+}
+```
+
+- `style-src` includes `https://fonts.googleapis.com` to fetch the CSS
+- `font-src` includes `https://fonts.gstatic.com` to serve the font files
+
+## Offline Fallback
+
+When offline or the Google Fonts CDN is unreachable, the UI falls back to **Georgia** (system serif), followed by a generic `serif` fallback. This ensures the extension remains fully functional without network access.
+
+## Application Scope
+
+The Lora font applies exclusively to extension pages (`sidebar.html` and `options.html`). The local playground (`public/`) uses its own separate typography and is unaffected by these changes.
