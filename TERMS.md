@@ -1,15 +1,15 @@
-# Terms of Service & End User Agreement
+# Terms of Service & End User Agreement for WebMCP Darshan
 
 **Effective Date:** November 30, 2026  
 **Last Updated:** November 30, 2026
 
-PLEASE READ THIS AGREEMENT CAREFULLY BEFORE INSTALLING OR USING **WebMCP Multi-Provider Inspector** ("the Extension", "the Software"). BY DOWNLOADING, INSTALLING, LOADING UNPACKED, OR USING THIS EXTENSION, YOU ACKNOWLEDGE THAT YOU HAVE READ, UNDERSTOOD, AND AGREE TO BE BOUND BY THESE TERMS. IF YOU DO NOT AGREE, DO NOT INSTALL OR USE THE EXTENSION.
+PLEASE READ THIS AGREEMENT CAREFULLY BEFORE INSTALLING OR USING **WebMCP Darshan** ("the Extension", "the Software"). BY DOWNLOADING, INSTALLING, LOADING UNPACKED, OR USING THIS EXTENSION, YOU ACKNOWLEDGE THAT YOU HAVE READ, UNDERSTOOD, AND AGREE TO BE BOUND BY THESE TERMS. IF YOU DO NOT AGREE, DO NOT INSTALL OR USE THE EXTENSION.
 
 ---
 
 ## 1. Description of the Software
 
-WebMCP Multi-Provider Inspector is a local developer tool and Chrome browser extension designed to inspect, test, and execute WebMCP (`document.modelContext`) tools on web pages with AI text models. The Software is provided as a client-side utility and does not include hosting, server-side infrastructure, or AI API quota.
+WebMCP Darshan is a local developer tool and Chrome browser extension designed to inspect, test, and execute WebMCP (`document.modelContext`) tools on web pages with AI text models. The Software is provided as a client-side utility and does not include hosting, server-side infrastructure, or AI API quota.
 
 ---
 

@@ -1,6 +1,6 @@
-# WebMCP Multi-Provider Inspector
+# WebMCP Darshan
 
-WebMCP Multi-Provider Inspector is a local Chrome extension for discovering and running `document.modelContext` tools on the active page. It can execute tools manually and drive them through text models.
+WebMCP Darshan is a local Chrome extension for discovering and running `document.modelContext` tools on the active page. It can execute tools manually and drive them through text models.
 
 The repository also contains a small local playground site. The playground includes a WebMCP polyfill, so the extension can be tested without relying on browser-native WebMCP support.
 

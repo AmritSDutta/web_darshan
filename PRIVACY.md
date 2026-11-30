@@ -1,9 +1,9 @@
-# Privacy Policy for WebMCP Multi-Provider Inspector
+# Privacy Policy for WebMCP Darshan
 
 **Effective Date:** November 30, 2026  
 **Last Updated:** November 30, 2026
 
-WebMCP Multi-Provider Inspector ("the Extension", "we", "us", or "our") is a developer tool and browser extension designed to inspect, test, and execute WebMCP (`document.modelContext`) tools on web pages using AI models. We are committed to protecting your privacy and ensuring you have complete transparency into how data is handled. Use of the Extension is also subject to our [Terms of Service](TERMS.md).
+WebMCP Darshan ("the Extension", "we", "us", or "our") is a developer tool and browser extension designed to inspect, test, and execute WebMCP (`document.modelContext`) tools on web pages using AI models. We are committed to protecting your privacy and ensuring you have complete transparency into how data is handled. Use of the Extension is also subject to our [Terms of Service](TERMS.md).
 
 ---
 

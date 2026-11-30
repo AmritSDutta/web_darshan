@@ -72,7 +72,7 @@ flowchart TD
 2. **Provider Consent**: The child iframe must list the parent origin in its `exposedTo` property when registering the tool.
 3. **Consumer Consent**: The consuming code must explicitly pass the child origin in `mc.getTools({ fromOrigins: [childOrigin] })`.
 
-In WebMCP Multi-Provider Inspector, consumer consent is controlled by the user-facing setting: **Include tools from other origins**. When disabled, `fromOrigins` is omitted, and cross-origin tools are isolated.
+In WebMCP Darshan, consumer consent is controlled by the user-facing setting: **Include tools from other origins**. When disabled, `fromOrigins` is omitted, and cross-origin tools are isolated.
 
 ## Example: Registering WebMCP Tools in Your App
 

@@ -1,9 +1,9 @@
 {
-  "name": "webmcp-multi-inspector",
+  "name": "webmcp-darshan",
   "version": "1.0.0",
   "private": true,
   "license": "UNLICENSED",
-  "description": "Local WebMCP inspector with multi-provider text agents",
+  "description": "WebMCP Darshan - Local WebMCP inspector with multi-provider text agents",
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js",

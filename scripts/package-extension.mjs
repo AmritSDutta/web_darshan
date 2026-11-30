@@ -144,7 +144,7 @@ function collectFiles(dir, baseDir = dir) {
 }
 
 export function buildExtensionPackage() {
-  console.log("=== WebMCP Multi-Provider Inspector Packager ===");
+  console.log("=== WebMCP Darshan Packager ===");
 
   if (!fs.existsSync(EXTENSION_DIR)) {
     throw new Error(`Extension directory not found at: ${EXTENSION_DIR}`);
@@ -157,7 +157,7 @@ export function buildExtensionPackage() {
 
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
   const version = manifest.version || "1.0.0";
-  const name = (manifest.name || "webmcp-inspector")
+  const name = (manifest.name || "webmcp-darshan")
     .toLowerCase()
     .replace(/[^a-z0-9_-]/g, "-")
     .replace(/-+/g, "-");
