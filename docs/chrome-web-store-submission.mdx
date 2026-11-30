@@ -1,0 +1,142 @@
+---
+title: Chrome Web Store Submission Guide
+description: Step-by-step instructions, store copy, permission justifications, and asset specifications for publishing to the Chrome Web Store.
+---
+
+# Chrome Web Store Submission Guide
+
+This guide provides copy-pasteable assets, permission justifications, and instructions for publishing **WebMCP Multi-Provider Inspector** to the Google Chrome Web Store.
+
+---
+
+## 1. Prerequisites
+
+Before submitting:
+1. **Chrome Web Store Developer Account**: Register at the [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole) (requires a one-time $5 USD registration fee).
+2. **Build Distribution Package**: Run the zero-dependency packaging script:
+   ```bash
+   node scripts/package-extension.mjs
+   ```
+   This generates `dist/webmcp-multi-provider-inspector-v1.0.0.zip` with `manifest.json` placed cleanly at the root of the archive.
+3. **Public Privacy Policy & Terms URLs**: Provide public URLs in the Developer Dashboard pointing to your hosted policy files (for example: `https://github.com/<user>/<repo>/blob/main/PRIVACY.md` and `https://github.com/<user>/<repo>/blob/main/TERMS.md`).
+
+---
+
+## 2. Store Listing Information
+
+Copy and paste the following metadata into the **Store Listing** tab:
+
+### Basic Details
+* **Extension Name**: `WebMCP Multi-Provider Inspector`
+* **Summary (132 characters max)**:
+  ```text
+  Inspect and run WebMCP tools locally with Gemini, OpenAI, and OpenAI-compatible endpoints.
+  ```
+* **Category**: `Developer Tools`
+* **Language**: `English`
+
+### Detailed Description (Markdown / Text)
+```text
+WebMCP Multi-Provider Inspector is a developer extension for inspecting, testing, and executing WebMCP (document.modelContext) tools on web pages using AI models.
+
+Connect web page context and page-registered tools directly to Google Gemini, OpenAI, or any OpenAI-compatible local/remote endpoint (such as Ollama or vLLM).
+
+KEY FEATURES
+• Manifest V3 Side Panel: Persistent, side-by-side inspection and chat window.
+• Real-time Tool Discovery: Automatically detects tools registered on document.modelContext across main pages and iframes.
+• Multi-Provider AI Support: Drive tools through Google Gemini (defaulting to gemini-3.8-flash, with gemini-4-hydrogen, gemini-3.7-flash, gemini-3.5-flash-lite, and Gemma models), OpenAI (customizable model ID, defaulting to gpt-6-luna), or any OpenAI-compatible endpoint.
+• Guarded Execution Gate: Human-in-the-loop approval prompt before executing any mutating tool; tools marked readOnlyHint run instantly.
+• Multi-Frame Origin Tracking: Dynamically verifies iframe origins via webNavigation to defend against iframe origin drift.
+• AES-GCM-256 Encrypted Vault: API keys are encrypted client-side using the Web Cryptography API with a non-extractable key in IndexedDB before saving to local storage.
+• Live Token Usage Badges: Real-time token counts, input/output breakdown, and cached token pills (💾 X cached).
+• "⚡ Test Connection" Diagnostic Probe: Measure provider round-trip latency and verify credentials in milliseconds.
+• Theme Engine: Choose from 6 vibrant palettes (Aurora, Ocean Teal, Sunset Cyberpunk, Haunted, Vibrant Light, Classic Dark) with Lora serif typography.
+
+SECURITY & PRIVACY
+• Zero centralized servers or tracking telemetry.
+• Credentials never leave your machine except when sent directly to your configured provider.
+• Universal HTTPS or loopback HTTP enforcement across all endpoints.
+
+Dependency-free Manifest V3 architecture with pure client-side execution.
+```
+
+---
+
+## 3. Graphic & Visual Assets
+
+Google requires specific dimensions for listing assets:
+
+| Asset | Dimensions | Requirement | Description / Source |
+| :--- | :--- | :---: | :--- |
+| **Store Icon** | 128 × 128 px (PNG) | **Mandatory** | Located at `extension/icons/icon128.png`. |
+| **Store Screenshot 1** | 1280 × 800 px (PNG/JPEG) | **Mandatory** | Side Panel open on a page showing discovered WebMCP tools and tool accordion. |
+| **Store Screenshot 2** | 1280 × 800 px (PNG/JPEG) | Recommended | Active chat window showing user prompt, assistant response, and live token usage badge. |
+| **Store Screenshot 3** | 1280 × 800 px (PNG/JPEG) | Recommended | Guarded Execution approval bar displaying tool arguments and "Allow once / Deny" actions. |
+| **Store Screenshot 4** | 1280 × 800 px (PNG/JPEG) | Recommended | In-UI Settings panel displaying theme selection and the "⚡ Test Connection" latency probe. |
+| **Small Promo Tile** | 440 × 280 px (PNG) | Recommended | Promotional banner tile for Chrome Web Store search listings. |
+
+---
+
+## 4. Privacy Practices Tab Declarations
+
+In the **Privacy practices** tab of the Chrome Developer Console, fill in the declarations as follows:
+
+### Single Purpose Description
+```text
+Inspect, test, and execute WebMCP (document.modelContext) tools on web pages with AI text models.
+```
+
+### Permission Justifications
+Chrome Web Store reviewers manually review extensions requesting broad permissions. Copy and paste these exact justification statements:
+
+#### 1. Host Permission: `<all_urls>`
+```text
+WebMCP is an emerging browser standard where web applications expose tools via document.modelContext. Because developer tools can be registered on any website or web application visited by the user, the extension requires access to all URLs at document_start to discover tools across frames and maintain the active tab's toolbar tool count badge.
+```
+
+#### 2. Permission: `webNavigation`
+```text
+Used exclusively to query multi-frame hierarchies via chrome.webNavigation.getAllFrames() in real time. This dynamic origin check is a critical security control that resolves true iframe origins and defends users against cross-origin iframe origin drift attacks during tool approval and execution.
+```
+
+#### 3. Permission: `scripting`
+```text
+Required to safely coordinate tool execution and frame-isolated messaging between the extension side panel and page-context scripts across frames.
+```
+
+#### 4. Permission: `storage`
+```text
+Used to persist user settings, provider selections, and AES-GCM-256 encrypted provider API keys locally within the user's browser profile.
+```
+
+#### 5. Permission: `sidePanel`
+```text
+Provides the core user interface: a side-by-side side panel allowing the user to view discovered tools, configure settings, and chat with AI models while viewing the active web page.
+```
+
+### Data Usage Disclosures
+Under the Data Usage section:
+* **Does this extension collect or transmit user data?**: Select **Yes**.
+* Check **Authentication information**: API keys are stored locally in encrypted form via AES-GCM-256 and transmitted directly to the user-selected AI provider endpoint.
+* Check **User content**: Prompts and tool metadata are transmitted solely to the user's selected AI provider to generate completions.
+* Certify compliance:
+  * "The extension does not sell user data to third parties."
+  * "The extension does not use or transfer user data for purposes unrelated to the extension's single purpose."
+  * "The extension does not use or transfer user data to determine creditworthiness or for lending purposes."
+
+### Privacy Policy Link
+Provide the public URL to your hosted `PRIVACY.md` file:
+```text
+https://github.com/<your-username>/<your-repo>/blob/main/PRIVACY.md
+```
+
+---
+
+## 5. Uploading and Submitting
+
+1. In the Chrome Web Store Developer Dashboard, click **Add new item**.
+2. Drag and drop `dist/webmcp-multi-provider-inspector-v1.0.0.zip`.
+3. Complete the **Package**, **Store Listing**, and **Privacy practices** sections using the text above.
+4. Upload your icon (128x128) and at least one 1280x800 screenshot.
+5. Click **Submit for Review**.
+6. Reviews for extensions with `<all_urls>` typically take **2 to 5 business days**.

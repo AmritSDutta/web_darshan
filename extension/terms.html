@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html data-theme="aurora">
+  <head>
+    <meta charset="utf-8" />
+    <title>WebMCP Inspector - Terms of Service</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="doc-theme.js"></script>
+  </head>
+  <body class="doc-body">
+    <div class="container doc-container">
+      <nav class="doc-nav">
+        <strong>WebMCP Multi-Provider Inspector</strong>
+        <div>
+          <a href="privacy.html">Privacy Policy</a> &bull;
+          <a href="options.html">Settings</a>
+        </div>
+      </nav>
+
+      <h1>Terms of Service &amp; End User Agreement</h1>
+      <p class="doc-meta">Effective Date: November 30, 2026 | Last Updated: November 30, 2026</p>
+
+      <p>
+        PLEASE READ THIS AGREEMENT CAREFULLY BEFORE INSTALLING OR USING <strong>WebMCP Multi-Provider Inspector</strong> ("the Extension", "the Software"). BY DOWNLOADING, INSTALLING, LOADING UNPACKED, OR USING THIS EXTENSION, YOU ACKNOWLEDGE THAT YOU HAVE READ, UNDERSTOOD, AND AGREE TO BE BOUND BY THESE TERMS. IF YOU DO NOT AGREE, DO NOT INSTALL OR USE THE EXTENSION.
+      </p>
+
+      <h2>1. Description of the Software</h2>
+      <p>
+        WebMCP Multi-Provider Inspector is a local developer tool and Chrome browser extension designed to inspect, test, and execute WebMCP (<code>document.modelContext</code>) tools on web pages with AI text models. The Software is provided as a client-side utility and does not include hosting, server-side infrastructure, or AI API quota.
+      </p>
+
+      <h2>2. Artificial Intelligence Outputs &amp; Autonomous Action Disclaimer</h2>
+      <h3>A. Probabilistic &amp; Non-Deterministic Nature of AI</h3>
+      <p>You expressly understand and agree that artificial intelligence models (including Google Gemini, OpenAI models, and custom LLM endpoints) generate probabilistic and non-deterministic text and function calls. Models may:</p>
+      <ul>
+        <li>Hallucinate facts, code, or parameters.</li>
+        <li>Misinterpret web page context, DOM structures, or tool schemas.</li>
+        <li>Propose tool invocations that could alter, delete, or overwrite web page data or application state.</li>
+      </ul>
+
+      <h3>B. Human-in-the-Loop &amp; Sole Responsibility for Tool Approvals</h3>
+      <p>The Extension provides a Guarded Execution Gate (<code>guardedExecute</code>) that intercepts state-modifying tool calls and prompts for human approval:</p>
+      <ul>
+        <li><strong>Your Sole Duty:</strong> You bear sole and exclusive responsibility for inspecting tool names, verified origin domains, and full JSON argument payloads before clicking "Allow once" or "Always allow from this origin".</li>
+        <li><strong>Assumption of Risk:</strong> If you approve an execution, disable confirmation prompts in settings, or select "Always allow from this origin", you assume 100% of the risk and legal responsibility for any resulting page mutations, transactions, form submissions, or state changes.</li>
+        <li><strong>No Developer Liability:</strong> The developer shall have no liability whatsoever for any actions taken on websites or web applications as a result of model-initiated or user-initiated tool executions.</li>
+      </ul>
+
+      <h2>3. Third-Party Web Sites &amp; Unverified Tool Implementations</h2>
+      <ul>
+        <li>The Extension discovers tools registered dynamically on <code>document.modelContext</code> by visited web pages and embedded iframes.</li>
+        <li>The developer does not create, review, verify, or endorse the code, descriptions, or security of tools exposed by third-party websites.</li>
+        <li>You acknowledge that interacting with adversarial or untrusted web pages carries inherent risks (including prompt injection and malicious tool descriptions). You use the Extension on untrusted websites strictly at your own risk.</li>
+      </ul>
+
+      <h2>4. User API Keys, Billing, and Provider Quotas</h2>
+      <ul>
+        <li><strong>Bring-Your-Own-Key:</strong> The Software operates on a "Bring Your Own Key" (BYOK) model. You supply your own API credentials for Google Gemini, OpenAI, or compatible endpoints.</li>
+        <li><strong>Sole Expense:</strong> You are exclusively responsible for all token consumption, API fees, charges, subscription costs, and billing incurred on your provider accounts.</li>
+        <li><strong>No Billing Liability:</strong> The developer is not affiliated with Google or OpenAI and shall not be liable for any billing spikes, depleted credits, rate-limiting, or provider account suspensions resulting from using the Extension.</li>
+      </ul>
+
+      <h2>5. Security on Shared or Compromised Workstations</h2>
+      <p>
+        While the Extension encrypts credentials at rest using AES-GCM-256 via the Web Cryptography API and a non-extractable key in IndexedDB, local storage security depends on the integrity of your host operating system and browser profile. You are responsible for safeguarding your machine and must not store sensitive API keys on shared, public, or untrusted devices.
+      </p>
+
+      <h2>6. DISCLAIMER OF ALL WARRANTIES ("AS IS")</h2>
+      <p>TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW:</p>
+      <ul>
+        <li>THE SOFTWARE IS PROVIDED ON AN <strong>"AS IS"</strong> AND <strong>"AS AVAILABLE"</strong> BASIS, WITH ALL FAULTS AND WITHOUT WARRANTY OF ANY KIND.</li>
+        <li>THE DEVELOPER AND COPYRIGHT HOLDERS EXPRESSLY DISCLAIM ALL WARRANTIES, WHETHER EXPRESS, IMPLIED, STATUTORY, OR OTHERWISE, INCLUDING BUT NOT LIMITED TO THE IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE, ACCURACY, AND NON-INFRINGEMENT.</li>
+        <li>THE DEVELOPER DOES NOT WARRANT THAT THE SOFTWARE WILL BE ERROR-FREE, UNINTERRUPTED, SECURE, ACCURATE, FREE OF HARMFUL COMPONENTS, OR THAT IT WILL SATISFY YOUR SPECIFIC REQUIREMENTS.</li>
+      </ul>
+
+      <h2>7. LIMITATION OF LIABILITY</h2>
+      <p>TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW:</p>
+      <ul>
+        <li>IN NO EVENT SHALL THE DEVELOPER, AUTHORS, OR COPYRIGHT HOLDERS BE LIABLE TO YOU OR ANY THIRD PARTY FOR ANY DIRECT, INDIRECT, INCIDENTAL, CONSEQUENTIAL, SPECIAL, PUNITIVE, OR EXEMPLARY DAMAGES WHATSOEVER (INCLUDING, WITHOUT LIMITATION, DAMAGES FOR LOSS OF PROFITS, DATA LOSS, CORRUPTION OF WEB PAGE STATE, LOSS OF GOODWILL, WORK STOPPAGE, COMPUTER FAILURE OR MALFUNCTION, OR ANY OTHER COMMERCIAL DAMAGES OR LOSSES) ARISING OUT OF OR RELATED TO YOUR USE OF OR INABILITY TO USE THE SOFTWARE, REGARDLESS OF THE THEORY OF LIABILITY (WHETHER IN CONTRACT, TORT, STRICT LIABILITY, OR OTHERWISE), EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGES.</li>
+        <li>IN NO EVENT SHALL THE TOTAL AGGREGATE LIABILITY OF THE DEVELOPER FOR ALL CLAIMS ARISING OUT OF OR RELATING TO THIS AGREEMENT OR THE SOFTWARE EXCEED THE GREATER OF: (A) THE TOTAL AMOUNT YOU PAID TO THE DEVELOPER FOR THE SOFTWARE (WHICH IS ZERO FOR FREE SOFTWARE), OR (B) TEN UNITED STATES DOLLARS ($10.00 USD).</li>
+      </ul>
+
+      <h2>8. USER INDEMNIFICATION</h2>
+      <p>
+        You agree to defend, indemnify, and hold harmless the developer, contributors, and copyright holders from and against any and all claims, demands, liabilities, damages, losses, fines, penalties, costs, and expenses (including reasonable attorneys' fees) arising out of or related to:
+      </p>
+      <ol>
+        <li>Your use or misuse of the Software;</li>
+        <li>Any prompts, inputs, or content you submit through the Software;</li>
+        <li>Any tool executions or actions you approve or perform on web pages;</li>
+        <li>Any breach of these Terms by you; or</li>
+        <li>Your violation of any third-party rights, terms of service of visited websites, or applicable laws.</li>
+      </ol>
+
+      <h2>9. Compliance with Third-Party Terms</h2>
+      <p>
+        You agree to comply with all applicable third-party terms of service when using the Extension, including the Google Chrome Web Store Terms of Service, Google AI Studio / Gemini Terms of Service, and OpenAI Terms of Use.
+      </p>
+
+      <h2>10. Severability &amp; Entire Agreement</h2>
+      <p>
+        If any provision of these Terms is found to be invalid, illegal, or unenforceable under applicable law, such provision shall be enforced to the maximum extent permissible, and the remaining provisions shall continue in full force and effect. These Terms constitute the entire agreement between you and the developer regarding the Software.
+      </p>
+    </div>
+  </body>
+</html>

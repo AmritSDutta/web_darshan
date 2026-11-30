@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html data-theme="aurora">
+  <head>
+    <meta charset="utf-8" />
+    <title>WebMCP Inspector - Privacy Policy</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="doc-theme.js"></script>
+  </head>
+  <body class="doc-body">
+    <div class="container doc-container">
+      <nav class="doc-nav">
+        <strong>WebMCP Multi-Provider Inspector</strong>
+        <div>
+          <a href="terms.html">Terms of Service</a> &bull;
+          <a href="options.html">Settings</a>
+        </div>
+      </nav>
+
+      <h1>Privacy Policy for WebMCP Multi-Provider Inspector</h1>
+      <p class="doc-meta">Effective Date: November 30, 2026 | Last Updated: November 30, 2026</p>
+
+      <p>
+        WebMCP Multi-Provider Inspector ("the Extension", "we", "us", or "our") is a developer tool and browser extension designed to inspect, test, and execute WebMCP (<code>document.modelContext</code>) tools on web pages using AI models. We are committed to protecting your privacy and ensuring you have complete transparency into how data is handled. Use of the Extension is also subject to our <a href="terms.html">Terms of Service</a>.
+      </p>
+
+      <h2>1. Summary of Core Privacy Principles</h2>
+      <ul>
+        <li><strong>Zero Centralized Collection:</strong> We operate no central servers, telemetry databases, or analytics services. We do not track, collect, store, or sell your personal information, browsing history, or usage data.</li>
+        <li><strong>Local-First &amp; Client-Side:</strong> The Extension operates entirely within your local browser environment. All settings, preferences, and credentials remain on your device.</li>
+        <li><strong>Encrypted Credential Storage:</strong> Provider API keys are encrypted at rest using AES-GCM-256 via the browser's Web Cryptography API before being saved to local storage.</li>
+        <li><strong>Direct-to-Provider Communication:</strong> Prompts, conversation history, and tool contexts leave your browser exclusively to connect to the specific AI model provider (Google Gemini, OpenAI, or your custom endpoint) that you configure.</li>
+        <li><strong>No Covert Scraping:</strong> The Extension only reads tool definitions explicitly exposed via <code>document.modelContext</code>. It does not monitor keystrokes, form fields, passwords, or unrelated web content.</li>
+      </ul>
+
+      <h2>2. Information We Handle and How It Is Used</h2>
+      <h3>A. Provider API Keys &amp; Credentials</h3>
+      <ul>
+        <li><strong>What is handled:</strong> API keys for Google Gemini, OpenAI, or user-specified OpenAI-compatible endpoints.</li>
+        <li><strong>How it is stored:</strong> API keys are encrypted client-side using AES-GCM-256 with a non-extractable 256-bit cryptographic master key stored in extension IndexedDB (<code>webmcp_secure_vault</code>). Encrypted ciphertexts are persisted in <code>chrome.storage.local</code>.</li>
+        <li><strong>Where it is sent:</strong> Credentials are sent strictly and directly to the official endpoint of the provider you configure:
+          <ul>
+            <li>Google Gemini: <code>https://generativelanguage.googleapis.com</code></li>
+            <li>OpenAI: <code>https://api.openai.com/v1</code></li>
+            <li>Custom Endpoints: User-specified HTTPS URL (or loopback HTTP such as <code>http://localhost:11434</code> for local models like Ollama).</li>
+          </ul>
+        </li>
+      </ul>
+
+      <h3>B. Prompts and Conversation History</h3>
+      <ul>
+        <li><strong>What is handled:</strong> Text prompts you submit in the Side Panel chat window and the resulting multi-turn conversation.</li>
+        <li><strong>How it is processed:</strong> Prompts and active conversation history are held in memory during your active browser tab session.</li>
+        <li><strong>Isolation:</strong> Conversation history is strictly scoped to the active tab ID (<code>toolsTabId</code>). When you navigate away or switch tabs, session history is automatically isolated or reset to prevent cross-origin data contamination.</li>
+        <li><strong>Where it is sent:</strong> Sent directly to the selected AI provider to generate completions.</li>
+      </ul>
+
+      <h3>C. Web Page WebMCP Tool Metadata &amp; Results</h3>
+      <ul>
+        <li><strong>What is handled:</strong> Tool names, descriptions, input schemas, and execution results exposed by websites via <code>document.modelContext</code>.</li>
+        <li><strong>How it is processed:</strong> Tool declarations are normalized and capped (maximum 20 tools, 40,000 characters total metadata ceiling) to prevent prompt injection and API quota abuse. Execution outputs are truncated at 32,000 characters.</li>
+        <li><strong>Where it is sent:</strong> Tool declarations and results are forwarded to your chosen AI provider solely to enable function-calling and agentic reasoning during active prompts.</li>
+      </ul>
+
+      <h2>3. Chrome Permissions and Justifications</h2>
+      <p>In compliance with the Chrome Web Store Minimum Permissions Policy, the Extension requests only the permissions strictly necessary to deliver its core functionality:</p>
+      <ul>
+        <li><strong><code>host_permissions: ["&lt;all_urls&gt;"]</code>:</strong> Required to discover WebMCP tools (<code>document.modelContext</code>) declared by web applications and iframes at <code>document_start</code> across websites visited by the user, and to display real-time tool counts in the toolbar badge.</li>
+        <li><strong><code>sidePanel</code>:</strong> Required to provide the persistent side-by-side inspector interface where users can view discovered tools, configure settings, approve tool calls, and interact with the AI assistant.</li>
+        <li><strong><code>webNavigation</code>:</strong> Used exclusively to query frame hierarchies via <code>chrome.webNavigation.getAllFrames()</code> in real time to resolve iframe origins and prevent cross-origin iframe origin drift attacks.</li>
+        <li><strong><code>scripting</code>:</strong> Required to safely inject and coordinate tool discovery and execution across multi-frame web pages.</li>
+        <li><strong><code>storage</code>:</strong> Required to save user settings (selected provider, active model, safety toggles) and AES-GCM-256 encrypted API keys in <code>chrome.storage.local</code>.</li>
+      </ul>
+
+      <h2>4. Third-Party Services</h2>
+      <p>When you send a prompt or execute a tool through an AI provider, your data is transmitted to that provider under their respective privacy policies:</p>
+      <ul>
+        <li><strong>Google Gemini:</strong> Subject to the Google Privacy Policy and Google AI Studio Terms of Service.</li>
+        <li><strong>OpenAI:</strong> Subject to the OpenAI Privacy Policy and OpenAI Business Terms.</li>
+        <li><strong>Custom Endpoints:</strong> If you point the Extension to a self-hosted or third-party endpoint (e.g. Ollama, vLLM, or LM Studio), data is transmitted directly to that configured address. The Extension universally enforces HTTPS (or loopback HTTP for localhost) via <code>assertSecureBaseUrl()</code> to prevent cleartext credential leakage over unencrypted networks.</li>
+        <li><strong>Google Fonts (Typography):</strong> Extension pages load the Lora serif font from Google Fonts (<code>fonts.googleapis.com</code> and <code>fonts.gstatic.com</code>). When extension UI surfaces are displayed, your browser may request font stylesheets and font files from Google, subject to the Google Privacy Policy. No credentials, user prompts, browsing history, or personal identifiers are transmitted to Google Fonts.</li>
+      </ul>
+      <p>We have no affiliation with and exercise no control over third-party providers.</p>
+
+      <h2>5. User Control &amp; Data Deletion</h2>
+      <ul>
+        <li><strong>Clear Credentials:</strong> You can remove or overwrite stored API keys at any time through the Side Panel Settings or the Extension Options page (<code>chrome://extensions</code>).</li>
+        <li><strong>Origin Clear:</strong> Cached origin permissions (<em>Always allow from this origin</em>) are stored strictly in memory and automatically cleared whenever you switch tabs or close the browser.</li>
+        <li><strong>Full Data Removal:</strong> Uninstalling the Extension completely removes all local storage, IndexedDB encryption vaults, and cached preferences from your device.</li>
+      </ul>
+
+      <h2>6. Children's Privacy</h2>
+      <p>The Extension does not knowingly collect, solicit, or process personal information from children under the age of 13.</p>
+
+      <h2>7. Changes to This Privacy Policy</h2>
+      <p>If we modify this Privacy Policy, the revised version will be published in this repository with an updated effective date.</p>
+
+      <h2>8. Contact &amp; Inquiries</h2>
+      <p>If you have questions, feedback, or concerns regarding this Privacy Policy, please open an issue in the project repository.</p>
+    </div>
+  </body>
+</html>

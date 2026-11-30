@@ -8,6 +8,7 @@
     "start": "node server.js",
     "dev": "node server.js",
     "test": "node tests/security_remediation.test.mjs && node tests/major_usecases.test.mjs",
+    "package": "node scripts/package-extension.mjs",
     "docs:dev": "docs7 dev docs"
   }
 }
