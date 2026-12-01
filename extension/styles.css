@@ -1418,3 +1418,9 @@ body.doc-body {
 .status-badge.warn { border-color: #d29922; color: #e3b341; }
 .field-hint { font-size: 0.84em; opacity: 0.75; margin-top: -0.25rem; }
 .options-actions { margin-top: 1rem; align-items: center; }
+
+/* Pause notice bar & header toggle */
+.paused-notice { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.45rem 0.75rem; margin-bottom: 0.5rem; border-radius: 6px; border: 1px solid #d29922; background: rgba(210, 153, 34, 0.14); font-size: 0.84em; }
+.paused-notice[hidden] { display: none; }
+.paused-notice .link-button { background: transparent; border: none; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; padding: 0; white-space: nowrap; }
+#pauseBtn[aria-pressed="true"] { border-color: #d29922; color: #e3b341; }

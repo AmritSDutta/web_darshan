@@ -14,6 +14,8 @@ import { executeMathTool, resetMathToolBudget } from "../extension/math/index.js
 import { renderMarkdown, isSafeLink, MAX_DEPTH } from "../extension/markdown.js";
 import { testProviderConnection } from "../extension/connection-tester.js";
 import { sendPrompt } from "../extension/providers.js";
+import { createPageBanner } from "../extension/page-banner.js";
+import { createPauseStore, mountPauseButton, renderPausedNotice } from "../extension/pause.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -222,6 +224,7 @@ console.log("Running v2.0.0 Feature Test Suite...\n");
   assert.ok(optionsHtml.includes('id="panel-llm"'));
   assert.ok(optionsHtml.includes('id="panel-web"'));
   assert.ok(optionsHtml.includes('id="panel-decision"'));
+  assert.ok(!optionsHtml.includes('<option value="jev">'));
   assert.ok(!/\sstyle=/.test(optionsHtml));
 
   const origFetch2 = globalThis.fetch;
@@ -261,4 +264,66 @@ console.log("Running v2.0.0 Feature Test Suite...\n");
   console.log("  PASS: Dictionary, Math, tabbed Options UI, and OpenAI max_completion_tokens verified.");
 }
 
-console.log("\nALL v2.0.0 FEATURE TESTS PASSED (7/7)!");
+// 8. Page Banner & Pause/Resume
+{
+  const sessionData = {};
+  const listeners = [];
+  const store = createPauseStore({
+    area: {
+      get: async (keys) => Object.fromEntries(keys.map((k) => [k, sessionData[k]])),
+      set: async (obj) => {
+        Object.assign(sessionData, obj);
+        const delta = Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, { newValue: v }]));
+        for (const fn of listeners) fn(delta, "session");
+      },
+    },
+    app: "darshan",
+    changes: { addListener: (fn) => listeners.push(fn) },
+  });
+  await store.load();
+  assert.equal(store.isPaused(7), false);
+  await store.setPaused(7, true);
+  assert.equal(store.isPaused(7), true);
+  await store.forget(7);
+  assert.equal(store.isPaused(7), false);
+
+  const attrs = {};
+  const fakeBtn = {
+    disabled: false,
+    textContent: "",
+    setAttribute: (k, v) => { attrs[k] = v; },
+    addEventListener: () => {},
+  };
+  const pb = mountPauseButton({ button: fakeBtn, appName: "WebMCP Darshan", onToggle: () => {} });
+  pb.set(true);
+  assert.equal(fakeBtn.textContent, "▶");
+  assert.equal(attrs["aria-pressed"], "true");
+
+  const notice = {
+    hidden: true,
+    children: [],
+    ownerDocument: {
+      createElement: (tag) => ({ tag, textContent: "", className: "", type: "", addEventListener: () => {} }),
+    },
+    replaceChildren(...nodes) { this.children = nodes; },
+  };
+  renderPausedNotice({ node: notice, appName: "WebMCP Darshan", paused: true, onClearChat: () => {} });
+  assert.equal(notice.hidden, false);
+  assert.equal(notice.children.length, 2);
+
+  const injected = [];
+  const banner = createPageBanner({
+    ext: { scripting: { executeScript: async (call) => { injected.push(call.args[0]); } } },
+    app: "darshan",
+    getColors: () => ({ bg: "#111", text: "#eee", edge: "#f2c14e" }),
+    textFor: (url) => `Active on ${url}`,
+    setInterval: () => 1,
+  });
+  await banner.show(7, "https://example.com");
+  assert.equal(injected[0].show, true);
+  await banner.hide();
+  assert.equal(injected[1].show, false);
+  console.log("  PASS: In-page banner and per-tab pause/resume verified.");
+}
+
+console.log("\nALL v2.0.0 FEATURE TESTS PASSED (8/8)!");

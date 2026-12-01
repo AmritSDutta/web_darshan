@@ -18,6 +18,8 @@ import { createEgressGuard, hostsInText } from "./web/egress-guard.js";
 import { resetDecisionToolBudget } from "./decision/index.js";
 import { resetDictionaryToolBudget } from "./dictionary/index.js";
 import { resetMathToolBudget } from "./math/index.js";
+import { createPageBanner } from "./page-banner.js";
+import { createPauseStore, mountPauseButton, renderPausedNotice } from "./pause.js";
 
 const statusDiv = document.getElementById("status");
 const tbody = document.getElementById("tableBody");
@@ -66,7 +68,11 @@ const themeSelect = document.getElementById("themeSelect");
 const saveSettingsBtn = document.getElementById("saveSettingsBtn");
 const settingsSaveStatus = document.getElementById("settingsSaveStatus");
 const openFullOptionsLink = document.getElementById("openFullOptionsLink");
+const pauseBtn = document.getElementById("pauseBtn");
+const pausedNotice = document.getElementById("pausedNotice");
 
+const APP_NAME = "WebMCP Darshan";
+const PAUSED_TOOL_ERROR = "This tab is paused. Resume it to read the page or use page tools.";
 const APPROVAL_TIMEOUT_MS = 60000;
 const SUGGEST_INTERVAL_MS = 15000;
 
@@ -75,6 +81,76 @@ function applyTheme(theme) {
   document.documentElement.setAttribute("data-theme", t);
   document.body.setAttribute("data-theme", t);
 }
+
+function themeBannerColors() {
+  const style = getComputedStyle(document.body);
+  return {
+    bg: style.getPropertyValue("--surface").trim() || "#1f2d3d",
+    text: style.getPropertyValue("--text").trim() || "#e6edf3",
+    edge: style.getPropertyValue("--accent").trim() || "#f2c14e",
+  };
+}
+
+const pauses = createPauseStore({ area: chrome.storage.session, app: "darshan", changes: chrome.storage.onChanged });
+let activeTabId = null;
+let activeTabUrl = "";
+const isPaused = () => pauses.isPaused(activeTabId);
+
+const pageBanner = createPageBanner({
+  ext: chrome,
+  app: "darshan",
+  getColors: themeBannerColors,
+  textFor: (url) => {
+    let host = "";
+    try { host = url ? new URL(url).host : ""; } catch {}
+    return host ? `${APP_NAME} is active on ${host}` : `${APP_NAME} is active on this tab`;
+  },
+});
+
+const pauseButton = pauseBtn
+  ? mountPauseButton({
+      button: pauseBtn,
+      appName: APP_NAME,
+      onToggle: async (next) => {
+        if (activeTabId == null) return;
+        await pauses.setPaused(activeTabId, next);
+        await syncVisibility();
+      },
+    })
+  : null;
+
+function clearChatHistory() {
+  history = [];
+  historyTabId = null;
+  trace = [];
+  if (promptResults) promptResults.textContent = "";
+  chatMessages?.replaceChildren();
+  if (chatEmptyState) {
+    chatEmptyState.classList.remove("is-hidden");
+    chatMessages?.appendChild(chatEmptyState);
+  }
+}
+
+async function syncVisibility(tab) {
+  if (!tab) {
+    const [active] = await chrome.tabs.query({ active: true, currentWindow: true }).catch(() => []);
+    tab = active;
+  }
+  activeTabId = tab?.id ?? null;
+  activeTabUrl = tab?.url || "";
+  const paused = isPaused();
+  pauseButton?.setEnabled(activeTabId != null);
+  pauseButton?.set(paused);
+  renderPausedNotice({ node: pausedNotice, appName: APP_NAME, paused, onClearChat: clearChatHistory });
+  if (activeTabId != null && !paused && (!activeTabUrl || /^https?:\/\//i.test(activeTabUrl))) {
+    await pageBanner.show(activeTabId, activeTabUrl);
+  } else {
+    await pageBanner.hide();
+  }
+}
+
+await pauses.load().catch(() => {});
+pauses.onChanged(() => { syncVisibility().catch(() => {}); });
 
 let currentTools = [];
 let originByFrameId = {};
@@ -120,6 +196,7 @@ if (themeSelect) {
     settings.theme = chosen;
     applyTheme(chosen);
     await saveSettings({ theme: chosen });
+    pageBanner.refresh();
   };
 }
 
@@ -414,7 +491,14 @@ chrome.runtime.onMessage.addListener(async (message, sender) => {
 // the switch happens. It is not tied to the next tool list arriving.
 chrome.tabs.onActivated.addListener(() => {
   allowedOrigins = new Set();
+  syncVisibility().catch(() => {});
 });
+chrome.tabs.onUpdated.addListener((tabId, info, tab) => {
+  if (tabId === activeTabId && (info.status === "complete" || info.url)) {
+    syncVisibility(tab).catch(() => {});
+  }
+});
+syncVisibility().catch(() => {});
 
 function renderTools(tools, message, url) {
   tbody.replaceChildren();
@@ -732,7 +816,9 @@ async function promptAI() {
       requestApproval: requestEgressApproval,
     });
     const runRead = async (args) => {
-      assertToolsMatchTab(tab);
+      const [active] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (active?.id !== tab.id) throw new Error("The active tab changed during this turn.");
+      if (pauses.isPaused(tab.id)) throw new Error(PAUSED_TOOL_ERROR);
       budget.useRead();
       const [injection] = await chrome.scripting.executeScript({
         target: { tabId: tab.id, frameIds: [0] },
@@ -741,8 +827,9 @@ async function promptAI() {
       });
       return pageReadResult(injection?.result, args?.offset);
     };
-    const canReadPage = Boolean(tab?.id && tab.url && /^https?:\/\//i.test(tab.url));
-    const tools = buildAgentTools({ pageTools: currentTools, settings, canReadPage });
+    const paused = pauses.isPaused(tab?.id);
+    const canReadPage = Boolean(tab?.id && !paused && (!tab.url || /^https?:\/\//i.test(tab.url)));
+    const tools = buildAgentTools({ pageTools: paused ? [] : currentTools, settings, canReadPage });
     const res = await sendPrompt({
       settings,
       message: text,
@@ -755,6 +842,7 @@ async function promptAI() {
           frameId,
           settings,
           runPage: (n, a, f) => {
+            if (pauses.isPaused(tab.id)) throw new Error(PAUSED_TOOL_ERROR);
             budget.useTool();
             return guardedExecute(tab, n, a, f);
           },

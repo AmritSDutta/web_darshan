@@ -21,6 +21,7 @@ The repository includes a local playground environment with a WebMCP polyfill, a
 - **Origin Scoping & Frame Isolation**: Separates same-origin tools from cross-origin iframes with an explicit opt-in toggle and per-tab isolation.
 - **Built-in Page Reading, Web Search & Decision Models**: Includes `builtin_read_page` (via `chrome.scripting.executeScript`), single-provider web search (Tavily, Firecrawl, TinyFish) with an egress approval guard, and typed decision models (`builtin_decide` via Jev, Gemini, or OpenAI).
 - **Safe Markdown Replies**: Renders assistant responses using `markdown-it`'s token stream (`html: false`, zero `innerHTML`) bundled via `esbuild`.
+- **In-Page Visibility Banner & Pause/Resume**: Draws an isolated Shadow DOM banner (`extension/page-banner.js`) on the active tab when visible, with a per-tab **⏸ / ▶** header toggle (`extension/pause.js`) to pause page reading and page tools on demand.
 
 ## System Topology
 
@@ -59,8 +60,16 @@ flowchart TD
     <Tree.File name="storage.js" />
     <Tree.File name="utils.js" />
     <Tree.File name="page-read.js" />
+    <Tree.File name="page-banner.js" />
+    <Tree.File name="pause.js" />
     <Tree.File name="tools.js" />
     <Tree.File name="markdown.js" />
+    <Tree.Folder name="dictionary">
+      <Tree.File name="index.js" />
+    </Tree.Folder>
+    <Tree.Folder name="math">
+      <Tree.File name="index.js" />
+    </Tree.Folder>
     <Tree.Folder name="web">
       <Tree.File name="registry.js" />
       <Tree.File name="egress-guard.js" />

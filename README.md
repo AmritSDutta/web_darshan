@@ -19,6 +19,7 @@ The repository also contains a small local playground site. The playground inclu
 - Web search integration (Tavily keyless/keyed, Firecrawl search/scrape, TinyFish search/fetch) with per-turn budgets and an egress approval guard for external URLs
 - Typed decision models (`builtin_decide` via Jev, Gemini, or OpenAI Decisions API)
 - Tabbed Settings page (`Language model`, `Web search`, `Decision model`) with contextual provider panels and live status badges
+- In-page Shadow DOM visibility banner and per-tab **⏸ / ▶** Pause/Resume toggle in the side panel header to block page reading and page tools on demand
 - AES-GCM-256 encrypted credential storage via Web Cryptography API and a non-extractable IndexedDB key
 - Manual tool execution with JSON arguments and collapsible tool output
 - Text providers:

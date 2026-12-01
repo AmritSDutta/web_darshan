@@ -1,5 +1,9 @@
 import { getFrameOrigins } from "./utils.js";
 import { loadSettings } from "./storage.js";
+import { createPauseStore } from "./pause.js";
+
+const pauses = createPauseStore({ area: chrome.storage.session, app: "darshan", changes: chrome.storage.onChanged });
+pauses.load().catch(() => {});
 
 chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
 
@@ -9,18 +13,20 @@ chrome.runtime.onInstalled.addListener(async () => {
     chrome.scripting
       .executeScript({
         target: { tabId, allFrames: true },
-        files: ["content.js"],
+        files: ["dist/content.js"],
       })
       .catch(() => {});
     chrome.scripting
       .executeScript({
         target: { tabId, allFrames: true },
-        files: ["injected.js"],
+        files: ["dist/injected.js"],
         world: "MAIN",
       })
       .catch(() => {});
   }
 });
+
+chrome.tabs.onRemoved.addListener((tabId) => pauses.forget(tabId).catch(() => {}));
 
 chrome.tabs.onActivated.addListener(({ tabId }) => updateBadge(tabId));
 chrome.tabs.onUpdated.addListener((tabId) => updateBadge(tabId));

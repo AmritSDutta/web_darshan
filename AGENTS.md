@@ -54,7 +54,7 @@ The extension is loaded unpacked from `extension/`. The playground is served fro
 - Tool calls and chat history belong to the tab whose tools are listed (`toolsTabId`); they must not carry over to another tab.
 - Provider-specific request and tool schemas are centralized in `providers.js` and `schema.js`; update all affected provider paths when changing the tool shape, including the approval gate.
 - Extension pages run under the CSP in `extension/manifest.json`: no inline script, no inline style, no remote subresources. Keep styles in CSS files and toggle classes instead of `style.display`.
-- The extension's theme engine applies strictly to extension pages (`sidebar.html`, `options.html`); never inject theme styles, CSS overrides, or visual modifications into inspected web pages or the local playground.
+- The extension's theme engine applies strictly to extension pages (`sidebar.html`, `options.html`); never inject theme styles, CSS overrides, or visual modifications into inspected web pages or the local playground (aside from the isolated Shadow DOM visibility banner in `page-banner.js`).
 - API keys and provider settings must remain in `chrome.storage.local`; never hardcode credentials or commit secrets.
 - Keep the playground usable without native WebMCP by maintaining the polyfill contract.
 

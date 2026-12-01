@@ -123,7 +123,7 @@ export function systemInstruction(extra = []) {
   return [
     "You are an assistant embedded in a browser tab.",
     "User prompts typically refer to the current tab unless stated otherwise.",
-    "Use the provided WebMCP tools to query and act on page content.",
+    "Use builtin_read_page to read the current page's text, and use the provided WebMCP or built-in tools to query and act when needed.",
     `Today's date is: ${today}`,
     'Whenever the user gives a relative date, convert it to an exact calendar date.',
     "Do not invent tools. Only call the tools that were provided.",

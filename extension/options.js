@@ -72,7 +72,8 @@ document.getElementById("suggestUserPrompt").checked = settings.suggestUserPromp
 document.getElementById("confirmToolCalls").checked = settings.confirmToolCalls !== false;
 document.getElementById("webSearchEnabled").checked = settings.webSearchEnabled === true;
 document.getElementById("webSearchProvider").value = settings.webSearchProvider || "none";
-document.getElementById("decisionProvider").value = settings.decisionProvider || "none";
+document.getElementById("decisionProvider").value =
+  settings.decisionProvider && settings.decisionProvider !== "jev" ? settings.decisionProvider : "none";
 document.getElementById("decisionAsTool").checked = settings.decisionAsTool === true;
 
 // --- Tab navigation ---
