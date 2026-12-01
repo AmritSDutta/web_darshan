@@ -1,6 +1,14 @@
 import { encryptString, decryptString } from "./crypto.js";
 
-const SENSITIVE_KEYS = ["geminiApiKey", "openaiApiKey", "customApiKey"];
+const SENSITIVE_KEYS = [
+  "geminiApiKey",
+  "openaiApiKey",
+  "customApiKey",
+  "tavilyApiKey",
+  "firecrawlApiKey",
+  "tinyfishApiKey",
+  "jevApiKey",
+];
 
 const DEFAULTS = {
   provider: "gemini",
@@ -16,6 +24,18 @@ const DEFAULTS = {
   confirmToolCalls: true,
   includeCrossOriginTools: false,
   theme: "aurora",
+  webSearchEnabled: false,
+  webSearchProvider: "none",
+  tavilyApiKey: "",
+  firecrawlApiKey: "",
+  tinyfishApiKey: "",
+  maxWebResults: 5,
+  decisionProvider: "none",
+  jevApiKey: "",
+  jevDecisionModel: "jev-1.14",
+  decisionGeminiModel: "gemini-decision-1",
+  decisionOpenaiModel: "gpt-6-luna",
+  decisionAsTool: false,
 };
 
 export const THEMES = [
@@ -43,6 +63,9 @@ export const GEMINI_TEXT_MODELS = [
   "gemma-4-31b-it",
   "gemma-4-26b-a4b-it",
 ];
+
+export const GEMINI_DECISION_MODELS = ["gemini-decision-1"];
+export const JEV_MODELS = ["jev-1.13", "jev-1.14", "jev-latest"];
 
 export async function loadSettings() {
   const stored = await chrome.storage.local.get(Object.keys(DEFAULTS));

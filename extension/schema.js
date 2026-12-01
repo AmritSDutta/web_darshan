@@ -39,12 +39,16 @@ export function generateTemplateFromSchema(schema) {
   }
 }
 
+function schemaToolName(tool) {
+  return tool?.source === "builtin" ? tool.name : encodeToolName(tool.frameId, tool.name);
+}
+
 export function toOpenAITools(tools) {
   const { list, describe } = prepare(tools);
   return list.map((tool) => ({
     type: "function",
     function: {
-      name: encodeToolName(tool.frameId, tool.name),
+      name: schemaToolName(tool),
       description: describe(tool),
       parameters: tool.inputSchema || { type: "object", properties: {} },
     },
@@ -54,7 +58,7 @@ export function toOpenAITools(tools) {
 export function toGeminiDeclarations(tools) {
   const { list, describe } = prepare(tools);
   return list.map((tool) => ({
-    name: encodeToolName(tool.frameId, tool.name),
+    name: schemaToolName(tool),
     description: describe(tool),
     parameters: tool.inputSchema || { type: "object", properties: {} },
   }));

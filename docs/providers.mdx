@@ -42,6 +42,14 @@ The side panel and options page populate their Gemini model dropdown from `GEMIN
 
 OpenAI and OpenAI-compatible models are not enumerated — the side panel exposes a free-text model field pre-filled with `gpt-6-luna`, so any model ID the endpoint serves can be entered.
 
+## Built-in Web Search & Decision Providers (v2.0.0)
+
+In addition to LLM chat providers, v2.0.0 supports:
+- **Web Search (`extension/web/registry.js`)**: Exactly one active provider—**Tavily** (supports keyless mode or `Authorization: Bearer`), **Firecrawl** (`search` + `scrape`), or **TinyFish** (`search` + `fetch`)—bounded to 10 calls and 60,000 returned characters per turn.
+- **Decision Models (`extension/decision/index.js`)**: Typed `yes_no`, `choice`, and `score` providers (**Jev** via `https://api.typesafe.ai/v1/systemone`, **Gemini** Decisions API, or **OpenAI** Decisions API with `/chat/completions` fallback), exposed to the LLM as `builtin_decide` (10 calls/turn, 20,000-char state cap).
+- **Page Reading (`extension/page-read.js`)**: `builtin_read_page` extracts top-frame page text on demand via `chrome.scripting.executeScript` in 12,000-character chunks.
+- **Dictionary & Math (`extension/dictionary/index.js`, `extension/math/index.js`)**: `builtin_define_word` (`api.dictionaryapi.dev`) and `builtin_calculate` (`api.mathjs.org/v4/`) run without API keys, capped at 10 calls per turn each.
+
 ## Token Usage Tracking & Cached Tokens
 
 Every agent completion captures and reports real-time token metrics directly beneath the assistant's message in the Side Panel UI:

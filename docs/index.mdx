@@ -19,7 +19,8 @@ The repository includes a local playground environment with a WebMCP polyfill, a
 - **Multi-Provider Text Execution**: Supports Google Gemini, OpenAI, and generic OpenAI-compatible endpoints with automated tool schema translation and multi-turn tool loops.
 - **Guarded Execution Gate**: Prevents prompt injection and untrusted mutations by prompting users before invoking tools that may alter the page, while safely running annotated read-only tools without friction.
 - **Origin Scoping & Frame Isolation**: Separates same-origin tools from cross-origin iframes with an explicit opt-in toggle and per-tab isolation.
-- **Zero Build Dependencies**: Runs completely unpacked with native ES modules, vanilla JavaScript, and a zero-dependency local Node server.
+- **Built-in Page Reading, Web Search & Decision Models**: Includes `builtin_read_page` (via `chrome.scripting.executeScript`), single-provider web search (Tavily, Firecrawl, TinyFish) with an egress approval guard, and typed decision models (`builtin_decide` via Jev, Gemini, or OpenAI).
+- **Safe Markdown Replies**: Renders assistant responses using `markdown-it`'s token stream (`html: false`, zero `innerHTML`) bundled via `esbuild`.
 
 ## System Topology
 
@@ -57,6 +58,27 @@ flowchart TD
     <Tree.File name="schema.js" />
     <Tree.File name="storage.js" />
     <Tree.File name="utils.js" />
+    <Tree.File name="page-read.js" />
+    <Tree.File name="tools.js" />
+    <Tree.File name="markdown.js" />
+    <Tree.Folder name="web">
+      <Tree.File name="registry.js" />
+      <Tree.File name="egress-guard.js" />
+      <Tree.File name="http.js" />
+      <Tree.File name="tavily.js" />
+      <Tree.File name="firecrawl.js" />
+      <Tree.File name="tinyfish.js" />
+      <Tree.File name="url-guard.js" />
+      <Tree.File name="result.js" />
+    </Tree.Folder>
+    <Tree.Folder name="decision">
+      <Tree.File name="index.js" />
+      <Tree.File name="jev.js" />
+      <Tree.File name="gemini.js" />
+      <Tree.File name="openai.js" />
+      <Tree.File name="tool.js" />
+      <Tree.File name="common.js" />
+    </Tree.Folder>
     <Tree.Folder name="icons">
       <Tree.File name="icon16.png" />
       <Tree.File name="icon32.png" />

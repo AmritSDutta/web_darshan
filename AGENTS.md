@@ -10,7 +10,7 @@ This file is for coding agents working in the repository. Human-facing setup and
 
 ## Project purpose
 
-This repository contains a dependency-free Chrome Manifest V3 extension and a local playground for inspecting and executing WebMCP tools exposed through `document.modelContext`.
+This repository contains a Chrome Manifest V3 extension (v2.0.0) and a local playground for inspecting and executing WebMCP tools exposed through `document.modelContext`, plus built-in page reading, web search, decision models, and safe Markdown rendering.
 
 The extension is loaded unpacked from `extension/`. The playground is served from `public/` by `server.js` and provides a WebMCP polyfill plus sample tools.
 
@@ -35,9 +35,9 @@ The extension is loaded unpacked from `extension/`. The playground is served fro
 
 ## Runtime and build model
 
-- There is no bundler, compiler, generated source, or extension build artifact.
-- Do not add an install step to the workflow unless dependencies are intentionally introduced.
+- `package.json` uses `markdown-it` (runtime) and `esbuild` (dev) via `scripts/build.mjs` (`npm run build`), which bundles `extension/` entrypoints into `extension/dist/`.
 - `npm start` and `npm run dev` both run `node server.js`.
+- `npm test` runs `tests/security_remediation.test.mjs`, `tests/major_usecases.test.mjs`, and `tests/v2_features.test.mjs`.
 - The server serves only `public/`; extension files are loaded by Chrome directly.
 - The default playground port is 8000 and can be overridden with `PORT`. The server binds to `127.0.0.1` by default; `HOST` overrides the address.
 

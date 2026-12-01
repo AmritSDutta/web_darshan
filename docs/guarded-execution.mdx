@@ -9,6 +9,8 @@ Web pages can register arbitrary tool names, schemas, and descriptions into `doc
 
 The **Guarded Execution Gate** (`guardedExecute` in `extension/sidebar.js`) serves as the defense line protecting users from unauthorized or unexpected page mutations.
 
+In v2.0.0, **Egress Guard** (`extension/web/egress-guard.js`) complements `guardedExecute` for built-in web fetch/scrape tools (`builtin_firecrawl_scrape`, `builtin_tinyfish_fetch`): any target host that is neither the active tab's host nor typed in the user's current message triggers an Allow once / Deny prompt (60 s timeout -> Deny) before any request is sent or web budget is consumed.
+
 ## Decision Flow
 
 ```mermaid

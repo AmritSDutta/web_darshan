@@ -40,10 +40,9 @@ async function runToolLoop({ calls, executeTool, log }) {
   const responses = [];
   for (const call of calls) {
     const encoded = call.name;
-    const rest = String(encoded || "").replace(/^_/, "");
-    const [framePart, ...nameParts] = rest.split("_");
-    const frameId = parseInt(framePart, 10) || 0;
-    const name = nameParts.join("_") || encoded;
+    const match = /^_(\d+)_(.+)$/.exec(String(encoded || ""));
+    const frameId = match ? parseInt(match[1], 10) : null;
+    const name = match ? match[2] : String(encoded || "");
     const args = call.args || {};
     log(`AI calling tool "${name}" with ${JSON.stringify(args)}`);
     try {
@@ -155,18 +154,32 @@ async function openaiCompatibleChat({
   let totalPromptTokens = 0;
   let totalCompletionTokens = 0;
   let totalCachedTokens = 0;
+  let forceReasoningNone = false;
 
   for (let step = 0; step < 8; step++) {
-    const data = await fetch(url, {
-      method: "POST",
-      headers,
-      body: JSON.stringify({
-        model,
-        messages,
-        tools: openaiTools.length ? openaiTools : undefined,
-        tool_choice: openaiTools.length ? "auto" : undefined,
-      }),
-    }).then(json);
+    const post = (withReasoningNone) =>
+      fetch(url, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          model,
+          messages,
+          tools: openaiTools.length ? openaiTools : undefined,
+          tool_choice: openaiTools.length ? "auto" : undefined,
+          ...(withReasoningNone ? { reasoning_effort: "none" } : {}),
+        }),
+      });
+    let res = await post(forceReasoningNone);
+    if (!res.ok && res.status === 400 && !forceReasoningNone && openaiTools.length) {
+      const errText = await res.text().catch(() => "");
+      if (errText.includes("reasoning_effort")) {
+        forceReasoningNone = true;
+        res = await post(true);
+      } else {
+        throw new Error(`${res.status} ${res.statusText}${errText ? `: ${errText.slice(0, 400)}` : ""}`);
+      }
+    }
+    const data = await json(res);
 
     const raw = data.usage;
     if (raw) {

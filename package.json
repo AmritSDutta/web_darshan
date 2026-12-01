@@ -1,14 +1,21 @@
 {
   "name": "webmcp-darshan",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "license": "UNLICENSED",
-  "description": "WebMCP Darshan - Local WebMCP inspector with multi-provider text agents",
+  "description": "WebMCP Darshan - Local WebMCP inspector with multi-provider text agents, page reading, web search, and decision models",
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js",
-    "test": "node tests/security_remediation.test.mjs && node tests/major_usecases.test.mjs",
-    "package": "node scripts/package-extension.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "node tests/security_remediation.test.mjs && node tests/major_usecases.test.mjs && node tests/v2_features.test.mjs",
+    "package": "node scripts/build.mjs && node scripts/package-extension.mjs",
     "docs:dev": "docs7 dev docs"
+  },
+  "dependencies": {
+    "markdown-it": "^14.1.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
   }
 }

@@ -10,6 +10,14 @@ import { generateTemplateFromSchema } from "./schema.js";
 import { loadSettings, saveSettings, PROVIDERS, GEMINI_TEXT_MODELS, THEMES, providerReady } from "./storage.js";
 import { sendPrompt, suggestPrompt } from "./providers.js";
 import { testProviderConnection } from "./connection-tester.js";
+import { renderMarkdown } from "./markdown.js";
+import { extractPage, pageReadResult, createPageBudget } from "./page-read.js";
+import { buildAgentTools, executeRouted } from "./tools.js";
+import { resetWebToolBudget } from "./web/registry.js";
+import { createEgressGuard, hostsInText } from "./web/egress-guard.js";
+import { resetDecisionToolBudget } from "./decision/index.js";
+import { resetDictionaryToolBudget } from "./dictionary/index.js";
+import { resetMathToolBudget } from "./math/index.js";
 
 const statusDiv = document.getElementById("status");
 const tbody = document.getElementById("tableBody");
@@ -581,7 +589,11 @@ function appendChatMessage(type, payload) {
     const textContent = typeof payload === "string" ? payload : (payload?.text || "");
     const content = document.createElement("div");
     content.className = "msg-content";
-    content.textContent = textContent;
+    try {
+      content.appendChild(renderMarkdown(document, textContent));
+    } catch {
+      content.textContent = textContent;
+    }
     msg.appendChild(sender);
     msg.appendChild(content);
 
@@ -705,12 +717,50 @@ async function promptAI() {
   promptBtn.disabled = true;
   trace.push({ userPrompt: text, provider: settings.provider });
   try {
+    resetWebToolBudget();
+    resetDecisionToolBudget();
+    resetDictionaryToolBudget();
+    resetMathToolBudget();
+    const budget = createPageBudget();
+    let topHost = "";
+    try {
+      topHost = new URL(tab.url || "").hostname;
+    } catch {}
+    const allowedHosts = new Set([topHost, ...hostsInText(text)].filter(Boolean));
+    const egress = createEgressGuard({
+      allowedHosts,
+      requestApproval: requestEgressApproval,
+    });
+    const runRead = async (args) => {
+      assertToolsMatchTab(tab);
+      budget.useRead();
+      const [injection] = await chrome.scripting.executeScript({
+        target: { tabId: tab.id, frameIds: [0] },
+        func: extractPage,
+        args: [{ includeSelection: true }],
+      });
+      return pageReadResult(injection?.result, args?.offset);
+    };
+    const canReadPage = Boolean(tab?.id && tab.url && /^https?:\/\//i.test(tab.url));
+    const tools = buildAgentTools({ pageTools: currentTools, settings, canReadPage });
     const res = await sendPrompt({
       settings,
       message: text,
       history,
-      tools: currentTools,
-      executeTool: (name, inputArgs, frameId) => guardedExecute(tab, name, inputArgs, frameId),
+      tools,
+      executeTool: (name, inputArgs, frameId) =>
+        executeRouted({
+          name,
+          args: inputArgs,
+          frameId,
+          settings,
+          runPage: (n, a, f) => {
+            budget.useTool();
+            return guardedExecute(tab, n, a, f);
+          },
+          runRead,
+          egress,
+        }),
       log: logPrompt,
     });
     if (res?.usage) {
@@ -823,6 +873,36 @@ function requestApproval(tool, inputArgs) {
       resolve(choice);
     };
     const timer = setTimeout(() => settle("timeout"), APPROVAL_TIMEOUT_MS);
+    settleApproval = settle;
+  });
+}
+
+function requestEgressApproval({ tool, urls, reason, signal }) {
+  return new Promise((resolve) => {
+    approvalText.textContent = [
+      "The model wants to fetch an external URL.",
+      `Tool: ${tool?.name || "web_fetch"}`,
+      reason || "",
+      "URLs:",
+    ].filter(Boolean).join("\n");
+    if (approvalArgs) {
+      approvalArgs.textContent = (urls || []).join("\n");
+    }
+    approvalBar.classList.remove("is-hidden");
+    approveAlwaysBtn.classList.add("is-hidden");
+    const settle = (choice) => {
+      if (signal) signal.removeEventListener("abort", onAbort);
+      approvalBar.classList.add("is-hidden");
+      approveAlwaysBtn.classList.remove("is-hidden");
+      if (approvalArgs) approvalArgs.textContent = "";
+      settleApproval = null;
+      resolve(choice);
+    };
+    const onAbort = () => settle("deny");
+    if (signal) {
+      if (signal.aborted) return settle("deny");
+      signal.addEventListener("abort", onAbort, { once: true });
+    }
     settleApproval = settle;
   });
 }

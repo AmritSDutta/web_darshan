@@ -5,18 +5,25 @@ description: Step-by-step instructions to load the unpacked Chrome extension and
 
 # Installation & Setup
 
-WebMCP Darshan runs directly from source without build steps, compilers, or package bundling.
+WebMCP Darshan v2.0.0 uses `markdown-it` and `esbuild` (`scripts/build.mjs`) to bundle `extension/` into `extension/dist/`.
 
 ## Prerequisites
 
 - **Google Chrome 116 or newer**: Supports Manifest V3 and the Side Panel API.
-- **Node.js 18+**: Required only for running the local playground server.
+- **Node.js 18+**: Required to build the extension bundle and run the local playground server.
 - **LLM API Key**: Required for Gemini or OpenAI, or access to an OpenAI-compatible endpoint.
 
-## 1. Load Unpacked Extension in Chrome
+## 1. Build and Load Unpacked Extension in Chrome
 
 1. Clone or download this repository to your local machine.
-2. Open Google Chrome and navigate to `chrome://extensions`.
+2. Install dependencies and build the extension bundle:
+
+   ```bash
+   npm install
+   npm run build
+   ```
+
+3. Open Google Chrome and navigate to `chrome://extensions`.
 3. In the top-right corner, toggle **Developer mode** to ON.
 4. Click **Load unpacked** in the top-left toolbar.
 5. In the file selector, choose the `extension/` directory inside this repository.

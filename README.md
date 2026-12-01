@@ -13,6 +13,12 @@ The repository also contains a small local playground site. The playground inclu
 - Collapsible WebMCP tools & manual execution accordion with live tool count badge
 - Full chat-like conversation window with user bubbles, assistant response cards, in-stream collapsible tool activity cards, and docked input
 - Real-time token usage reporting on agent replies, displaying total tokens, in/out breakdown, and cached token pills (`💾 X cached`)
+- Safe Markdown rendering for assistant replies via `markdown-it` token-to-DOM walking (`html: false`, zero `innerHTML`)
+- Built-in page reading (`builtin_read_page`) via `chrome.scripting.executeScript` with chunked pagination
+- Built-in dictionary (`builtin_define_word` via `api.dictionaryapi.dev`) and calculator (`builtin_calculate` via `api.mathjs.org`), requiring no key
+- Web search integration (Tavily keyless/keyed, Firecrawl search/scrape, TinyFish search/fetch) with per-turn budgets and an egress approval guard for external URLs
+- Typed decision models (`builtin_decide` via Jev, Gemini, or OpenAI Decisions API)
+- Tabbed Settings page (`Language model`, `Web search`, `Decision model`) with contextual provider panels and live status badges
 - AES-GCM-256 encrypted credential storage via Web Cryptography API and a non-extractable IndexedDB key
 - Manual tool execution with JSON arguments and collapsible tool output
 - Text providers:
@@ -29,12 +35,19 @@ The repository also contains a small local playground site. The playground inclu
 - A modern Node.js installation if you want to run the local playground
 - An API key for the provider you plan to use (Gemini, OpenAI, or an OpenAI-compatible service)
 
-The extension itself has no package dependencies. There is no compilation or bundling step.
+The extension uses `markdown-it` (runtime) and `esbuild` (dev) to bundle `extension/` into `extension/dist/`.
 
 ## Install from source
 
 1. Get this repository on your machine.
-2. Start the playground server from the repository root:
+2. Install dependencies and build the extension bundle:
+
+   ```bash
+   npm install
+   npm run build
+   ```
+
+3. Start the playground server from the repository root:
 
    ```bash
    npm start
@@ -50,12 +63,10 @@ The playground page explains the same loading steps and exposes sample tools for
 
 ## Build and run
 
-This project is run directly from source:
-
-- `npm start` starts the static playground server.
-- `npm run dev` is an alias for `npm start`.
-- `npm install` is not required because `package.json` has no dependencies.
-- The Chrome extension is loaded directly from `extension/`; no generated extension package is produced.
+- `npm install` installs `markdown-it` (runtime) and `esbuild` (dev).
+- `npm run build` bundles `extension/` entrypoints into `extension/dist/`. Run it after changing files in `extension/` and reload the extension in `chrome://extensions`.
+- `npm start` starts the static playground server (`npm run dev` is an alias).
+- `npm test` runs `tests/security_remediation.test.mjs`, `tests/major_usecases.test.mjs`, and `tests/v2_features.test.mjs`.
 
 The server listens on `127.0.0.1` port `8000` by default, so only this machine can reach it. Set `PORT` to use another port:
 

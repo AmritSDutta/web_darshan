@@ -7,72 +7,220 @@
   </head>
   <body class="options-body">
     <div class="container options">
-      <h1>Provider settings</h1>
-      <p class="sub">Keys stay in Chrome local storage on this machine. Each key is sent only to the endpoint configured for its provider.</p>
+      <h1>WebMCP Darshan settings</h1>
+      <p class="sub">Keys are encrypted on this device and sent only to the provider you select.</p>
 
       <form id="settingsForm">
-        <fieldset>
-          <legend>Default text provider</legend>
-          <select id="provider"></select>
-        </fieldset>
+        <div class="settings-tabs" role="tablist" aria-label="Settings sections">
+          <button id="tab-llm" type="button" class="settings-tab" role="tab" aria-selected="true" aria-controls="panel-llm" tabindex="0">Language model</button>
+          <button id="tab-web" type="button" class="settings-tab" role="tab" aria-selected="false" aria-controls="panel-web" tabindex="-1">Web search</button>
+          <button id="tab-decision" type="button" class="settings-tab" role="tab" aria-selected="false" aria-controls="panel-decision" tabindex="-1">Decision model</button>
+        </div>
 
-        <fieldset>
-          <legend>Google Gemini</legend>
-          <label>API key <input id="geminiApiKey" type="password" autocomplete="off" /></label>
-          <label>Text model
-            <select id="geminiModel"></select>
+        <!-- Tab 1: Language model -->
+        <section id="panel-llm" class="settings-tabpanel" role="tabpanel" aria-labelledby="tab-llm">
+          <label>
+            Active provider
+            <select id="provider"></select>
           </label>
-        </fieldset>
 
-        <fieldset>
-          <legend>OpenAI</legend>
-          <label>API key <input id="openaiApiKey" type="password" autocomplete="off" /></label>
-          <label>Base URL <input id="openaiBaseUrl" type="url" /></label>
-          <label>Model <input id="openaiModel" type="text" /></label>
-        </fieldset>
+          <div class="settings-subpanel" data-llm-panel="gemini">
+            <div class="subpanel-head">
+              <span class="subpanel-title">Google Gemini</span>
+              <span id="badge-llm-gemini" class="status-badge"></span>
+            </div>
+            <label>Text model <select id="geminiModel"></select></label>
+            <label>
+              API key
+              <div class="input-with-button">
+                <input id="geminiApiKey" type="password" autocomplete="off" />
+                <button type="button" class="icon-btn-small toggle-secret-btn" data-target="geminiApiKey" title="Show/Hide API key">&#128065;</button>
+              </div>
+            </label>
+          </div>
 
-        <fieldset>
-          <legend>OpenAI-compatible</legend>
-          <label>Base URL <input id="customBaseUrl" type="url" placeholder="https://host/v1" /></label>
-          <label>API key <input id="customApiKey" type="password" autocomplete="off" /></label>
-          <label>Model <input id="customModel" type="text" /></label>
-        </fieldset>
+          <div class="settings-subpanel" data-llm-panel="openai" hidden>
+            <div class="subpanel-head">
+              <span class="subpanel-title">OpenAI</span>
+              <span id="badge-llm-openai" class="status-badge"></span>
+            </div>
+            <label>Model <input id="openaiModel" type="text" /></label>
+            <label>Base URL <input id="openaiBaseUrl" type="url" /></label>
+            <span class="field-hint">Must use https.</span>
+            <label>
+              API key
+              <div class="input-with-button">
+                <input id="openaiApiKey" type="password" autocomplete="off" />
+                <button type="button" class="icon-btn-small toggle-secret-btn" data-target="openaiApiKey" title="Show/Hide API key">&#128065;</button>
+              </div>
+            </label>
+          </div>
 
-        <fieldset>
-          <legend>Appearance</legend>
-          <label>Theme
+          <div class="settings-subpanel" data-llm-panel="custom" hidden>
+            <div class="subpanel-head">
+              <span class="subpanel-title">OpenAI-compatible</span>
+              <span id="badge-llm-custom" class="status-badge"></span>
+            </div>
+            <label>Model <input id="customModel" type="text" /></label>
+            <label>Base URL <input id="customBaseUrl" type="url" placeholder="https://host/v1" /></label>
+            <span class="field-hint">https, or http for localhost only.</span>
+            <label>
+              API key
+              <div class="input-with-button">
+                <input id="customApiKey" type="password" autocomplete="off" />
+                <button type="button" class="icon-btn-small toggle-secret-btn" data-target="customApiKey" title="Show/Hide API key">&#128065;</button>
+              </div>
+            </label>
+          </div>
+
+          <label>
+            Theme
             <select id="theme"></select>
           </label>
-        </fieldset>
 
-        <label class="check">
-          <input id="suggestUserPrompt" type="checkbox" />
-          Suggest a user prompt from discovered tools (Gemini only)
-        </label>
+          <label class="check">
+            <input id="suggestUserPrompt" type="checkbox" />
+            Suggest a user prompt from discovered tools (Gemini only)
+          </label>
+          <label class="check">
+            <input id="confirmToolCalls" type="checkbox" />
+            Ask before running tools that can change the page (read-only tools run instantly)
+          </label>
+        </section>
 
-        <label class="check">
-          <input id="confirmToolCalls" type="checkbox" />
-          Ask before running tools that can change the page (read-only tools run instantly)
-        </label>
+        <!-- Tab 2: Web search -->
+        <section id="panel-web" class="settings-tabpanel" role="tabpanel" aria-labelledby="tab-web" hidden>
+          <label class="check">
+            <input id="webSearchEnabled" type="checkbox" />
+            Enable web search tools
+          </label>
 
-        <div class="connection-test-block">
-          <div class="test-header-row">
-            <span class="section-subtitle">Connection Test (Default Provider)</span>
-            <button id="testConnectionBtn" type="button" class="test-probe-btn">&#9889; Test Connection</button>
+          <label>
+            Active provider
+            <select id="webSearchProvider">
+              <option value="none">None</option>
+              <option value="tavily">Tavily</option>
+              <option value="firecrawl">Firecrawl</option>
+              <option value="tinyfish">TinyFish</option>
+            </select>
+          </label>
+          <span class="field-hint">Exactly one provider is active at a time. Keys for the others are kept and ignored.</span>
+
+          <div class="settings-subpanel" data-web-panel="tavily" hidden>
+            <div class="subpanel-head">
+              <span class="subpanel-title">Tavily</span>
+              <span id="badge-web-tavily" class="status-badge"></span>
+            </div>
+            <label>
+              API key
+              <div class="input-with-button">
+                <input id="tavilyApiKey" type="password" autocomplete="off" />
+                <button type="button" class="icon-btn-small toggle-secret-btn" data-target="tavilyApiKey" title="Show/Hide API key">&#128065;</button>
+              </div>
+            </label>
+            <span class="field-hint">Optional. Leave empty to use Tavily keyless mode (free, rate-limited).</span>
           </div>
-          <div id="testConnectionStatus" class="test-status-box is-hidden"></div>
-        </div>
 
-        <div class="button-row">
+          <div class="settings-subpanel" data-web-panel="firecrawl" hidden>
+            <div class="subpanel-head">
+              <span class="subpanel-title">Firecrawl</span>
+              <span id="badge-web-firecrawl" class="status-badge"></span>
+            </div>
+            <label>
+              API key
+              <div class="input-with-button">
+                <input id="firecrawlApiKey" type="password" autocomplete="off" />
+                <button type="button" class="icon-btn-small toggle-secret-btn" data-target="firecrawlApiKey" title="Show/Hide API key">&#128065;</button>
+              </div>
+            </label>
+          </div>
+
+          <div class="settings-subpanel" data-web-panel="tinyfish" hidden>
+            <div class="subpanel-head">
+              <span class="subpanel-title">TinyFish</span>
+              <span id="badge-web-tinyfish" class="status-badge"></span>
+            </div>
+            <label>
+              API key
+              <div class="input-with-button">
+                <input id="tinyfishApiKey" type="password" autocomplete="off" />
+                <button type="button" class="icon-btn-small toggle-secret-btn" data-target="tinyfishApiKey" title="Show/Hide API key">&#128065;</button>
+              </div>
+            </label>
+          </div>
+
+          <label>
+            Results per search (1–10)
+            <input id="maxWebResults" type="number" min="1" max="10" value="5" />
+          </label>
+        </section>
+
+        <!-- Tab 3: Decision model -->
+        <section id="panel-decision" class="settings-tabpanel" role="tabpanel" aria-labelledby="tab-decision" hidden>
+          <label>
+            Active provider
+            <select id="decisionProvider">
+              <option value="none">None</option>
+              <option value="jev">Jev</option>
+              <option value="gemini">Gemini</option>
+              <option value="openai">OpenAI</option>
+            </select>
+          </label>
+          <span class="field-hint">Exactly one provider is active at a time. Keys for the others are kept and ignored.</span>
+
+          <div class="settings-subpanel" data-decision-panel="jev" hidden>
+            <div class="subpanel-head">
+              <span class="subpanel-title">Jev (TypeSafe System One)</span>
+              <span id="badge-dec-jev" class="status-badge"></span>
+            </div>
+            <label>Model <select id="jevDecisionModel"></select></label>
+            <label>
+              API key
+              <div class="input-with-button">
+                <input id="jevApiKey" type="password" autocomplete="off" />
+                <button type="button" class="icon-btn-small toggle-secret-btn" data-target="jevApiKey" title="Show/Hide API key">&#128065;</button>
+              </div>
+            </label>
+            <span class="field-hint">A TypeSafe API key from console.typesafe.ai. Paste the full key, not the masked one.</span>
+          </div>
+
+          <div class="settings-subpanel" data-decision-panel="gemini" hidden>
+            <div class="subpanel-head">
+              <span class="subpanel-title">Gemini Decisions</span>
+              <span id="badge-dec-gemini" class="status-badge"></span>
+            </div>
+            <label>Model <select id="decisionGeminiModel"></select></label>
+            <span class="field-hint">Uses the Gemini API key from the Language model tab.</span>
+          </div>
+
+          <div class="settings-subpanel" data-decision-panel="openai" hidden>
+            <div class="subpanel-head">
+              <span class="subpanel-title">OpenAI Decisions</span>
+              <span id="badge-dec-openai" class="status-badge"></span>
+            </div>
+            <label>Model <input id="decisionOpenaiModel" type="text" placeholder="gpt-6-luna" /></label>
+            <span class="field-hint">Uses the OpenAI key and base URL from the Language model tab.</span>
+          </div>
+
+          <label class="check">
+            <input id="decisionAsTool" type="checkbox" />
+            Expose decision model to the LLM as builtin_decide
+          </label>
+        </section>
+
+        <!-- Shared action bar -->
+        <div class="button-row options-actions">
           <button type="submit">Save</button>
+          <button id="testConnectionBtn" type="button" class="test-probe-btn">&#9889; Test Connection</button>
           <span id="saveStatus"></span>
         </div>
+        <div id="testConnectionStatus" class="test-status-box is-hidden"></div>
 
         <div class="settings-legal-notice">
-          By using WebMCP Darshan, you accept the <a href="terms.html" target="_blank" rel="noopener noreferrer">Terms of Service</a> &amp; <a href="privacy.html" target="_blank" rel="noopener noreferrer">Privacy Policy</a>. AI outputs and tool executions are probabilistic; users bear sole responsibility for approving page mutations.
+          By using WebMCP Darshan, you accept the <a href="terms.html" target="_blank" rel="noopener noreferrer">Terms of Service</a> &amp; <a href="privacy.html" target="_blank" rel="noopener noreferrer">Privacy Policy</a>. Words sent to dictionary look-ups go to api.dictionaryapi.dev and expressions to api.mathjs.org. AI outputs and tool executions are probabilistic; users bear sole responsibility for approving page mutations.
         </div>
       </form>
     </div>
-    <script type="module" src="options.js"></script>
+    <script type="module" src="dist/options.js"></script>
   </body>
 </html>
