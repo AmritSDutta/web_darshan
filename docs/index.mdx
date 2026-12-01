@@ -19,7 +19,8 @@ The repository includes a local playground environment with a WebMCP polyfill, a
 - **Multi-Provider Text Execution**: Supports Google Gemini, OpenAI, and generic OpenAI-compatible endpoints with automated tool schema translation and multi-turn tool loops.
 - **Guarded Execution Gate**: Prevents prompt injection and untrusted mutations by prompting users before invoking tools that may alter the page, while safely running annotated read-only tools without friction.
 - **Origin Scoping & Frame Isolation**: Separates same-origin tools from cross-origin iframes with an explicit opt-in toggle and per-tab isolation.
-- **Built-in Page Reading, Web Search & Decision Models**: Includes `builtin_read_page` (via `chrome.scripting.executeScript`), single-provider web search (Tavily, Firecrawl, TinyFish) with an egress approval guard, and typed decision models (`builtin_decide` via Jev, Gemini, or OpenAI).
+- **Built-in Page Reading, Web Search & Decision Models**: Includes `builtin_read_page` (via `chrome.scripting.executeScript`), single-provider web search (Tavily, Firecrawl, TinyFish) with an egress approval guard, and typed decision models (`builtin_decide` via Gemini or OpenAI, with a Jev adapter kept in code but hidden from the Options UI).
+- **Keyless Dictionary & Calculator**: `builtin_define_word` (via `api.dictionaryapi.dev`) and `builtin_calculate` (via `api.mathjs.org`) need no API key and are capped per turn.
 - **Safe Markdown Replies**: Renders assistant responses using `markdown-it`'s token stream (`html: false`, zero `innerHTML`) bundled via `esbuild`.
 - **In-Page Visibility Banner & Pause/Resume**: Draws an isolated Shadow DOM banner (`extension/page-banner.js`) on the active tab when visible, with a per-tab **⏸ / ▶** header toggle (`extension/pause.js`) to pause page reading and page tools on demand.
 
@@ -59,11 +60,16 @@ flowchart TD
     <Tree.File name="schema.js" />
     <Tree.File name="storage.js" />
     <Tree.File name="utils.js" />
+    <Tree.File name="approval.js" />
+    <Tree.File name="date-suffix.js" />
+    <Tree.File name="doc-theme.js" />
     <Tree.File name="page-read.js" />
     <Tree.File name="page-banner.js" />
     <Tree.File name="pause.js" />
     <Tree.File name="tools.js" />
     <Tree.File name="markdown.js" />
+    <Tree.File name="privacy.html" />
+    <Tree.File name="terms.html" />
     <Tree.Folder name="dictionary">
       <Tree.File name="index.js" />
     </Tree.Folder>
@@ -94,6 +100,13 @@ flowchart TD
       <Tree.File name="icon48.png" />
       <Tree.File name="icon128.png" />
     </Tree.Folder>
+    <Tree.Folder name="dist">
+      <Tree.File name="background.js" />
+      <Tree.File name="sidebar.js" />
+      <Tree.File name="options.js" />
+      <Tree.File name="content.js" />
+      <Tree.File name="injected.js" />
+    </Tree.Folder>
   </Tree.Folder>
   <Tree.Folder name="public" defaultOpen>
     <Tree.File name="index.html" />
@@ -105,12 +118,26 @@ flowchart TD
       <Tree.File name="playground.css" />
     </Tree.Folder>
   </Tree.Folder>
+  <Tree.Folder name="scripts">
+    <Tree.File name="build.mjs" highlight />
+    <Tree.File name="package-extension.mjs" highlight />
+  </Tree.Folder>
   <Tree.Folder name="tests">
     <Tree.File name="security_remediation.test.mjs" highlight />
     <Tree.File name="major_usecases.test.mjs" highlight />
+    <Tree.File name="v2_features.test.mjs" highlight />
   </Tree.Folder>
-  <Tree.Folder name="docs">
+  <Tree.Folder name="store-assets">
+    <Tree.Folder name="1280x800">
+      <Tree.File name="webmcpdarshan-1280x800.png" />
+      <Tree.File name="webmcpdarshanchat-1280x800.png" />
+      <Tree.File name="webmcpdarshanoptions-1280x800.png" />
+      <Tree.File name="webmcpdarshansettings-1280x800.png" />
+    </Tree.Folder>
+  </Tree.Folder>
+  <Tree.Folder name="docs" defaultOpen>
     <Tree.File name="docs.json" highlight />
+    <Tree.File name="custom.css" />
     <Tree.File name="index.mdx" />
     <Tree.File name="architecture.mdx" />
     <Tree.File name="appearance.mdx" />
@@ -129,6 +156,8 @@ flowchart TD
   <Tree.File name="package.json" />
   <Tree.File name="README.md" />
   <Tree.File name="AGENTS.md" />
+  <Tree.File name="PRIVACY.md" />
+  <Tree.File name="TERMS.md" />
 </Tree>
 
 ## Next Steps

@@ -14,12 +14,13 @@ The styling system is built entirely on native CSS custom properties without bun
 Themes are applied via the `data-theme` attribute on the root `<html>` and `<body>` elements of the extension surfaces (`sidebar.html` and `options.html`).
 
 ```mermaid
-flowchart LR
-    Picker["Header Theme Dropdown\n(#themeSelect)"] --> Storage["chrome.storage.local\n(settings.theme)"]
+flowchart TD
+    Picker["Header Theme Dropdown (#themeSelect)"]
+    Picker --> Storage["chrome.storage.local (settings.theme)"]
     Storage --> Apply["applyTheme(theme)"]
-    Apply --> DomAttr["document.documentElement.dataset.theme\ndocument.body.dataset.theme"]
-    DomAttr --> Styles["styles.css\n([data-theme='...'])"]
-    Styles --> Palette["Active Theme Palette\n(Colors, Gradients, Cards, Badges)"]
+    Apply --> DomAttr["documentElement.dataset.theme / body.dataset.theme"]
+    DomAttr --> Styles["styles.css ([data-theme='...'])"]
+    Styles --> Palette["Active Theme Palette (Colors, Gradients, Cards, Badges)"]
 ```
 
 ## Available Themes

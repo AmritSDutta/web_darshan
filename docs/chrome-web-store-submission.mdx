@@ -13,11 +13,12 @@ This guide provides copy-pasteable assets, permission justifications, and instru
 
 Before submitting:
 1. **Chrome Web Store Developer Account**: Register at the [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole) (requires a one-time $5 USD registration fee).
-2. **Build Distribution Package**: Run the zero-dependency packaging script:
+2. **Build Distribution Package**: Bundle the extension and package it into a working zip:
    ```bash
-   node scripts/package-extension.mjs
+   npm run package
+   # equivalent to: node scripts/build.mjs && node scripts/package-extension.mjs
    ```
-   This generates `dist/webmcp-darshan-v1.0.0.zip` with `manifest.json` placed cleanly at the root of the archive.
+   This generates `dist/webmcp-darshan-v2.0.0.zip` with `manifest.json` placed cleanly at the root of the archive (version read from `extension/manifest.json`).
 3. **Public Privacy Policy & Terms URLs**: Provide public URLs in the Developer Dashboard pointing to your hosted policy files (for example: `https://github.com/<user>/<repo>/blob/main/PRIVACY.md` and `https://github.com/<user>/<repo>/blob/main/TERMS.md`).
 
 ---
@@ -136,7 +137,7 @@ https://github.com/<your-username>/<your-repo>/blob/main/PRIVACY.md
 ## 5. Uploading and Submitting
 
 1. In the Chrome Web Store Developer Dashboard, click **Add new item**.
-2. Drag and drop `dist/webmcp-darshan-v1.0.0.zip`.
+2. Drag and drop `dist/webmcp-darshan-v2.0.0.zip`.
 3. Complete the **Package**, **Store Listing**, and **Privacy practices** sections using the text above.
 4. Upload your icon (128x128) and at least one 1280x800 screenshot.
 5. Click **Submit for Review**.

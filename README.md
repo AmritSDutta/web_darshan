@@ -54,13 +54,16 @@ The extension uses `markdown-it` (runtime) and `esbuild` (dev) to bundle `extens
    npm start
    ```
 
-3. Open [http://localhost:8000](http://localhost:8000) in Chrome.
-4. Open `chrome://extensions`.
-5. Enable **Developer mode**.
-6. Click **Load unpacked** and select this repository's `extension/` directory.
-7. Pin the extension if desired, then open its side panel from the toolbar.
+4. Open [http://localhost:8000](http://localhost:8000) in Chrome.
+5. Open `chrome://extensions`.
+6. Enable **Developer mode**.
+7. Click **Load unpacked** and select this repository's `extension/` directory.
+8. Pin the extension if desired, then open its side panel from the toolbar.
 
 The playground page explains the same loading steps and exposes sample tools for testing.
+
+> [!NOTE]
+> After changing anything in `extension/`, run `npm run build` first — the manifest loads the bundled files from `extension/dist/`. The `extension/` source folder is the extension source; `extension/dist/` holds the generated bundle.
 
 ## Build and run
 
@@ -118,7 +121,7 @@ Run the automated suite first:
 npm test
 ```
 
-This runs `tests/security_remediation.test.mjs` and `tests/major_usecases.test.mjs` under Node, covering base-URL enforcement, tool-metadata capping, `expectReadOnly` enforcement in `injected.js`, guarded-execution safety, AES-GCM encryption, provider mappings, and the WebMCP polyfill. Then run these manual checks with the extension loaded, the playground open at `http://localhost:8000`, and a provider key.
+This runs `tests/security_remediation.test.mjs`, `tests/major_usecases.test.mjs`, and `tests/v2_features.test.mjs` under Node, covering base-URL enforcement, tool-metadata capping, `expectReadOnly` enforcement in `injected.js`, guarded-execution safety, AES-GCM encryption, provider mappings, and the WebMCP polyfill, plus the v2.0.0 built-in tools, routing, budgets, and UI guards. Then run these manual checks with the extension loaded, the playground open at `http://localhost:8000`, and a provider key.
 
 | # | Do | Pass when |
 | --- | --- | --- |
@@ -166,7 +169,7 @@ Tool annotations are written by the page. The prompt protects you from injected 
 
 ## Distribute to other machines
 
-There is nothing to build: the `extension/` directory is the extension. Other machines need Chrome 116 or newer.
+The source lives in `extension/` and the generated bundle in `extension/dist/`; run `npm run build` before packaging or loading. For distribution, zip the contents of `extension/` so that `manifest.json` is at the top level of the zip. Other machines need Chrome 116 or newer.
 
 ### Load it unpacked
 

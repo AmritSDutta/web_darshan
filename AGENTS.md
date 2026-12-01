@@ -27,11 +27,15 @@ The extension is loaded unpacked from `extension/`. The playground is served fro
 - `extension/storage.js` contains provider defaults, supported models, and Chrome local-storage helpers with transparent encryption/decryption.
 - `extension/styles.css` implements the appearance system with 6 theme palettes (Aurora, Ocean Teal, Sunset Cyberpunk, Haunted, Vibrant Light, Classic Dark) applied via `data-theme` on extension roots, and uses Lora serif font for UI text.
 - `extension/utils.js` resolves frame origins from `webNavigation`, checks whether a URL is trustworthy, and encodes tool names.
+- `extension/schema.js` normalizes tool schemas, applies `capTools()` (max 20 tools, 40,000 characters total across names/descriptions/schemas), and converts tools to Gemini/OpenAI shapes.
+- `extension/tools.js` unifies page tools with built-ins (`page-read`, `web`, `decision`, `dictionary`, `math`) via `buildAgentTools()` and dispatches execution through `executeRouted()`.
+- `extension/approval.js` implements the 60-second timed approval helper (`askWithTimeout`) reused by guarded execution and the egress guard; `extension/date-suffix.js` stamps the current month/year onto prompts and search queries; `extension/doc-theme.js` applies persisted themes to standalone doc pages (`privacy.html`, `terms.html`).
 - `public/js/webmcp-polyfill.js` provides `document.modelContext` for the local playground.
 - `public/js/playground.js` registers and exercises the sample tools.
 - `server.js` is a small static HTTP server with no external dependencies.
 - `tests/security_remediation.test.mjs` validates security controls (base URL assertions, capTools limits, injected frame expectReadOnly enforcement, and guarded execution safety) via Node.
 - `tests/major_usecases.test.mjs` provides hermetic tests for 10 major use cases (tool encoding, schema templating, Gemini/OpenAI mappings, result capping, AES-GCM vault, provider readiness, diagnostic probes, WebMCP polyfill, and trustworthy URLs).
+- `tests/v2_features.test.mjs` validates the v2.0.0 built-in tools, unified routing, per-turn budgets, markdown safety, and UI guards via Node.
 
 ## Runtime and build model
 
@@ -78,7 +82,7 @@ Use the smallest relevant checks:
 - Test the configured text provider and inspect the activity log.
 - Ask the model for a change to the page, then approve and decline it from the side panel; confirm that a read-only tool runs without a prompt.
 - Check browser DevTools and the extension service-worker console for errors.
-- Run the automated test suite: `npm test` (or `node tests/security_remediation.test.mjs`).
+- Run the automated test suite: `npm test` (or `node tests/security_remediation.test.mjs`, `node tests/major_usecases.test.mjs`, or `node tests/v2_features.test.mjs`).
 
 ## Editing boundaries
 

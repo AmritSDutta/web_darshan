@@ -85,6 +85,18 @@ flowchart TD
 - Performs lightweight, single-turn probe pings across Gemini, OpenAI, and Custom endpoints.
 - Measures round-trip network latency in milliseconds and verifies authentication before saving or executing prompts.
 
+### 8. Built-in Tool Modules (`tools.js`, `page-read.js`, `web/`, `decision/`, `dictionary/`, `math/`)
+- `tools.js` is the unified registry: `buildAgentTools()` merges page tools with built-ins and `executeRouted()` dispatches by `routeTool(name, frameId)` into `page`, `read`, `dictionary`, `math`, `web`, or `decision`.
+- `page-read.js` provides `builtin_read_page` (self-contained `extractPage` run through `chrome.scripting.executeScript`) plus a per-turn `createPageBudget()`.
+- `web/` exposes exactly one active search provider (`web/registry.js`) and enforces an `web/egress-guard.js` approval for hosts outside the active tab or the user's message, with `web/url-guard.js` blocking loopback/private targets.
+- `decision/` adapts Gemini, OpenAI, and Jev (`decision/jev.js`) to typed `yes_no` / `choice` / `score` answers, exposed as `builtin_decide` when `decisionAsTool` is set.
+- `dictionary/` and `math/` are keyless tools (`builtin_define_word`, `builtin_calculate`) with per-turn call budgets.
+
+### 9. Shared Helpers (`approval.js`, `date-suffix.js`, `doc-theme.js`)
+- `approval.js` implements the 60-second timed-approval helper (`askWithTimeout`) reused by the guarded-execution and egress gates.
+- `date-suffix.js` stamps current month/year onto prompts and search queries (`datedQuery`, `fillDate`).
+- `doc-theme.js` applies the persisted `data-theme` to the extension's standalone document pages (`privacy.html`, `terms.html`).
+
 ## Context Boundary Invariants
 
 1. **Page Data is Untrusted**: Everything received from the page bridge (`url`, `name`, `description`, `inputSchema`, tool results) is treated as untrusted input.
