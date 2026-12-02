@@ -54,8 +54,9 @@ In addition to LLM chat providers, v2.0.0 supports:
 
 Every agent completion captures and reports real-time token metrics directly beneath the assistant's message in the Side Panel UI:
 
-- **Total & Directional Tokens**: Displays `totalTokens` alongside the directional breakdown `(promptTokens in / completionTokens out)`.
-- **Cached Token Badges**: When prompt caching is active, a dedicated pill (`💾 X cached`) highlights the number of tokens served from cache.
+- **Provider & Model Pills**: Displays an icon-only provider chip (`✨` Gemini, `⚡` OpenAI, `🔌` OpenAI-compatible) and a 12-character shortened model pill; hovering either shows the full `Provider · model` name.
+- **Total & Directional Tokens**: Displays `totalTokens` alongside the compact directional breakdown `(↑ promptTokens/↓ completionTokens)` (with `(in / out)` on hover).
+- **Cached Token Badges**: When prompt caching is active, a dedicated green pill (`♻️ X`, showing `♻️ X cached` on hover) highlights the number of tokens served from cache.
   - **Gemini**: Extracted from `usageMetadata.cachedContentTokenCount`.
   - **OpenAI & Compatible**: Extracted from `usage.prompt_tokens_details.cached_tokens` or `usage.cached_tokens`.
 - **Multi-Turn Accumulation**: During iterative tool calling loops, tokens from each tool iteration are tracked so the user sees accurate totals for the full interaction.
@@ -66,7 +67,7 @@ Providers and active models can be switched and configured directly inside the S
 - **Active Model Pill**: Always displays the currently active provider and model on the settings summary line (e.g. `Gemini • gemini-3.8-flash`).
 - **Dynamic Configuration**: Contextual fields for the active provider (API Key, Base URL, Model).
 - **⚡ Test Connection Probe**: Tests connectivity before or after saving, measuring round-trip latency in milliseconds.
-- **Persistence**: Provider/model selection and the safety toggles save immediately; API keys and Base URLs persist when **Save Settings** is clicked, which then collapses the settings accordion and updates the summary-line model pill.
+- **Persistence**: Provider/model selection and the safety toggles save immediately; API keys and Base URLs persist when **💾 Save** (paired next to **⚡ Test Connection**) is clicked, which then collapses the settings accordion and updates the summary-line **✓** status icon and model pill.
 - **AES-GCM-256 Encryption**: All stored API keys (`geminiApiKey`, `openaiApiKey`, `customApiKey`) are encrypted at rest with a non-extractable 256-bit key in IndexedDB (`webmcp_darshan_secure_vault`), preventing plain text exposure on disk.
 
 ## Tool Name Encoding & Frame Attribution

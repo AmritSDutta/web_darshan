@@ -12,7 +12,7 @@ The repository also contains a small local playground site. The playground inclu
 - Live "⚡ Test Connection" latency probe to verify provider endpoints and credentials instantly
 - Collapsible WebMCP tools & manual execution accordion with live tool count badge
 - Full chat-like conversation window with user bubbles, assistant response cards, in-stream collapsible tool activity cards, and docked input
-- Real-time token usage reporting on agent replies, displaying total tokens, in/out breakdown, and cached token pills (`💾 X cached`)
+- Real-time token usage reporting on agent replies, displaying compact provider/model pills (full name on hover), directional counts (`↑ Y/↓ Z`), and cached token pills (`♻️ X`, showing `♻️ X cached` on hover)
 - Safe Markdown rendering for assistant replies via `markdown-it` token-to-DOM walking (`html: false`, zero `innerHTML`)
 - Built-in page reading (`builtin_read_page`) via `chrome.scripting.executeScript` with chunked pagination
 - Built-in dictionary (`builtin_define_word` via `api.dictionaryapi.dev`) and calculator (`builtin_calculate` via `api.mathjs.org`), requiring no key
@@ -163,7 +163,7 @@ Tool annotations are written by the page. The prompt protects you from injected 
 - **The side panel shows no tools:** Confirm the active tab is the playground or another page that exposes `document.modelContext`, then refresh the page. On extension changes, click **Reload** on the extension card in `chrome://extensions`.
 - **Tools from an iframe are missing:** Tick **Include tools from other origins** in the side panel.
 - **A request stops with "The tool list belongs to another tab":** You switched tabs while the model was working. Send the request again.
-- **A provider is marked “not configured”:** Open Settings, select the provider, enter the required API key or endpoint, and save.
+- **A provider shows the red “✕” (not configured) badge:** Open Settings, select the provider, enter the required API key or endpoint, and click **💾 Save** (or verify first with **⚡ Test Connection**).
 - **The playground cannot be opened:** Confirm the server is running and that you are using the port shown in the terminal. Set `PORT` if port 8000 is already in use.
 - **The playground cannot be opened from another device:** The server accepts connections from this machine only. Start it with `HOST=0.0.0.0` to share it.
 

@@ -271,7 +271,10 @@ function refreshSettingsUi() {
 
   const ready = providerReady(settings);
   if (settingsStatusBadge) {
-    settingsStatusBadge.textContent = ready ? "configured" : "not configured";
+    const label = ready ? "Configured" : "Not configured";
+    settingsStatusBadge.textContent = ready ? "\u2713" : "\u2715";
+    settingsStatusBadge.title = label;
+    settingsStatusBadge.setAttribute("aria-label", label);
     settingsStatusBadge.classList.toggle("ok", ready);
   }
 }
@@ -648,6 +651,74 @@ userPromptText.onkeydown = (event) => {
 
 let thinkingEl = null;
 
+const PROVIDER_DISPLAY = Object.freeze({
+  gemini: { icon: "✨", name: "Gemini" },
+  openai: { icon: "⚡", name: "OpenAI" },
+  custom: { icon: "🔌", name: "OpenAI-compatible" },
+});
+
+function providerDisplay(id) {
+  return PROVIDER_DISPLAY[id] || { icon: "🤖", name: typeof id === "string" && id ? id : "Model" };
+}
+
+function shortenLabel(text, max = 12) {
+  const chars = [...String(text ?? "")];
+  return chars.length > max ? `${chars.slice(0, max).join("")}…` : chars.join("");
+}
+
+const isCount = (n) => typeof n === "number" && Number.isFinite(n);
+const formatCount = (n) => (isCount(n) ? n.toLocaleString() : "0");
+
+function buildAttribution({ usage, provider, model }) {
+  const hasUsage = usage && typeof usage === "object" && [usage.totalTokens, usage.promptTokens, usage.completionTokens].some(isCount);
+  const hasModel = typeof model === "string" && model.trim() !== "";
+  if (!hasUsage && !hasModel) return null;
+
+  const badge = document.createElement("div");
+  badge.className = "msg-token-badge";
+  const { icon, name } = providerDisplay(provider);
+  const full = hasModel ? `${name} · ${model.trim()}` : name;
+
+  if (provider || hasModel) {
+    const chip = document.createElement("span");
+    chip.className = "provider-chip";
+    chip.textContent = icon;
+    chip.title = full;
+    chip.setAttribute("aria-label", name);
+    chip.setAttribute("role", "img");
+    badge.appendChild(chip);
+  }
+  if (hasModel) {
+    const pill = document.createElement("span");
+    pill.className = "model-pill";
+    pill.textContent = shortenLabel(model.trim(), 12);
+    pill.title = full;
+    badge.appendChild(pill);
+  }
+  if (hasUsage) {
+    const total = isCount(usage.totalTokens) ? usage.totalTokens : (usage.promptTokens || 0) + (usage.completionTokens || 0);
+    const inCount = formatCount(usage.promptTokens);
+    const outCount = formatCount(usage.completionTokens);
+    const tokenDetails = document.createElement("span");
+    tokenDetails.className = "token-badge-counts";
+    tokenDetails.textContent = `${formatCount(total)} tokens (↑ ${inCount}/↓ ${outCount})`;
+    tokenDetails.title = `${formatCount(total)} tokens (${inCount} in / ${outCount} out)`;
+    tokenDetails.setAttribute("aria-label", tokenDetails.title);
+    badge.appendChild(tokenDetails);
+
+    if (isCount(usage.cachedTokens) && usage.cachedTokens > 0) {
+      const cachedCount = formatCount(usage.cachedTokens);
+      const cachedPill = document.createElement("span");
+      cachedPill.className = "token-badge-cached";
+      cachedPill.textContent = `♻️ ${cachedCount}`;
+      cachedPill.title = `♻️ ${cachedCount} cached`;
+      cachedPill.setAttribute("aria-label", `${cachedCount} cached tokens`);
+      badge.appendChild(cachedPill);
+    }
+  }
+  return badge;
+}
+
 function appendChatMessage(type, payload) {
   if (chatEmptyState) chatEmptyState.classList.add("is-hidden");
 
@@ -685,33 +756,8 @@ function appendChatMessage(type, payload) {
     const provider = (typeof payload === "object" && payload?.provider) ? payload.provider : settings.provider;
     const model = (typeof payload === "object" && payload?.model) ? payload.model : getActiveModelName();
 
-    if (usage || model) {
-      const badge = document.createElement("div");
-      badge.className = "msg-token-badge";
-
-      const modelTag = document.createElement("span");
-      modelTag.className = "token-badge-model";
-      const icon = provider === "gemini" ? "✨" : provider === "openai" ? "⚡" : "🤖";
-      const providerLabel = provider === "gemini" ? "Gemini" : provider === "openai" ? "OpenAI" : "Custom";
-      modelTag.textContent = `${icon} ${providerLabel} • ${model}`;
-      badge.appendChild(modelTag);
-
-      if (usage) {
-        const tokenDetails = document.createElement("span");
-        tokenDetails.className = "token-badge-counts";
-        tokenDetails.textContent = `${usage.totalTokens.toLocaleString()} tokens (${usage.promptTokens.toLocaleString()} in / ${usage.completionTokens.toLocaleString()} out)`;
-        badge.appendChild(tokenDetails);
-
-        if (usage.cachedTokens && usage.cachedTokens > 0) {
-          const cachedPill = document.createElement("span");
-          cachedPill.className = "token-badge-cached";
-          cachedPill.textContent = `💾 ${usage.cachedTokens.toLocaleString()} cached`;
-          badge.appendChild(cachedPill);
-        }
-      }
-
-      msg.appendChild(badge);
-    }
+    const badge = buildAttribution({ usage, provider, model });
+    if (badge) msg.appendChild(badge);
 
     chatMessages.appendChild(msg);
   } else if (type === "tool_call") {

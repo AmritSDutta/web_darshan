@@ -360,19 +360,25 @@ h2 {
 }
 
 .settings-badge {
-  font-size: 0.7rem;
-  font-weight: 600;
-  padding: 2px 7px;
-  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+  border-radius: 50%;
   background: #fee2e2;
-  color: #991b1b;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  color: #dc2626;
+  border: 1px solid #fca5a5;
+  flex-shrink: 0;
 }
 
 .settings-badge.ok {
   background: #dcfce7;
-  color: #166534;
+  color: #16a34a;
+  border-color: #86efac;
 }
 
 .settings-accordion-content {
@@ -499,11 +505,23 @@ h2 {
 
 .settings-actions-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 6px;
   margin-top: 8px;
   padding-top: 8px;
   border-top: 1px dashed var(--line);
+}
+
+.settings-actions-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.settings-actions-left .test-probe-btn {
+  padding: 5px 10px;
 }
 
 .primary-btn {
@@ -733,12 +751,24 @@ h2 {
   user-select: none;
 }
 
-.token-badge-model {
+.provider-chip,
+.model-pill {
+  white-space: nowrap;
+  cursor: default;
+}
+
+.provider-chip {
   font-weight: 600;
   color: var(--text);
-  background: rgba(0, 0, 0, 0.05);
-  padding: 1px 5px;
-  border-radius: 4px;
+}
+
+.model-pill,
+.token-badge-cached {
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  overflow-wrap: anywhere;
 }
 
 .token-badge-counts {
@@ -749,12 +779,11 @@ h2 {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  padding: 1px 6px;
-  border-radius: 4px;
   font-weight: 600;
-  background: #ecfdf5;
-  color: #065f46;
-  border: 1px solid #a7f3d0;
+  background: var(--badge-ro-bg);
+  color: var(--badge-ro-text);
+  border-color: var(--badge-ro-text);
+  cursor: default;
 }
 
 .chat-msg.tool-call-msg,
@@ -1241,16 +1270,6 @@ th {
 .msg-token-badge {
   background: var(--panel-subtle);
   border-color: var(--line);
-}
-
-.token-badge-model {
-  background: rgba(255, 255, 255, 0.1);
-}
-
-.token-badge-cached {
-  background: var(--badge-ro-bg);
-  color: var(--badge-ro-text);
-  border-color: var(--badge-ro-text);
 }
 
 @media (prefers-color-scheme: dark) {
