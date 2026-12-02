@@ -33,10 +33,10 @@ The repository also contains a small local playground site. The playground inclu
 ## Prerequisites
 
 - Google Chrome 116 or newer
-- A modern Node.js installation if you want to run the local playground
+- Node.js 18+ to build and run the playground; Node.js 22.18+ for `npm run typecheck` and `npm test` (the tests import TypeScript sources via `--experimental-strip-types`)
 - An API key for the provider you plan to use (Gemini, OpenAI, or an OpenAI-compatible service)
 
-The extension uses `markdown-it` (runtime) and `esbuild` (dev) to bundle `extension/` into `extension/dist/`.
+The extension uses `markdown-it` (runtime) and `esbuild`, `typescript`, and `chrome-types` (dev) to bundle and typecheck the TypeScript sources in `extension/` into `extension/dist/`.
 
 ## Install from source
 
@@ -63,14 +63,16 @@ The extension uses `markdown-it` (runtime) and `esbuild` (dev) to bundle `extens
 The playground page explains the same loading steps and exposes sample tools for testing.
 
 > [!NOTE]
-> After changing anything in `extension/`, run `npm run build` first — the manifest loads the bundled files from `extension/dist/`. The `extension/` source folder is the extension source; `extension/dist/` holds the generated bundle.
+> After changing anything in `extension/`, run `npm run build` first — the manifest loads the bundled files from `extension/dist/`. The `extension/` folder holds the TypeScript sources; `extension/dist/` holds the generated bundle.
 
 ## Build and run
 
-- `npm install` installs `markdown-it` (runtime) and `esbuild` (dev).
-- `npm run build` bundles `extension/` entrypoints into `extension/dist/`. Run it after changing files in `extension/` and reload the extension in `chrome://extensions`.
+- `npm install` installs `markdown-it` (runtime) and `esbuild`, `typescript`, `chrome-types`, and `@types/markdown-it` (dev).
+- `npm run build` bundles the TypeScript entrypoints in `extension/` into `extension/dist/`. Run it after changing files in `extension/` and reload the extension in `chrome://extensions`.
+- On Windows, Chrome locks `extension/dist/injected.js` and `extension/dist/content.js` while the unpacked extension is loaded. Remove/reload the extension (or quit Chrome) before rebuilding; `npm test` builds first, so it fails with `Access is denied` if the files are locked.
+- `npm run typecheck` runs `tsc --noEmit` over `extension/**/*.ts` using the `chrome-types` definitions.
 - `npm start` starts the static playground server (`npm run dev` is an alias).
-- `npm test` runs `tests/security_remediation.test.mjs`, `tests/major_usecases.test.mjs`, and `tests/v2_features.test.mjs`.
+- `npm test` builds the bundles, then runs `tests/security_remediation.test.mjs`, `tests/major_usecases.test.mjs`, and `tests/v2_features.test.mjs` with `node --experimental-strip-types` so they can import the TypeScript sources directly.
 
 The server listens on `127.0.0.1` port `8000` by default, so only this machine can reach it. Set `PORT` to use another port:
 
@@ -121,7 +123,7 @@ Run the automated suite first:
 npm test
 ```
 
-This runs `tests/security_remediation.test.mjs`, `tests/major_usecases.test.mjs`, and `tests/v2_features.test.mjs` under Node, covering base-URL enforcement, tool-metadata capping, `expectReadOnly` enforcement in `injected.js`, guarded-execution safety, AES-GCM encryption, provider mappings, and the WebMCP polyfill, plus the v2.0.0 built-in tools, routing, budgets, and UI guards. Then run these manual checks with the extension loaded, the playground open at `http://localhost:8000`, and a provider key.
+This runs `tests/security_remediation.test.mjs`, `tests/major_usecases.test.mjs`, and `tests/v2_features.test.mjs` under Node (importing the TypeScript sources via `--experimental-strip-types`), covering base-URL enforcement, tool-metadata capping, `expectReadOnly` enforcement in the injected runtime (`dist/injected.js`), guarded-execution safety, AES-GCM encryption, provider mappings, and the WebMCP polyfill, plus the v2.0.0 built-in tools, routing, budgets, and UI guards. Then run these manual checks with the extension loaded, the playground open at `http://localhost:8000`, and a provider key.
 
 | # | Do | Pass when |
 | --- | --- | --- |

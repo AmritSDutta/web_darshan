@@ -60,11 +60,11 @@ The following findings were documented during the audit and remediated in the co
 
 | Finding | Severity | Problem Description | Resolution & Remediation |
 | --- | --- | --- | --- |
-| **Finding 1** | High | Page chooses frame id, allowing cross-origin approval gate bypass via forged readOnlyHint. | Enforced live `getFrameOrigins` resolution before and after approval, normalized unknown/HTTP origins without false aborts, blocked cross-origin executions regardless of top-frame scheme when opt-in is off, and enforced target-frame `expectReadOnly` verification in `injected.js`. |
-| **Finding 2** | Medium | HTTPS-or-localhost rule for Base URLs was only enforced in the options form. | Added `assertSecureBaseUrl()` across `connection-tester.js`, `providers.js`, and side panel save/test handlers. |
+| **Finding 1** | High | Page chooses frame id, allowing cross-origin approval gate bypass via forged readOnlyHint. | Enforced live `getFrameOrigins` resolution before and after approval, normalized unknown/HTTP origins without false aborts, blocked cross-origin executions regardless of top-frame scheme when opt-in is off, and enforced target-frame `expectReadOnly` verification in `injected.ts`. |
+| **Finding 2** | Medium | HTTPS-or-localhost rule for Base URLs was only enforced in the options form. | Added `assertSecureBaseUrl()` across `connection-tester.ts`, `providers.ts`, and side panel save/test handlers. |
 | **Finding 3** | Medium | Approval prompt truncated arguments at 2,000 chars while executing full payload. | Replaced string truncation with a scrollable `<pre id="approvalArgs">` box displaying full arguments. |
 | **Finding 4** | Medium | Page-controlled tool metadata reached paid model API uncapped. | Implemented `capTools()` enforcing max 20 tools, 2,000 chars per description, 8,000 chars per schema, and 40,000 chars total metadata ceiling. |
-| **Finding 5** | Low | `injected.js` was declared in `web_accessible_resources`, exposing extension presence to websites. | Removed `web_accessible_resources` completely from `manifest.json`. |
+| **Finding 5** | Low | `injected.js` (now built as `dist/injected.js`) was declared in `web_accessible_resources`, exposing extension presence to websites. | Removed `web_accessible_resources` completely from `manifest.json`. |
 | **Finding 6** | Medium | Tool origins could be labelled from the previous tab's frame map. | Refreshed `originByFrameId` dynamically before rendering tools in the side panel and re-queried during `guardedExecute`. |
 | **Finding B1** | Medium | HTML injection in side panel via interpolated URL in "no tools" row. | Replaced `innerHTML` with `createElement` and `textContent`. Data reduced to known shapes. |
 | **Finding B2** | Medium | Cross-origin tools discovered without opt-in consent. | Gated cross-origin discovery behind `includeCrossOriginTools` toggle (off by default). |
@@ -76,7 +76,7 @@ The following findings were documented during the audit and remediated in the co
 | **Finding B7** | Low | Auto-suggest invoked Gemini with unthrottled page events. | Rate-limited auto-suggestions to at most one request every 15 seconds. |
 | **Finding B8** | Low | Missing explicit Content Security Policy in manifest. | Added strict CSP: `script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'`. |
 | **Finding B9** | Low | Non-trustworthy origins in `fromOrigins` caused native WebMCP rejection. | Filtered frame origins to include only HTTPS and loopback HTTP. |
-| **Finding B11** | Low | Tool name interpolated directly into CSS selector in `injected.js`. | Sanitized tool names with `CSS.escape`. |
+| **Finding B11** | Low | Tool name interpolated directly into CSS selector in `injected.ts`. | Sanitized tool names with `CSS.escape`. |
 
 ## Accepted Risks & Deliberate Trade-offs
 

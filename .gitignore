@@ -2,6 +2,7 @@
 .claude
 .gemini
 .opencode
+.commandcode/
 
 # IDE and Editors
 **/.idea/

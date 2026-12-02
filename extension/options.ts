@@ -1,0 +1,282 @@
+import {
+  loadSettings,
+  saveSettings,
+  PROVIDERS,
+  GEMINI_TEXT_MODELS,
+  GEMINI_DECISION_MODELS,
+  JEV_MODELS,
+  THEMES,
+} from "./storage.ts";
+import { isTrustworthyUrl } from "./utils.ts";
+import { testProviderConnection, testWebConnection, testDecisionConnection } from "./connection-tester.ts";
+import type { DecisionProvider, ExtensionSettings, ProviderId, WebSearchProvider } from "./types.ts";
+
+const $id = (id: string): any => document.getElementById(id);
+
+function asProviderId(value: string): ProviderId {
+  return value === "openai" || value === "custom" ? value : "gemini";
+}
+function asWebSearchProvider(value: string): WebSearchProvider {
+  return value === "tavily" || value === "firecrawl" || value === "tinyfish" ? value : "none";
+}
+function asDecisionProvider(value: string): DecisionProvider {
+  return value === "jev" || value === "gemini" || value === "openai" ? value : "none";
+}
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+const form = $id("settingsForm") as HTMLFormElement;
+const saveStatus = $id("saveStatus") as HTMLElement;
+const testConnectionBtn = $id("testConnectionBtn") as HTMLButtonElement;
+const testConnectionStatus = $id("testConnectionStatus") as HTMLElement;
+
+function applyTheme(theme?: string) {
+  const t = theme || "aurora";
+  document.documentElement.setAttribute("data-theme", t);
+  document.body.setAttribute("data-theme", t);
+}
+
+const settings: ExtensionSettings = await loadSettings();
+applyTheme(settings.theme);
+let statusTimer: ReturnType<typeof setTimeout> | undefined;
+
+function fillSelect(el: HTMLSelectElement | null, values: readonly (string | { id: string; label: string })[], current: string) {
+  if (!el) return;
+  for (const value of values) {
+    const option = document.createElement("option");
+    option.value = typeof value === "string" ? value : value.id;
+    option.textContent = typeof value === "string" ? value : value.label;
+    el.appendChild(option);
+  }
+  el.value = current;
+}
+
+fillSelect($id("provider"), PROVIDERS, settings.provider);
+fillSelect($id("geminiModel"), GEMINI_TEXT_MODELS, settings.geminiModel);
+fillSelect($id("jevDecisionModel"), JEV_MODELS, settings.jevDecisionModel || "jev-1.14");
+fillSelect($id("decisionGeminiModel"), GEMINI_DECISION_MODELS, settings.decisionGeminiModel || "gemini-decision-1");
+
+const themeEl = $id("theme") as HTMLSelectElement | null;
+if (themeEl) {
+  fillSelect(themeEl, THEMES, settings.theme || "aurora");
+  themeEl.onchange = () => applyTheme(themeEl.value);
+}
+
+const fields = [
+  "geminiApiKey",
+  "openaiApiKey",
+  "openaiBaseUrl",
+  "openaiModel",
+  "customBaseUrl",
+  "customApiKey",
+  "customModel",
+  "tavilyApiKey",
+  "firecrawlApiKey",
+  "tinyfishApiKey",
+  "maxWebResults",
+  "jevApiKey",
+  "decisionOpenaiModel",
+] as const;
+const baseUrlIds = ["openaiBaseUrl", "customBaseUrl"] as const;
+for (const id of fields) {
+  const el = $id(id);
+  if (el) el.value = String(settings[id] ?? "");
+}
+
+($id("suggestUserPrompt") as HTMLInputElement).checked = settings.suggestUserPrompt !== false;
+($id("confirmToolCalls") as HTMLInputElement).checked = settings.confirmToolCalls !== false;
+($id("webSearchEnabled") as HTMLInputElement).checked = settings.webSearchEnabled === true;
+($id("webSearchProvider") as HTMLSelectElement).value = settings.webSearchProvider || "none";
+$id("decisionProvider").value =
+  settings.decisionProvider && settings.decisionProvider !== "jev" ? settings.decisionProvider : "none";
+($id("decisionAsTool") as HTMLInputElement).checked = settings.decisionAsTool === true;
+
+// --- Tab navigation ---
+const tabs = [...document.querySelectorAll<HTMLButtonElement>(".settings-tab")];
+const tabPanels = tabs.map((t) => $id(t.getAttribute("aria-controls") || "") as HTMLElement | null);
+let activeTab = 0;
+
+function showTab(index: number, { focus = false }: { focus?: boolean } = {}) {
+  activeTab = (index + tabs.length) % tabs.length;
+  tabs.forEach((tab, i) => {
+    const on = i === activeTab;
+    tab.setAttribute("aria-selected", String(on));
+    tab.tabIndex = on ? 0 : -1;
+    if (tabPanels[i]) tabPanels[i].hidden = !on;
+  });
+  if (testConnectionStatus) testConnectionStatus.classList.add("is-hidden");
+  if (focus) tabs[activeTab]?.focus?.();
+}
+
+tabs.forEach((tab, i) => {
+  tab.addEventListener("click", () => showTab(i));
+});
+
+const tabList = document.querySelector(".settings-tabs") as HTMLElement | null;
+tabList?.addEventListener("keydown", (event: KeyboardEvent) => {
+  const next = ({ ArrowRight: activeTab + 1, ArrowLeft: activeTab - 1, Home: 0, End: tabs.length - 1 } as Record<string, number>)[event.key];
+  if (next === undefined) return;
+  event.preventDefault();
+  showTab(next, { focus: true });
+});
+
+// --- Secret show/hide toggles ---
+for (const btn of document.querySelectorAll<HTMLButtonElement>(".toggle-secret-btn")) {
+  btn.addEventListener("click", () => {
+    const target = $id(btn.dataset.target || "") as HTMLInputElement | null;
+    if (target) target.type = target.type === "password" ? "text" : "password";
+  });
+}
+
+// --- Contextual panel visibility & live badges ---
+function setBadge(id: string, isSet: boolean, optional = false) {
+  const node = $id(id);
+  if (!node) return;
+  node.textContent = isSet ? "configured" : optional ? "keyless" : "not configured";
+  node.className = `status-badge ${isSet || optional ? "ok" : "warn"}`;
+}
+
+function val(id: string): string {
+  return ($id(id) as HTMLInputElement | HTMLSelectElement | null)?.value.trim() || "";
+}
+
+function refreshVisibility() {
+  const llm = val("provider");
+  for (const el of document.querySelectorAll<HTMLElement>("[data-llm-panel]")) {
+    el.hidden = el.dataset.llmPanel !== llm;
+  }
+  setBadge("badge-llm-gemini", Boolean(val("geminiApiKey")));
+  setBadge("badge-llm-openai", Boolean(val("openaiApiKey")));
+  setBadge("badge-llm-custom", Boolean(val("customBaseUrl")));
+
+  const web = val("webSearchProvider");
+  for (const el of document.querySelectorAll<HTMLElement>("[data-web-panel]")) {
+    el.hidden = el.dataset.webPanel !== web;
+  }
+  setBadge("badge-web-tavily", Boolean(val("tavilyApiKey")), true);
+  setBadge("badge-web-firecrawl", Boolean(val("firecrawlApiKey")));
+  setBadge("badge-web-tinyfish", Boolean(val("tinyfishApiKey")));
+
+  const dec = val("decisionProvider");
+  for (const el of document.querySelectorAll<HTMLElement>("[data-decision-panel]")) {
+    el.hidden = el.dataset.decisionPanel !== dec;
+  }
+  setBadge("badge-dec-jev", Boolean(val("jevApiKey")));
+  setBadge("badge-dec-gemini", Boolean(val("geminiApiKey")));
+  setBadge("badge-dec-openai", Boolean(val("openaiApiKey")));
+}
+
+form.addEventListener("input", refreshVisibility);
+form.addEventListener("change", refreshVisibility);
+showTab(0);
+refreshVisibility();
+
+// --- Save ---
+form.onsubmit = async (event: SubmitEvent) => {
+  event.preventDefault();
+  clearTimeout(statusTimer);
+  const insecure = baseUrlIds.find((id) => {
+    const value = val(id);
+    return value !== "" && !isTrustworthyUrl(value);
+  });
+  if (insecure) {
+    saveStatus.textContent = "Base URLs must use https, or http on localhost. Nothing was saved.";
+    return;
+  }
+  const patch: Partial<ExtensionSettings> = {
+    provider: asProviderId(val("provider")),
+    geminiModel: val("geminiModel"),
+    theme: themeEl ? themeEl.value : (settings.theme || "aurora"),
+    suggestUserPrompt: $id("suggestUserPrompt").checked,
+    confirmToolCalls: $id("confirmToolCalls").checked,
+    webSearchEnabled: $id("webSearchEnabled").checked,
+    webSearchProvider: asWebSearchProvider(val("webSearchProvider") || "none"),
+    decisionProvider: asDecisionProvider(val("decisionProvider") || "none"),
+    jevDecisionModel: val("jevDecisionModel") || "jev-1.14",
+    decisionGeminiModel: val("decisionGeminiModel") || "gemini-decision-1",
+    decisionAsTool: $id("decisionAsTool").checked,
+  };
+  for (const id of fields) {
+    const el = $id(id);
+    if (!el) continue;
+    if (id === "maxWebResults") patch.maxWebResults = Math.min(10, Math.max(1, Number(el.value) || 5));
+    else patch[id] = el.value.trim();
+  }
+  await saveSettings(patch);
+  saveStatus.textContent = "Saved.";
+  statusTimer = setTimeout(() => {
+    saveStatus.textContent = "";
+  }, 1600);
+};
+
+// --- Active-tab connection probe ---
+function readFormSnapshot(): ExtensionSettings {
+  const out: ExtensionSettings = { ...settings };
+  for (const id of fields) {
+    const el = $id(id);
+    if (!el) continue;
+    if (id === "maxWebResults") out.maxWebResults = Number(el.value) || 5;
+    else out[id] = el.value.trim();
+  }
+  out.provider = asProviderId(val("provider"));
+  out.geminiModel = val("geminiModel");
+  out.webSearchEnabled = ($id("webSearchEnabled") as HTMLInputElement).checked;
+  out.webSearchProvider = asWebSearchProvider(val("webSearchProvider") || "none");
+  out.decisionProvider = asDecisionProvider(val("decisionProvider") || "none");
+  out.jevDecisionModel = val("jevDecisionModel") || "jev-1.14";
+  out.decisionGeminiModel = val("decisionGeminiModel") || "gemini-decision-1";
+  out.decisionAsTool = ($id("decisionAsTool") as HTMLInputElement).checked;
+  return out;
+}
+
+if (testConnectionBtn) {
+  testConnectionBtn.onclick = async () => {
+    testConnectionBtn.disabled = true;
+    testConnectionStatus.classList.remove("is-hidden", "passed", "failed");
+    testConnectionStatus.classList.add("testing");
+    testConnectionStatus.replaceChildren();
+
+    const spinner = document.createElement("span");
+    spinner.className = "test-spinner";
+    const label = document.createElement("span");
+    const snap = readFormSnapshot();
+    const tabLabels = [snap.provider, snap.webSearchProvider, snap.decisionProvider];
+    label.textContent = `Testing ${tabLabels[activeTab]}...`;
+    testConnectionStatus.append(spinner, label);
+
+    try {
+      if (activeTab === 0) {
+        const p = snap.provider;
+        const keyMap: Record<string, string> = { gemini: snap.geminiApiKey, openai: snap.openaiApiKey, custom: snap.customApiKey };
+        const urlMap: Record<string, string> = { openai: snap.openaiBaseUrl, custom: snap.customBaseUrl };
+        const modelMap: Record<string, string> = { gemini: snap.geminiModel, openai: snap.openaiModel, custom: snap.customModel };
+        const res = await testProviderConnection({
+          provider: p,
+          apiKey: keyMap[p] || "",
+          baseUrl: urlMap[p] || "",
+          model: modelMap[p] || "",
+        });
+        testConnectionStatus.className = "test-status-box passed";
+        testConnectionStatus.textContent = `✓ Connected in ${res.latencyMs}ms: "${res.reply}"`;
+      } else if (activeTab === 1) {
+        const res = await testWebConnection(snap);
+        testConnectionStatus.className = res.ok ? "test-status-box passed" : "test-status-box failed";
+        testConnectionStatus.textContent = res.ok
+          ? `✓ Passed (${res.latencyMs}ms): ${res.detail}`
+          : `✕ Failed: ${res.detail}`;
+      } else {
+        const res = await testDecisionConnection(snap);
+        testConnectionStatus.className = res.ok ? "test-status-box passed" : "test-status-box failed";
+        testConnectionStatus.textContent = res.ok
+          ? `✓ Passed (${res.latencyMs}ms): ${res.detail}`
+          : `✕ Failed: ${res.detail}`;
+      }
+    } catch (err) {
+      testConnectionStatus.className = "test-status-box failed";
+      testConnectionStatus.textContent = `✕ Connection failed: ${errorMessage(err)}`;
+    } finally {
+      testConnectionBtn.disabled = false;
+    }
+  };
+}

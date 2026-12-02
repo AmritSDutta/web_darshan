@@ -137,6 +137,7 @@ function collectFiles(dir, baseDir = dir) {
       files.push(...collectFiles(fullPath, baseDir));
     } else if (item.isFile()) {
       const relPath = path.relative(baseDir, fullPath).replace(/\\/g, "/");
+      if (relPath.endsWith(".ts")) continue;
       files.push({ fullPath, relPath });
     }
   }

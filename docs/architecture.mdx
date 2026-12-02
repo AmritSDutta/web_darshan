@@ -5,7 +5,7 @@ description: Comprehensive structural breakdown of extension processes, executio
 
 # Extension Architecture
 
-WebMCP Darshan follows a modular Manifest V3 architecture designed around security boundaries, least privilege, and strict context isolation.
+WebMCP Darshan follows a modular Manifest V3 architecture designed around security boundaries, least privilege, and strict context isolation. The `extension/` folder holds TypeScript sources; `manifest.json` loads the built JavaScript bundles from `extension/dist/`.
 
 ## Component Topology
 
@@ -14,19 +14,19 @@ flowchart TD
   subgraph PageContext["Page Context (Main World)"]
     DOM["Web Page DOM"]
     MC["document.modelContext"]
-    Inj["injected.js"]
+    Inj["injected.ts"]
     DOM <--> MC
     MC <--> Inj
   end
   subgraph IsolatedContext["Isolated World"]
-    CS["content.js"]
+    CS["content.ts"]
   end
   subgraph ExtensionCore["Extension Process"]
-    SW["background.js (Service Worker)"]
-    SP["sidebar.js (Side Panel UI)"]
-    Opt["options.js (Settings)"]
-    Probe["connection-tester.js (Diagnostic Probe)"]
-    Crypt["crypto.js (AES-GCM-256 Vault)"]
+    SW["background.ts (Service Worker)"]
+    SP["sidebar.ts (Side Panel UI)"]
+    Opt["options.ts (Settings)"]
+    Probe["connection-tester.ts (Diagnostic Probe)"]
+    Crypt["crypto.ts (AES-GCM-256 Vault)"]
     Storage[("chrome.storage.local")]
     IDB[("IndexedDB (Master Key)")]
   end
@@ -44,58 +44,58 @@ flowchart TD
 
 ## Architectural Layers
 
-### 1. Injected Script (`injected.js`)
+### 1. Injected Script (`injected.ts`)
 - Runs in the page's **Main World**.
 - Accesses `document.modelContext`, `navigator.modelContext`, or `window.modelContext`.
 - Discovers registered tools via `mc.getTools()`.
 - Executes tools directly in the page environment via `mc.executeTool()`.
-- Communicates across the boundary to `content.js` using `window.postMessage` on a dedicated channel (`webmcp-inspector`).
+- Communicates across the boundary to `content.ts` using `window.postMessage` on a dedicated channel (`webmcp-inspector`).
 
-### 2. Content Script (`content.js`)
+### 2. Content Script (`content.ts`)
 - Injected into `<all_urls>` across all frames at `document_start`.
 - Runs in the browser's **Isolated World**, protecting extension APIs from page tampering.
-- Bridges messages between `injected.js` (DOM postMessage) and the extension background worker (`chrome.runtime`).
-- Runs alongside `injected.js` (which Chrome injects directly into the Main World at `document_start`).
+- Bridges messages between `injected.ts` (DOM postMessage) and the extension background worker (`chrome.runtime`).
+- Runs alongside `injected.ts` (which Chrome injects directly into the Main World at `document_start`).
 
-### 3. Background Service Worker (`background.js`)
+### 3. Background Service Worker (`background.ts`)
 - Manages extension lifecycle, tab activations, and navigation completions.
 - Queries frame origins through `chrome.webNavigation.getAllFrames()` to verify origin trustworthiness.
 - Maintains the active tab's toolbar badge, displaying the number of active WebMCP tools.
 - Coordinates multi-frame ID resolution (`GET_FRAME_ID`) for cross-frame tool routing.
 
-### 4. Side Panel UI (`sidebar.js` & `sidebar.html`)
+### 4. Side Panel UI (`sidebar.ts` & `sidebar.html`)
 - Serves as the primary user interface inside Chrome's native Side Panel.
 - **In-UI Settings & Diagnostic Probe**: Collapsible panel housing provider/model selection, API keys, Base URLs, safety toggles, and the "⚡ Test Connection" latency probe.
 - **Collapsible Tools Accordion**: Compact, expandable pane displaying discovered WebMCP tools, cross-origin toggles, and manual tool execution (`toolNames`, `inputArgsText`, `executeBtn`).
 - **Complete Chat Window**: Message stream with user bubbles, assistant cards, in-stream expandable tool activity cards, docked bottom input bar, and live token usage badges (total tokens, in/out breakdown, and cached token pills).
 - Hosts the **Guarded Execution Gate** (`guardedExecute`), intercepting all model-driven tool calls.
 
-### 5. Options Page (`options.js` & `options.html`)
+### 5. Options Page (`options.ts` & `options.html`)
 - Dedicated full-page settings interface accessible from Chrome's extension manager.
 - Validates provider endpoints: enforces HTTPS (or loopback HTTP) before persisting to storage.
 - Includes the same "⚡ Test Connection" diagnostic probe for verifying credentials across all providers.
 - Toggles security features such as cross-origin tool discovery and execution confirmation prompts.
 
-### 6. Encrypted Storage Vault (`crypto.js` & `storage.js`)
+### 6. Encrypted Storage Vault (`crypto.ts` & `storage.ts`)
 - Generates a 256-bit AES-GCM master key marked `extractable: false` stored in extension IndexedDB (`webmcp_darshan_secure_vault`).
 - Automatically encrypts sensitive provider keys (`geminiApiKey`, `openaiApiKey`, `customApiKey`) with a fresh 12-byte IV per write before saving to `chrome.storage.local`.
 - Transparently decrypts credentials into memory upon `loadSettings()`, preventing plain text key storage on disk.
 
-### 7. Connection Diagnostic Probe (`connection-tester.js`)
+### 7. Connection Diagnostic Probe (`connection-tester.ts`)
 - Performs lightweight, single-turn probe pings across Gemini, OpenAI, and Custom endpoints.
 - Measures round-trip network latency in milliseconds and verifies authentication before saving or executing prompts.
 
-### 8. Built-in Tool Modules (`tools.js`, `page-read.js`, `web/`, `decision/`, `dictionary/`, `math/`)
-- `tools.js` is the unified registry: `buildAgentTools()` merges page tools with built-ins and `executeRouted()` dispatches by `routeTool(name, frameId)` into `page`, `read`, `dictionary`, `math`, `web`, or `decision`.
-- `page-read.js` provides `builtin_read_page` (self-contained `extractPage` run through `chrome.scripting.executeScript`) plus a per-turn `createPageBudget()`.
-- `web/` exposes exactly one active search provider (`web/registry.js`) and enforces an `web/egress-guard.js` approval for hosts outside the active tab or the user's message, with `web/url-guard.js` blocking loopback/private targets.
-- `decision/` adapts Gemini, OpenAI, and Jev (`decision/jev.js`) to typed `yes_no` / `choice` / `score` answers, exposed as `builtin_decide` when `decisionAsTool` is set.
+### 8. Built-in Tool Modules (`tools.ts`, `page-read.ts`, `web/`, `decision/`, `dictionary/`, `math/`)
+- `tools.ts` is the unified registry: `buildAgentTools()` merges page tools with built-ins and `executeRouted()` dispatches by `routeTool(name, frameId)` into `page`, `read`, `dictionary`, `math`, `web`, or `decision`.
+- `page-read.ts` provides `builtin_read_page` (self-contained `extractPage` run through `chrome.scripting.executeScript`) plus a per-turn `createPageBudget()`.
+- `web/` exposes exactly one active search provider (`web/registry.ts`) and enforces an `web/egress-guard.ts` approval for hosts outside the active tab or the user's message, with `web/url-guard.ts` blocking loopback/private targets.
+- `decision/` adapts Gemini, OpenAI, and Jev (`decision/jev.ts`) to typed `yes_no` / `choice` / `score` answers, exposed as `builtin_decide` when `decisionAsTool` is set.
 - `dictionary/` and `math/` are keyless tools (`builtin_define_word`, `builtin_calculate`) with per-turn call budgets.
 
-### 9. Shared Helpers (`approval.js`, `date-suffix.js`, `doc-theme.js`)
-- `approval.js` implements the 60-second timed-approval helper (`askWithTimeout`) reused by the guarded-execution and egress gates.
-- `date-suffix.js` stamps current month/year onto prompts and search queries (`datedQuery`, `fillDate`).
-- `doc-theme.js` applies the persisted `data-theme` to the extension's standalone document pages (`privacy.html`, `terms.html`).
+### 9. Shared Helpers (`approval.ts`, `date-suffix.ts`, `doc-theme.ts`)
+- `approval.ts` implements the 60-second timed-approval helper (`askWithTimeout`) reused by the guarded-execution and egress gates.
+- `date-suffix.ts` stamps current month/year onto prompts and search queries (`datedQuery`, `fillDate`).
+- `doc-theme.ts` applies the persisted `data-theme` to the extension's standalone document pages (`privacy.html`, `terms.html`).
 
 ## Context Boundary Invariants
 

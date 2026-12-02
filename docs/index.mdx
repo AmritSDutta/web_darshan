@@ -22,7 +22,7 @@ The repository includes a local playground environment with a WebMCP polyfill, a
 - **Built-in Page Reading, Web Search & Decision Models**: Includes `builtin_read_page` (via `chrome.scripting.executeScript`), single-provider web search (Tavily, Firecrawl, TinyFish) with an egress approval guard, and typed decision models (`builtin_decide` via Gemini or OpenAI, with a Jev adapter kept in code but hidden from the Options UI).
 - **Keyless Dictionary & Calculator**: `builtin_define_word` (via `api.dictionaryapi.dev`) and `builtin_calculate` (via `api.mathjs.org`) need no API key and are capped per turn.
 - **Safe Markdown Replies**: Renders assistant responses using `markdown-it`'s token stream (`html: false`, zero `innerHTML`) bundled via `esbuild`.
-- **In-Page Visibility Banner & Pause/Resume**: Draws an isolated Shadow DOM banner (`extension/page-banner.js`) on the active tab when visible, with a per-tab **⏸ / ▶** header toggle (`extension/pause.js`) to pause page reading and page tools on demand.
+- **In-Page Visibility Banner & Pause/Resume**: Draws an isolated Shadow DOM banner (`extension/page-banner.ts`) on the active tab when visible, with a per-tab **⏸ / ▶** header toggle (`extension/pause.ts`) to pause page reading and page tools on demand.
 
 ## System Topology
 
@@ -43,56 +43,59 @@ flowchart TD
 
 ## Repository Structure
 
+`extension/` contains the TypeScript sources; `extension/dist/` contains the built JavaScript bundles loaded by `manifest.json`.
+
 <Tree>
   <Tree.Folder name="extension" defaultOpen>
     <Tree.File name="manifest.json" highlight />
-    <Tree.File name="background.js" />
-    <Tree.File name="content.js" />
-    <Tree.File name="injected.js" highlight />
+    <Tree.File name="background.ts" />
+    <Tree.File name="content.ts" />
+    <Tree.File name="injected.ts" highlight />
     <Tree.File name="sidebar.html" />
-    <Tree.File name="sidebar.js" highlight />
+    <Tree.File name="sidebar.ts" highlight />
     <Tree.File name="options.html" />
-    <Tree.File name="options.js" />
+    <Tree.File name="options.ts" />
     <Tree.File name="styles.css" />
-    <Tree.File name="providers.js" />
-    <Tree.File name="connection-tester.js" highlight />
-    <Tree.File name="crypto.js" highlight />
-    <Tree.File name="schema.js" />
-    <Tree.File name="storage.js" />
-    <Tree.File name="utils.js" />
-    <Tree.File name="approval.js" />
-    <Tree.File name="date-suffix.js" />
-    <Tree.File name="doc-theme.js" />
-    <Tree.File name="page-read.js" />
-    <Tree.File name="page-banner.js" />
-    <Tree.File name="pause.js" />
-    <Tree.File name="tools.js" />
-    <Tree.File name="markdown.js" />
+    <Tree.File name="providers.ts" />
+    <Tree.File name="connection-tester.ts" highlight />
+    <Tree.File name="crypto.ts" highlight />
+    <Tree.File name="schema.ts" />
+    <Tree.File name="storage.ts" />
+    <Tree.File name="types.ts" />
+    <Tree.File name="utils.ts" />
+    <Tree.File name="approval.ts" />
+    <Tree.File name="date-suffix.ts" />
+    <Tree.File name="doc-theme.ts" />
+    <Tree.File name="page-read.ts" />
+    <Tree.File name="page-banner.ts" />
+    <Tree.File name="pause.ts" />
+    <Tree.File name="tools.ts" />
+    <Tree.File name="markdown.ts" />
     <Tree.File name="privacy.html" />
     <Tree.File name="terms.html" />
     <Tree.Folder name="dictionary">
-      <Tree.File name="index.js" />
+      <Tree.File name="index.ts" />
     </Tree.Folder>
     <Tree.Folder name="math">
-      <Tree.File name="index.js" />
+      <Tree.File name="index.ts" />
     </Tree.Folder>
     <Tree.Folder name="web">
-      <Tree.File name="registry.js" />
-      <Tree.File name="egress-guard.js" />
-      <Tree.File name="http.js" />
-      <Tree.File name="tavily.js" />
-      <Tree.File name="firecrawl.js" />
-      <Tree.File name="tinyfish.js" />
-      <Tree.File name="url-guard.js" />
-      <Tree.File name="result.js" />
+      <Tree.File name="registry.ts" />
+      <Tree.File name="egress-guard.ts" />
+      <Tree.File name="http.ts" />
+      <Tree.File name="tavily.ts" />
+      <Tree.File name="firecrawl.ts" />
+      <Tree.File name="tinyfish.ts" />
+      <Tree.File name="url-guard.ts" />
+      <Tree.File name="result.ts" />
     </Tree.Folder>
     <Tree.Folder name="decision">
-      <Tree.File name="index.js" />
-      <Tree.File name="jev.js" />
-      <Tree.File name="gemini.js" />
-      <Tree.File name="openai.js" />
-      <Tree.File name="tool.js" />
-      <Tree.File name="common.js" />
+      <Tree.File name="index.ts" />
+      <Tree.File name="jev.ts" />
+      <Tree.File name="gemini.ts" />
+      <Tree.File name="openai.ts" />
+      <Tree.File name="tool.ts" />
+      <Tree.File name="common.ts" />
     </Tree.Folder>
     <Tree.Folder name="icons">
       <Tree.File name="icon16.png" />
@@ -104,6 +107,7 @@ flowchart TD
       <Tree.File name="background.js" />
       <Tree.File name="sidebar.js" />
       <Tree.File name="options.js" />
+      <Tree.File name="doc-theme.js" />
       <Tree.File name="content.js" />
       <Tree.File name="injected.js" />
     </Tree.Folder>

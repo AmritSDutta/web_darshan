@@ -3,16 +3,16 @@ import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 
-import { encodeToolName, decodeToolName, isTrustworthyUrl } from "../extension/utils.js";
+import { encodeToolName, decodeToolName, isTrustworthyUrl } from "../extension/utils.ts";
 import {
   generateTemplateFromSchema,
   toGeminiDeclarations,
   toOpenAITools,
-} from "../extension/schema.js";
-import { cappedResult } from "../extension/providers.js";
-import { encryptString, decryptString, isEncrypted } from "../extension/crypto.js";
-import { providerReady } from "../extension/storage.js";
-import { testProviderConnection } from "../extension/connection-tester.js";
+} from "../extension/schema.ts";
+import { cappedResult } from "../extension/providers.ts";
+import { encryptString, decryptString, isEncrypted } from "../extension/crypto.ts";
+import { providerReady } from "../extension/storage.ts";
+import { testProviderConnection } from "../extension/connection-tester.ts";
 
 console.log("Running 10 Major Use Case Hermetic Tests...\n");
 

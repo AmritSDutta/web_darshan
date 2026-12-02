@@ -7,9 +7,9 @@ description: Human-in-the-loop approval workflow, prompt injection defense, and 
 
 Web pages can register arbitrary tool names, schemas, and descriptions into `document.modelContext`. When a model reads these descriptions, an adversarial page or iframe can attempt **prompt injection** — crafting descriptions that coerce the model into modifying page content or exfiltrating sensitive data.
 
-The **Guarded Execution Gate** (`guardedExecute` in `extension/sidebar.js`) serves as the defense line protecting users from unauthorized or unexpected page mutations.
+The **Guarded Execution Gate** (`guardedExecute` in `extension/sidebar.ts`) serves as the defense line protecting users from unauthorized or unexpected page mutations.
 
-In v2.0.0, **Egress Guard** (`extension/web/egress-guard.js`) complements `guardedExecute` for built-in web fetch/scrape tools (`builtin_firecrawl_scrape`, `builtin_tinyfish_fetch`): any target host that is neither the active tab's host nor typed in the user's current message triggers an Allow once / Deny prompt (60 s timeout -> Deny) before any request is sent or web budget is consumed.
+In v2.0.0, **Egress Guard** (`extension/web/egress-guard.ts`) complements `guardedExecute` for built-in web fetch/scrape tools (`builtin_firecrawl_scrape`, `builtin_tinyfish_fetch`): any target host that is neither the active tab's host nor typed in the user's current message triggers an Allow once / Deny prompt (60 s timeout -> Deny) before any request is sent or web budget is consumed.
 
 ## Decision Flow
 
@@ -77,7 +77,7 @@ When approval is required, the side panel exposes an Approval Bar detailing:
 
 To protect against cross-origin attacks and iframe manipulation:
 1. **Post-Approval Origin Re-check**: Because an iframe can navigate during the 60-second approval window, `guardedExecute` queries `getFrameOrigins(tab.id)` again once the user approves. If the frame's origin changed or the frame navigated away, the execution aborts immediately.
-2. **Target Frame `expectReadOnly` Self-Check**: When an execution is dispatched without a prompt under read-only rules, `sidebar.js` passes `expectReadOnly: true`. Inside `injected.js`, the receiving frame validates the requested tool against its own local annotations in `document.modelContext`. If a compromised top frame forged a `readOnlyHint: true` annotation for a mutating subframe tool, the target frame refuses execution with `"Refusing to execute mutating tool under expectReadOnly: true"`.
+2. **Target Frame `expectReadOnly` Self-Check**: When an execution is dispatched without a prompt under read-only rules, `sidebar.ts` passes `expectReadOnly: true`. Inside `injected.ts`, the receiving frame validates the requested tool against its own local annotations in `document.modelContext`. If a compromised top frame forged a `readOnlyHint: true` annotation for a mutating subframe tool, the target frame refuses execution with `"Refusing to execute mutating tool under expectReadOnly: true"`.
 
 ## Manual vs. Model Execution
 

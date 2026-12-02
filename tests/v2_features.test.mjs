@@ -3,19 +3,19 @@ import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { buildAgentTools, routeTool, executeRouted } from "../extension/tools.js";
-import { toGeminiDeclarations, toOpenAITools } from "../extension/schema.js";
-import { extractPage, pageReadResult, createPageBudget, PAGE_READ_CHUNK } from "../extension/page-read.js";
-import { activeWebIntegration, executeWebTool, resetWebToolBudget } from "../extension/web/registry.js";
-import { createEgressGuard, hostsInText } from "../extension/web/egress-guard.js";
-import { decide, executeDecisionTool, resetDecisionToolBudget } from "../extension/decision/index.js";
-import { executeDictionaryTool, resetDictionaryToolBudget } from "../extension/dictionary/index.js";
-import { executeMathTool, resetMathToolBudget } from "../extension/math/index.js";
-import { renderMarkdown, isSafeLink, MAX_DEPTH } from "../extension/markdown.js";
-import { testProviderConnection } from "../extension/connection-tester.js";
-import { sendPrompt } from "../extension/providers.js";
-import { createPageBanner } from "../extension/page-banner.js";
-import { createPauseStore, mountPauseButton, renderPausedNotice } from "../extension/pause.js";
+import { buildAgentTools, routeTool, executeRouted } from "../extension/tools.ts";
+import { toGeminiDeclarations, toOpenAITools } from "../extension/schema.ts";
+import { extractPage, pageReadResult, createPageBudget, PAGE_READ_CHUNK } from "../extension/page-read.ts";
+import { activeWebIntegration, executeWebTool, resetWebToolBudget } from "../extension/web/registry.ts";
+import { createEgressGuard, hostsInText } from "../extension/web/egress-guard.ts";
+import { decide, executeDecisionTool, resetDecisionToolBudget } from "../extension/decision/index.ts";
+import { executeDictionaryTool, resetDictionaryToolBudget } from "../extension/dictionary/index.ts";
+import { executeMathTool, resetMathToolBudget } from "../extension/math/index.ts";
+import { renderMarkdown, isSafeLink, MAX_DEPTH } from "../extension/markdown.ts";
+import { testProviderConnection } from "../extension/connection-tester.ts";
+import { sendPrompt } from "../extension/providers.ts";
+import { createPageBanner } from "../extension/page-banner.ts";
+import { createPauseStore, mountPauseButton, renderPausedNotice } from "../extension/pause.ts";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -226,6 +226,15 @@ console.log("Running v2.0.0 Feature Test Suite...\n");
   assert.ok(optionsHtml.includes('id="panel-decision"'));
   assert.ok(!optionsHtml.includes('<option value="jev">'));
   assert.ok(!/\sstyle=/.test(optionsHtml));
+
+  for (const f of ["extension/sidebar.ts", "extension/options.ts"]) {
+    const src = readFileSync(join(ROOT, f), "utf8");
+    assert.match(
+      src,
+      /const \$id = \(id: string\): any => document\.getElementById\(id\);/,
+      `${f} $id helper must call document.getElementById, not itself`,
+    );
+  }
 
   const origFetch2 = globalThis.fetch;
   try {

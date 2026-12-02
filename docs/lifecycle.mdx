@@ -13,7 +13,7 @@ Tool discovery begins whenever a tab navigates, an iframe loads, or the user cli
 
 ```mermaid
 flowchart TD
-  Event["Tab Activation or Navigation Event"] --> SW["Service Worker (background.js)"]
+  Event["Tab Activation or Navigation Event"] --> SW["Service Worker (background.ts)"]
   SW --> Query["chrome.webNavigation.getAllFrames(tabId)"]
   Query --> Filter["Filter Trustworthy Origins (HTTPS / loopback)"]
   Filter --> OptIn{"includeCrossOriginTools Enabled?"}
@@ -21,7 +21,7 @@ flowchart TD
   OptIn -->|No| LocalOnly["Omit fromOrigins (Same-Origin Only)"]
   Origins --> Msg["Send LIST_TOOLS to Content Script (frameId: 0)"]
   LocalOnly --> Msg
-  Msg --> Post["window.postMessage to injected.js"]
+  Msg --> Post["window.postMessage to injected.ts"]
   Post --> MC["mc.getTools({ fromOrigins })"]
   MC --> Normalize["Normalize Annotations & Map Frame IDs"]
   Normalize --> Return["Return Serialized Tools to Side Panel"]
@@ -30,12 +30,12 @@ flowchart TD
 
 ### Steps in Discovery
 
-1. **Origin Resolution**: `background.js` inspects all frames in the tab via `chrome.webNavigation.getAllFrames()`. It drops insecure HTTP origins (retaining only HTTPS and loopback addresses `localhost`, `127.0.0.1`, `[::1]`).
+1. **Origin Resolution**: `background.ts` inspects all frames in the tab via `chrome.webNavigation.getAllFrames()`. It drops insecure HTTP origins (retaining only HTTPS and loopback addresses `localhost`, `127.0.0.1`, `[::1]`).
 2. **Opt-In Gate**: If **Include tools from other origins** is enabled in settings, the resolved list of origins is passed in `fromOrigins`. Otherwise, `fromOrigins` is omitted, restricting tools to the top frame's origin.
-3. **Main World Query**: `content.js` issues a `postMessage` with action `LIST_TOOLS`. Inside `injected.js`, `document.modelContext.getTools()` is invoked.
-4. **Frame Attribution**: For each tool, if `tool.window !== window`, `injected.js` queries the subframe via `GET_FRAME_ID` to determine its true frame ID.
-5. **Annotation Normalization**: `injected.js` extracts `readOnlyHint`, `consequentialHint`, and `untrustedContentHint`. Only explicit boolean `true` values are accepted.
-6. **Badge & UI Update**: The serialized tool array is delivered to `sidebar.js`. The extension updates the toolbar badge with the tool count and renders the tool table.
+3. **Main World Query**: `content.ts` issues a `postMessage` with action `LIST_TOOLS`. Inside `injected.ts`, `document.modelContext.getTools()` is invoked.
+4. **Frame Attribution**: For each tool, if `tool.window !== window`, `injected.ts` queries the subframe via `GET_FRAME_ID` to determine its true frame ID.
+5. **Annotation Normalization**: `injected.ts` extracts `readOnlyHint`, `consequentialHint`, and `untrustedContentHint`. Only explicit boolean `true` values are accepted.
+6. **Badge & UI Update**: The serialized tool array is delivered to `sidebar.ts`. The extension updates the toolbar badge with the tool count and renders the tool table.
 
 ## 2. Tool Execution Lifecycle
 
@@ -66,7 +66,7 @@ flowchart TD
   Manual --> ExecMutating
   ExecReadOnly --> Bridge["Send EXECUTE_TOOL message to target frame"]
   ExecMutating --> Bridge
-  Bridge --> TargetCheck{"injected.js verifies expectReadOnly vs tool annotations"}
+  Bridge --> TargetCheck{"injected.ts verifies expectReadOnly vs tool annotations"}
   TargetCheck -->|Mutating under expectReadOnly| FailTarget["Throw Error: Refusing mutating tool execution"]
   TargetCheck -->|Allowed| MC["document.modelContext.executeTool(tool, args)"]
   MC --> Cap["Cap result at 32,000 characters (cappedResult)"]
@@ -79,7 +79,7 @@ flowchart TD
 2. **Cross-Origin Enforcement**: If the tool belongs to a subframe with an origin different from the top frame, execution is blocked unless the user explicitly enabled **Include tools from other origins**.
 3. **Approval Gating**: Read-only tools proceed immediately with `expectReadOnly: true`. Mutating tools trigger the side panel approval bar displaying full scrollable arguments and a 60-second timeout.
 4. **Post-Approval Drift Check**: When the user approves a tool call, `guardedExecute` re-fetches frame origins. If the target frame navigated during the prompt, execution is aborted.
-5. **Target Frame Verification**: `content.js` relays `expectReadOnly` to `injected.js`. The target frame checks its genuine tool declaration; if `expectReadOnly: true` but the tool lacks `readOnlyHint: true` (or has `consequentialHint: true`), execution is rejected.
+5. **Target Frame Verification**: `content.ts` relays `expectReadOnly` to `injected.ts`. The target frame checks its genuine tool declaration; if `expectReadOnly: true` but the tool lacks `readOnlyHint: true` (or has `consequentialHint: true`), execution is rejected.
 6. **Result Truncation**: Execution outputs are capped at 32,000 characters (`MAX_RESULT_CHARS`) via `cappedResult()` to prevent context exhaustion.
 
 ## 3. Tab Switching & Memory Isolation
@@ -87,5 +87,5 @@ flowchart TD
 To prevent prompt injection payloads from tab A influencing actions on tab B:
 
 - **Tools Tab Pinning (`toolsTabId`)**: Recorded when tools are listed. Any execution attempt where `tab.id !== toolsTabId` throws an error prompting the user to wait for tool refresh.
-- **Chat History Scoping (`historyTabId`)**: When a user submits a prompt, `sidebar.js` checks if the target tab matches `historyTabId`. If the user switched tabs, `history` is automatically cleared.
+- **Chat History Scoping (`historyTabId`)**: When a user submits a prompt, `sidebar.ts` checks if the target tab matches `historyTabId`. If the user switched tabs, `history` is automatically cleared.
 - **Session Allowance Reset**: Clicking between tabs triggers `chrome.tabs.onActivated`, which immediately purges the `allowedOrigins` set. Even if the user selected **Always allow from this origin**, switching away resets all tool approvals.

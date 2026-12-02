@@ -30,7 +30,7 @@ The extension declares the following permissions in `extension/manifest.json`:
 | Permission | Purpose & Technical Requirement |
 | --- | --- |
 | `sidePanel` | Renders the primary user interface alongside web content, allowing side-by-side inspection without obstructing page layout. |
-| `scripting` | Injects `content.js` dynamically on extension installation and injects the frame ID listener into subframes. |
+| `scripting` | Injects `dist/content.js` dynamically on extension installation and injects the frame ID listener into subframes. |
 | `webNavigation` | Queries frame topologies (`getAllFrames`) to map frame IDs to origins and verify origin trustworthiness before listing tools. |
 | `storage` | Persists user preferences, provider choices, and API keys securely in `chrome.storage.local`. |
 | `<all_urls>` | Enables inspection on any web page where a developer or user chooses to run WebMCP tools. |
@@ -51,7 +51,7 @@ During the November 2026 security audit, permissions and resource exposures were
 ### 3. Removal of `web_accessible_resources` (Fingerprinting Defense)
 - **Original Usage**: `manifest.json` exposed `extension/injected.js` under `web_accessible_resources`.
 - **Why It Was Removed**: Any arbitrary web page could fetch `chrome-extension://<id>/extension/injected.js` to detect whether the user has the extension installed.
-- **Remediation**: `injected.js` is injected directly into the Main World via the manifest's `content_scripts` (with `"world": "MAIN"`) and via `chrome.scripting.executeScript` in `background.js` during extension reload/installation. Neither path requires a web-accessible declaration. It was deleted from `manifest.json` to eliminate extension fingerprinting.
+- **Remediation**: `dist/injected.js` is injected directly into the Main World via the manifest's `content_scripts` (with `"world": "MAIN"`) and via `chrome.scripting.executeScript` in `dist/background.js` during extension reload/installation. Neither path requires a web-accessible declaration. It was deleted from `manifest.json` to eliminate extension fingerprinting.
 
 ## Content Security Policy (CSP)
 

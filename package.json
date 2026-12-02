@@ -8,7 +8,8 @@
     "start": "node server.js",
     "dev": "node server.js",
     "build": "node scripts/build.mjs",
-    "test": "node tests/security_remediation.test.mjs && node tests/major_usecases.test.mjs && node tests/v2_features.test.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node scripts/build.mjs && node --experimental-strip-types tests/security_remediation.test.mjs && node --experimental-strip-types tests/major_usecases.test.mjs && node --experimental-strip-types tests/v2_features.test.mjs",
     "package": "node scripts/build.mjs && node scripts/package-extension.mjs",
     "docs:dev": "docs7 dev docs"
   },
@@ -16,6 +17,9 @@
     "markdown-it": "^14.1.0"
   },
   "devDependencies": {
-    "esbuild": "^0.25.0"
+    "@types/markdown-it": "^14.2.0",
+    "chrome-types": "^0.1.467",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.9.3"
   }
 }

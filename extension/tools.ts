@@ -1,0 +1,78 @@
+// Unified tool list and routing for page tools and built-in tools (page read, web search, decision).
+
+import { capTools } from "./schema.ts";
+import type { ExtensionSettings, WebMcpTool } from "./types.ts";
+import { PAGE_READ_TOOL, isPageReadTool } from "./page-read.ts";
+import { getWebTools, isWebTool, executeWebTool } from "./web/registry.ts";
+import { getDecisionTools, isDecisionTool, executeDecisionTool } from "./decision/index.ts";
+import { getDictionaryTools, isDictionaryTool, executeDictionaryTool } from "./dictionary/index.ts";
+import { getMathTools, isMathTool, executeMathTool } from "./math/index.ts";
+
+const asBuiltin = (tool: WebMcpTool): WebMcpTool => ({ ...tool, source: "builtin" });
+
+export function buildAgentTools({ pageTools = [], settings = {} as ExtensionSettings, canReadPage = false }: { pageTools?: WebMcpTool[]; settings?: ExtensionSettings; canReadPage?: boolean } = {}): WebMcpTool[] {
+  const page: WebMcpTool[] = (pageTools || []).map((t) => ({ ...t, source: "page" as const }));
+  const builtIns = [
+    ...(canReadPage ? [PAGE_READ_TOOL] : []),
+    ...getDictionaryTools(),
+    ...getMathTools(),
+    ...getWebTools(settings),
+    ...getDecisionTools(settings),
+  ].map(asBuiltin);
+  return capTools([...page, ...builtIns]);
+}
+
+export function routeTool(name: string, frameId: number | null | undefined): "page" | "read" | "dictionary" | "math" | "web" | "decision" {
+  if (frameId !== null && frameId !== undefined) return "page";
+  if (isPageReadTool(name)) return "read";
+  if (isDictionaryTool(name)) return "dictionary";
+  if (isMathTool(name)) return "math";
+  if (isWebTool(name)) return "web";
+  if (isDecisionTool(name)) return "decision";
+  return "page";
+}
+
+export async function executeRouted({
+  name,
+  args,
+  frameId,
+  settings,
+  runPage,
+  runRead,
+  runWeb = executeWebTool,
+  runDecision = executeDecisionTool,
+  runDictionary = executeDictionaryTool,
+  runMath = executeMathTool,
+  egress,
+}: {
+  name: string;
+  args: Record<string, unknown>;
+  frameId: number | null | undefined;
+  settings: ExtensionSettings;
+  runPage: (name: string, args: Record<string, unknown>, frameId: number) => Promise<unknown>;
+  runRead?: (args: Record<string, unknown>) => Promise<unknown>;
+  runWeb?: (name: string, args: Record<string, unknown>, settings: ExtensionSettings) => Promise<unknown>;
+  runDecision?: (name: string, args: unknown, settings: ExtensionSettings) => Promise<unknown>;
+  runDictionary?: (name: string, args: unknown, settings: ExtensionSettings) => Promise<unknown>;
+  runMath?: (name: string, args: unknown) => Promise<unknown>;
+  egress?: { run(name: string, args: Record<string, unknown>, execute: () => Promise<unknown>): Promise<unknown> };
+}) {
+  switch (routeTool(name, frameId)) {
+    case "read":
+      if (typeof runRead !== "function") throw new Error("Reading the page is not available.");
+      return runRead(args ?? {});
+    case "dictionary":
+      return runDictionary(name, args ?? {}, settings);
+    case "math":
+      return runMath(name, args ?? {});
+    case "web": {
+      const run = () => runWeb(name, args ?? {}, settings);
+      return egress ? egress.run(name, args ?? {}, run) : run();
+    }
+    case "decision":
+      return runDecision(name, args ?? {}, settings);
+    case "page":
+    default:
+      return runPage(name, args ?? {}, frameId ?? 0);
+  }
+}

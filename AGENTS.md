@@ -17,19 +17,19 @@ The extension is loaded unpacked from `extension/`. The playground is served fro
 ## Architecture
 
 - `extension/manifest.json` defines the MV3 extension, permissions, side panel, options page, content script, and service worker.
-- `extension/background.js` coordinates tabs, frames, and tool discovery from the service worker.
-- `extension/content.js` bridges the extension to the page (`extension/injected.js` runs in the main world).
-- `extension/injected.js` communicates with `document.modelContext` in the page context.
-- `extension/sidebar.html` and `extension/sidebar.js` implement the side panel, tool listing, manual execution, and text requests. Tool calls requested by the model pass through `guardedExecute`, which applies the approval prompt and the tab check.
-- `extension/providers.js` implements Gemini, OpenAI, and OpenAI-compatible text requests with live token usage and cached token tracking.
-- `extension/connection-tester.js` performs single-turn probe pings across providers to verify credentials and measure round-trip latency.
-- `extension/crypto.js` provides AES-GCM-256 encryption for stored credentials using the Web Cryptography API and a non-extractable master key stored in IndexedDB.
-- `extension/storage.js` contains provider defaults, supported models, and Chrome local-storage helpers with transparent encryption/decryption.
+- `extension/background.ts` coordinates tabs, frames, and tool discovery from the service worker.
+- `extension/content.ts` bridges the extension to the page (`extension/injected.ts` runs in the main world).
+- `extension/injected.ts` communicates with `document.modelContext` in the page context.
+- `extension/sidebar.html` and `extension/sidebar.ts` implement the side panel, tool listing, manual execution, and text requests. Tool calls requested by the model pass through `guardedExecute`, which applies the approval prompt and the tab check.
+- `extension/providers.ts` implements Gemini, OpenAI, and OpenAI-compatible text requests with live token usage and cached token tracking.
+- `extension/connection-tester.ts` performs single-turn probe pings across providers to verify credentials and measure round-trip latency.
+- `extension/crypto.ts` provides AES-GCM-256 encryption for stored credentials using the Web Cryptography API and a non-extractable master key stored in IndexedDB.
+- `extension/storage.ts` contains provider defaults, supported models, and Chrome local-storage helpers with transparent encryption/decryption.
 - `extension/styles.css` implements the appearance system with 6 theme palettes (Aurora, Ocean Teal, Sunset Cyberpunk, Haunted, Vibrant Light, Classic Dark) applied via `data-theme` on extension roots, and uses Lora serif font for UI text.
-- `extension/utils.js` resolves frame origins from `webNavigation`, checks whether a URL is trustworthy, and encodes tool names.
-- `extension/schema.js` normalizes tool schemas, applies `capTools()` (max 20 tools, 40,000 characters total across names/descriptions/schemas), and converts tools to Gemini/OpenAI shapes.
-- `extension/tools.js` unifies page tools with built-ins (`page-read`, `web`, `decision`, `dictionary`, `math`) via `buildAgentTools()` and dispatches execution through `executeRouted()`.
-- `extension/approval.js` implements the 60-second timed approval helper (`askWithTimeout`) reused by guarded execution and the egress guard; `extension/date-suffix.js` stamps the current month/year onto prompts and search queries; `extension/doc-theme.js` applies persisted themes to standalone doc pages (`privacy.html`, `terms.html`).
+- `extension/utils.ts` resolves frame origins from `webNavigation`, checks whether a URL is trustworthy, and encodes tool names.
+- `extension/schema.ts` normalizes tool schemas, applies `capTools()` (max 20 tools, 40,000 characters total across names/descriptions/schemas), and converts tools to Gemini/OpenAI shapes.
+- `extension/tools.ts` unifies page tools with built-ins (`page-read`, `web`, `decision`, `dictionary`, `math`) via `buildAgentTools()` and dispatches execution through `executeRouted()`.
+- `extension/approval.ts` implements the 60-second timed approval helper (`askWithTimeout`) reused by guarded execution and the egress guard; `extension/date-suffix.ts` stamps the current month/year onto prompts and search queries; `extension/doc-theme.ts` applies persisted themes to standalone doc pages (`privacy.html`, `terms.html`).
 - `public/js/webmcp-polyfill.js` provides `document.modelContext` for the local playground.
 - `public/js/playground.js` registers and exercises the sample tools.
 - `server.js` is a small static HTTP server with no external dependencies.
@@ -39,26 +39,27 @@ The extension is loaded unpacked from `extension/`. The playground is served fro
 
 ## Runtime and build model
 
-- `package.json` uses `markdown-it` (runtime) and `esbuild` (dev) via `scripts/build.mjs` (`npm run build`), which bundles `extension/` entrypoints into `extension/dist/`.
+- `package.json` uses `markdown-it` (runtime) and `esbuild`, `typescript`, `chrome-types`, `@types/markdown-it` (dev). Extension sources are TypeScript (`extension/**/*.ts`); `scripts/build.mjs` (`npm run build`) bundles them into `extension/dist/`.
+- `npm run typecheck` runs `tsc --noEmit` against `extension/**/*.ts` using the `chrome-types` definitions.
 - `npm start` and `npm run dev` both run `node server.js`.
-- `npm test` runs `tests/security_remediation.test.mjs`, `tests/major_usecases.test.mjs`, and `tests/v2_features.test.mjs`.
+- `npm test` builds the bundles, then runs `tests/security_remediation.test.mjs`, `tests/major_usecases.test.mjs`, and `tests/v2_features.test.mjs` with `node --experimental-strip-types` so the tests can import the TypeScript sources directly.
 - The server serves only `public/`; extension files are loaded by Chrome directly.
 - The default playground port is 8000 and can be overridden with `PORT`. The server binds to `127.0.0.1` by default; `HOST` overrides the address.
 
 ## Important invariants
 
 - Keep the extension compatible with Manifest V3 and the minimum Chrome version declared in `extension/manifest.json`.
-- Preserve the page/extension boundary: page-context WebMCP access belongs in `injected.js`; extension APIs belong in content scripts, the service worker, or extension pages.
+- Preserve the page/extension boundary: page-context WebMCP access belongs in `injected.ts`; extension APIs belong in content scripts, the service worker, or extension pages.
 - Tool calls may originate from multiple frames. Preserve frame identity when discovering, displaying, or executing tools.
 - Cross-origin tool discovery is opt-in: pass `fromOrigins` only when `includeCrossOriginTools` is on, and only with potentially-trustworthy origins.
-- Every model-initiated tool call goes through `guardedExecute` in `sidebar.js`. Only the manual Execute button may call `executeTool` directly. `guardedExecute` dynamically refreshes frame origins from `webNavigation` before prompting and re-checks post-approval to prevent origin drift. Mutating tools in subframes cannot be executed under `expectReadOnly: true`.
+- Every model-initiated tool call goes through `guardedExecute` in `sidebar.ts`. Only the manual Execute button may call `executeTool` directly. `guardedExecute` dynamically refreshes frame origins from `webNavigation` before prompting and re-checks post-approval to prevent origin drift. Mutating tools in subframes cannot be executed under `expectReadOnly: true`.
 - Tool declarations are strictly bounded by `capTools()` to at most 20 tools and 40,000 characters total across all tools.
 - Base URLs are universally verified with `assertSecureBaseUrl()`.
 - Everything that arrives from the page bridge is untrusted. Render it with `textContent`, never `innerHTML`.
 - Tool calls and chat history belong to the tab whose tools are listed (`toolsTabId`); they must not carry over to another tab.
-- Provider-specific request and tool schemas are centralized in `providers.js` and `schema.js`; update all affected provider paths when changing the tool shape, including the approval gate.
+- Provider-specific request and tool schemas are centralized in `providers.ts` and `schema.ts`; update all affected provider paths when changing the tool shape, including the approval gate.
 - Extension pages run under the CSP in `extension/manifest.json`: no inline script, no inline style, no remote subresources. Keep styles in CSS files and toggle classes instead of `style.display`.
-- The extension's theme engine applies strictly to extension pages (`sidebar.html`, `options.html`); never inject theme styles, CSS overrides, or visual modifications into inspected web pages or the local playground (aside from the isolated Shadow DOM visibility banner in `page-banner.js`).
+- The extension's theme engine applies strictly to extension pages (`sidebar.html`, `options.html`); never inject theme styles, CSS overrides, or visual modifications into inspected web pages or the local playground (aside from the isolated Shadow DOM visibility banner in `page-banner.ts`).
 - API keys and provider settings must remain in `chrome.storage.local`; never hardcode credentials or commit secrets.
 - Keep the playground usable without native WebMCP by maintaining the polyfill contract.
 
@@ -77,12 +78,13 @@ Use the smallest relevant checks:
 
 - Start the playground with `npm start` and open the local URL.
 - Load or reload `extension/` from `chrome://extensions`.
+- On Windows, unload the unpacked extension (or quit Chrome) before running `npm run build` / `npm test`; Chrome locks `extension/dist/injected.js` and `extension/dist/content.js`, which surfaces as `Access is denied`.
 - Confirm the playground tools appear in the side panel.
 - Test manual execution with JSON arguments.
 - Test the configured text provider and inspect the activity log.
 - Ask the model for a change to the page, then approve and decline it from the side panel; confirm that a read-only tool runs without a prompt.
 - Check browser DevTools and the extension service-worker console for errors.
-- Run the automated test suite: `npm test` (or `node tests/security_remediation.test.mjs`, `node tests/major_usecases.test.mjs`, or `node tests/v2_features.test.mjs`).
+- Run the automated test suite: `npm test` (or `node --experimental-strip-types tests/security_remediation.test.mjs`, `node --experimental-strip-types tests/major_usecases.test.mjs`, or `node --experimental-strip-types tests/v2_features.test.mjs`).
 
 ## Editing boundaries
 

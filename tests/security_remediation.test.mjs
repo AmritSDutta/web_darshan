@@ -8,14 +8,14 @@ import {
   UNKNOWN_ORIGIN,
   evaluateExecutionSafety,
   verifyPostApprovalOrigin,
-} from "../extension/utils.js";
+} from "../extension/utils.ts";
 import {
   capTools,
   MAX_TOOLS,
   MAX_DESCRIPTION_CHARS,
   MAX_SCHEMA_CHARS,
   MAX_TOTAL_METADATA_CHARS,
-} from "../extension/schema.js";
+} from "../extension/schema.ts";
 
 console.log("Running Security Remediation Negative Test Suite...\n");
 
@@ -118,9 +118,9 @@ assert.ok(budgetedTools.length < 20, "Expected tools beyond the global 40k budge
 console.log(`  PASS: Global ceiling stopped ingestion at ${totalMetadataChars} chars (${budgetedTools.length} tools).`);
 
 // ----------------------------------------------------
-// Test 3: Finding 1 - Injected Frame Self-Verification (Loads real extension/injected.js)
+// Test 3: Finding 1 - Injected Frame Self-Verification (Loads real extension/dist/injected.js)
 // ----------------------------------------------------
-console.log("Test 3: Target frame expectReadOnly verification (running extension/injected.js)");
+console.log("Test 3: Target frame expectReadOnly verification (running extension/dist/injected.js)");
 
 async function testInjectedJsExecution(tools, targetToolName, expectReadOnly) {
   let messageListener = null;
@@ -161,7 +161,7 @@ async function testInjectedJsExecution(tools, targetToolName, expectReadOnly) {
     console,
   });
 
-  const injectedCode = fs.readFileSync(path.resolve("extension/injected.js"), "utf-8");
+  const injectedCode = fs.readFileSync(path.resolve("extension/dist/injected.js"), "utf-8");
   vm.runInContext(injectedCode, context);
 
   assert.ok(messageListener, "injected.js must register a message listener");
@@ -229,6 +229,45 @@ const resE = await testInjectedJsExecution(
 );
 assert.equal(resE.ok, true);
 assert.equal(resE.result.executed, true);
+
+// Malformed bridge payloads must be ignored rather than dispatched.
+{
+  let listener = null;
+  const replies = [];
+  const fakeWin = {
+    addEventListener(type, fn) {
+      if (type === "message") listener = fn;
+    },
+    removeEventListener() {},
+    postMessage(message) {
+      replies.push(message);
+    },
+    location: { href: "https://example.test" },
+  };
+  fakeWin.window = fakeWin;
+  const fakeDoc = {
+    modelContext: { getTools: async () => [], executeTool: async () => ({}) },
+    querySelector: () => null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  };
+  fakeWin.document = fakeDoc;
+  const context = vm.createContext({
+    window: fakeWin,
+    document: fakeDoc,
+    location: fakeWin.location,
+    CSS: { escape: (s) => s },
+    setTimeout,
+    clearTimeout,
+    console,
+  });
+  vm.runInContext(fs.readFileSync(path.resolve("extension/dist/injected.js"), "utf-8"), context);
+  await listener({ source: fakeWin, data: { channel: "webmcp-inspector", direction: "to-page", id: "bad-action", action: 42 } });
+  await listener({ source: fakeWin, data: { channel: "wrong", direction: "to-page", id: "bad-channel", action: "PING" } });
+  await listener({ source: fakeWin, data: "not-an-object" });
+  assert.equal(replies.length, 0, "Malformed bridge messages must be ignored");
+}
+console.log("  PASS: Malformed bridge payloads are ignored.");
 
 console.log("  PASS: Real injected.js strictly enforces expectReadOnly against genuine tool annotations.");
 

@@ -5,12 +5,12 @@ description: Step-by-step instructions to load the unpacked Chrome extension and
 
 # Installation & Setup
 
-WebMCP Darshan v2.0.0 uses `markdown-it` and `esbuild` (`scripts/build.mjs`) to bundle `extension/` into `extension/dist/`.
+WebMCP Darshan v2.0.0 uses `markdown-it` and `esbuild` (`scripts/build.mjs`) to bundle the TypeScript sources in `extension/` into `extension/dist/`. Type checking uses `typescript` with the `chrome-types` definitions.
 
 ## Prerequisites
 
 - **Google Chrome 116 or newer**: Supports Manifest V3 and the Side Panel API.
-- **Node.js 18+**: Required to build the extension bundle and run the local playground server.
+- **Node.js 18+** to build the extension bundle and run the local playground server; **Node.js 22.18+** for `npm run typecheck` and `npm test` (the tests import the TypeScript sources via `node --experimental-strip-types`).
 - **LLM API Key**: Required for Gemini or OpenAI, or access to an OpenAI-compatible endpoint.
 
 ## 1. Build and Load Unpacked Extension in Chrome
@@ -21,6 +21,7 @@ WebMCP Darshan v2.0.0 uses `markdown-it` and `esbuild` (`scripts/build.mjs`) to 
    ```bash
    npm install
    npm run build
+   npm run typecheck
    ```
 
 3. Open Google Chrome and navigate to `chrome://extensions`.
