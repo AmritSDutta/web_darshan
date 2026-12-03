@@ -71,6 +71,7 @@ The extension is loaded unpacked from `extension/`. The playground is served fro
 4. Keep UI changes synchronized between the extension and the playground only when both surfaces intentionally expose the same workflow.
 5. Update `README.md` when commands, prerequisites, provider settings, or user-visible behavior change.
 6. Update this file when architecture, invariants, or agent-facing workflows change.
+7. `.kiro/steering/*.md` only point to sections of this file and hold no copied content. Edit this file; update the pointers only if section names change.
 
 ## Verification
 

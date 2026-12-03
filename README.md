@@ -230,3 +230,7 @@ package.json   npm scripts and project metadata
 ## Project background
 
 This project is inspired by [WebMCP - Model Context Tool Inspector](https://github.com/beaufortfrancois/model-context-tool-inspector), rebuilt to run unpacked on current Chrome and support multiple text providers.
+
+## Kiro
+
+Kiro workspace context lives in `.kiro/steering/`. These files only point to sections of `AGENTS.md`, which remains the single source of truth.
