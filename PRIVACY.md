@@ -46,7 +46,8 @@ In compliance with the Chrome Web Store Minimum Permissions Policy, the Extensio
 
 | Permission | Technical Purpose & Justification |
 | :--- | :--- |
-| **`host_permissions: ["<all_urls>"]`** | Required to discover WebMCP tools (`document.modelContext`) declared by web applications and iframes at `document_start` across websites visited by the user, and to display real-time tool counts in the toolbar badge. |
+| **`host_permissions`** (`https://*/*`, `http://localhost/*`, `http://127.0.0.1/*`, `http://[::1]/*`) | Required to discover WebMCP tools (`document.modelContext`) declared by web applications and iframes at `document_start` across websites visited by the user, and to display real-time tool counts in the toolbar badge. |
+| **`activeTab`** | Grants temporary access to the current tab, only after the user invokes the Extension, so pages outside the host patterns can be inspected on request. |
 | **`sidePanel`** | Required to provide the persistent side-by-side inspector interface where users can view discovered tools, configure settings, approve tool calls, and interact with the AI assistant. |
 | **`webNavigation`** | Used exclusively to query frame hierarchies via `chrome.webNavigation.getAllFrames()` in real time to resolve iframe origins and prevent cross-origin iframe origin drift attacks. |
 | **`scripting`** | Required to safely inject and coordinate tool discovery and execution across multi-frame web pages. |

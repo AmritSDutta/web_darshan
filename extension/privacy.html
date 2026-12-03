@@ -64,7 +64,8 @@
       <h2>3. Chrome Permissions and Justifications</h2>
       <p>In compliance with the Chrome Web Store Minimum Permissions Policy, the Extension requests only the permissions strictly necessary to deliver its core functionality:</p>
       <ul>
-        <li><strong><code>host_permissions: ["&lt;all_urls&gt;"]</code>:</strong> Required to discover WebMCP tools (<code>document.modelContext</code>) declared by web applications and iframes at <code>document_start</code> across websites visited by the user, and to display real-time tool counts in the toolbar badge.</li>
+        <li><strong><code>host_permissions</code> (<code>https://*/*</code>, <code>http://localhost/*</code>, <code>http://127.0.0.1/*</code>, <code>http://[::1]/*</code>):</strong> Required to discover WebMCP tools (<code>document.modelContext</code>) declared by web applications and iframes at <code>document_start</code> across websites visited by the user, and to display real-time tool counts in the toolbar badge.</li>
+        <li><strong><code>activeTab</code>:</strong> Grants temporary access to the current tab, only after the user invokes the Extension, so pages outside the host patterns can be inspected on request.</li>
         <li><strong><code>sidePanel</code>:</strong> Required to provide the persistent side-by-side inspector interface where users can view discovered tools, configure settings, approve tool calls, and interact with the AI assistant.</li>
         <li><strong><code>webNavigation</code>:</strong> Used exclusively to query frame hierarchies via <code>chrome.webNavigation.getAllFrames()</code> in real time to resolve iframe origins and prevent cross-origin iframe origin drift attacks.</li>
         <li><strong><code>scripting</code>:</strong> Required to safely inject and coordinate tool discovery and execution across multi-frame web pages.</li>

@@ -90,9 +90,9 @@ Inspect, test, and execute WebMCP (document.modelContext) tools on web pages wit
 ### Permission Justifications
 Chrome Web Store reviewers manually review extensions requesting broad permissions. Copy and paste these exact justification statements:
 
-#### 1. Host Permission: `<all_urls>`
+#### 1. Host Permission: HTTPS and loopback HTTP
 ```text
-WebMCP is an emerging browser standard where web applications expose tools via document.modelContext. Because developer tools can be registered on any website or web application visited by the user, the extension requires access to all URLs at document_start to discover tools across frames and maintain the active tab's toolbar tool count badge.
+WebMCP is an emerging browser standard where web applications expose tools via document.modelContext. Because developer tools can be registered on any website or web application visited by the user, the extension requires access to HTTPS pages and loopback HTTP (localhost, 127.0.0.1, [::1]) at document_start to discover tools across frames and maintain the active tab's toolbar tool count badge.
 ```
 
 #### 2. Permission: `webNavigation`
@@ -141,4 +141,4 @@ https://github.com/<your-username>/<your-repo>/blob/main/PRIVACY.md
 3. Complete the **Package**, **Store Listing**, and **Privacy practices** sections using the text above.
 4. Upload your icon (128x128) and at least one 1280x800 screenshot.
 5. Click **Submit for Review**.
-6. Reviews for extensions with `<all_urls>` typically take **2 to 5 business days**.
+6. Reviews for extensions with broad host permissions typically take **2 to 5 business days**.

@@ -5,7 +5,7 @@ description: Comprehensive security audit findings, threat model analysis, and v
 
 # Security & Trust Model
 
-The extension operates with broad browser permissions (`<all_urls>`, `scripting`, `webNavigation`) to discover and interact with tools across any webpage. Because of this privileged position, the extension enforces a defense-in-depth security model based on a formal code audit conducted on November 29, 2026. The controls below are regression-tested by `tests/security_remediation.test.mjs`.
+The extension operates with broad browser permissions (HTTPS and loopback host access, `scripting`, `webNavigation`) to discover and interact with tools across any webpage. Because of this privileged position, the extension enforces a defense-in-depth security model based on a formal code audit conducted on November 29, 2026. The controls below are regression-tested by `tests/security_remediation.test.mjs`.
 
 ## Threat Model
 
@@ -69,7 +69,7 @@ The following findings were documented during the audit and remediated in the co
 | **Finding B1** | Medium | HTML injection in side panel via interpolated URL in "no tools" row. | Replaced `innerHTML` with `createElement` and `textContent`. Data reduced to known shapes. |
 | **Finding B2** | Medium | Cross-origin tools discovered without opt-in consent. | Gated cross-origin discovery behind `includeCrossOriginTools` toggle (off by default). |
 | **Finding B3** | Medium | Microphone remained open after side panel was closed. | Offscreen document and microphone capture were subsequently fully eliminated from the project. |
-| **Finding 2 (Old)** | Medium | Broad permissions (`tabs`, `activeTab`) triggered unnecessary browser warnings. | Removed `tabs` and `activeTab` permissions; retained only strictly necessary APIs. |
+| **Finding 2 (Old)** | Medium | Broad permissions (`tabs`, `activeTab`) triggered unnecessary browser warnings. | Removed `tabs` and `activeTab` permissions; retained only strictly necessary APIs. `activeTab` was later restored when host access was narrowed to HTTPS and loopback (see Permissions). |
 | **Finding B4** | Low / Med | Chat history persisted across tab switches, carrying injected text between origins. | Scoped chat history strictly to `toolsTabId`; history is purged on cross-tab prompts. |
 | **Finding B5** | Low / Med | Tool calls hit active tab rather than the tab whose tools were listed. | Pinned execution to `toolsTabId`; requests refuse with an error if tab focus shifts. |
 | **Finding B6** | Low | `toolsChanged` event triggered without checking message sender. | Enforced sender validation: only messages from the top frame of the active tab are processed. |
@@ -80,6 +80,6 @@ The following findings were documented during the audit and remediated in the co
 
 ## Accepted Risks & Deliberate Trade-offs
 
-1. **`<all_urls>` and `scripting`**: Required for the core extension capability: discovering tools in any frame on any page, and driving the dynamic toolbar badge.
+1. **Host access (HTTPS and loopback only) and `scripting`**: Required for the core extension capability: discovering tools in any frame on any page, and driving the dynamic toolbar badge.
 2. **Local Key Storage**: API keys are saved locally on the machine rather than a remote cloud server. While encrypted via AES-GCM-256 and a non-extractable IndexedDB key, Chrome extensions running in the same browser profile operate with the same local storage privileges.
 3. **Tool Annotation Authenticity & Frame Isolation**: Tool annotations are declared by the web page. While an untrusted top page could claim `readOnlyHint: true` for a subframe tool, the target frame verifies its genuine annotations against `expectReadOnly` before executing, ensuring that state-changing cross-origin tools cannot be executed without explicit user consent.

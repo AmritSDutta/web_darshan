@@ -14,13 +14,17 @@ The extension declares the following permissions in `extension/manifest.json`:
 ```json
 {
   "permissions": [
+    "activeTab",
     "sidePanel",
     "scripting",
     "webNavigation",
     "storage"
   ],
   "host_permissions": [
-    "<all_urls>"
+    "https://*/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*",
+    "http://[::1]/*"
   ]
 }
 ```
@@ -29,11 +33,12 @@ The extension declares the following permissions in `extension/manifest.json`:
 
 | Permission | Purpose & Technical Requirement |
 | --- | --- |
+| `activeTab` | Gives temporary access to the current tab when the user invokes the extension, so the side panel can read and inspect a page outside the host patterns (for example a plain-HTTP site). Access ends when the tab navigates or closes. |
 | `sidePanel` | Renders the primary user interface alongside web content, allowing side-by-side inspection without obstructing page layout. |
 | `scripting` | Injects `dist/content.js` dynamically on extension installation and injects the frame ID listener into subframes. |
 | `webNavigation` | Queries frame topologies (`getAllFrames`) to map frame IDs to origins and verify origin trustworthiness before listing tools. |
 | `storage` | Persists user preferences, provider choices, and API keys securely in `chrome.storage.local`. |
-| `<all_urls>` | Enables inspection on any web page where a developer or user chooses to run WebMCP tools. |
+| Host patterns | Limited to HTTPS pages plus HTTP on `localhost`, `127.0.0.1` and `[::1]`, matching the WebMCP "potentially trustworthy" origin rule. Plain-HTTP remote sites, `file:` and other schemes are not accessed. |
 
 ## Permission Reductions & Manifest Hardening
 
@@ -41,12 +46,13 @@ During the November 2026 security audit, permissions and resource exposures were
 
 ### 1. Removal of `tabs` Permission
 - **Original Usage**: `tabs` was originally declared to read `tab.url` in fallback scenarios.
-- **Why It Was Removed**: Host permissions (`<all_urls>`) already grant access to `tab.url` on web pages. Declaring `tabs` triggered Chrome's high-severity install warning: *"Read your browsing history"*.
+- **Why It Was Removed**: Host permissions (the host patterns) already grant access to `tab.url` on web pages. Declaring `tabs` triggered Chrome's high-severity install warning: *"Read your browsing history"*.
 - **Impact**: Removing `tabs` eliminated the browsing history warning entirely without reducing any tool inspection capabilities.
 
-### 2. Removal of `activeTab` Permission
+### 2. `activeTab` Removed, Then Restored
 - **Original Usage**: Declared alongside `<all_urls>`.
-- **Why It Was Removed**: `activeTab` only grants temporary privileges to the top-level tab on explicit user gesture. Because `<all_urls>` is already present for background multi-frame discovery and passive badge tracking, `activeTab` was redundant.
+- **Why It Was Removed**: With `<all_urls>` it was redundant.
+- **Why It Is Back**: Host permissions are now limited to HTTPS and loopback HTTP, so `activeTab` supplies user-initiated, temporary access to the current tab elsewhere without a standing grant.
 
 ### 3. Removal of `web_accessible_resources` (Fingerprinting Defense)
 - **Original Usage**: `manifest.json` exposed `extension/injected.js` under `web_accessible_resources`.
