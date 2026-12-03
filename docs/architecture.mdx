@@ -52,7 +52,7 @@ flowchart TD
 - Communicates across the boundary to `content.ts` using `window.postMessage` on a dedicated channel (`webmcp-inspector`).
 
 ### 2. Content Script (`content.ts`)
-- Injected into `<all_urls>` across all frames at `document_start`.
+- Injected into HTTPS and loopback (`localhost`, `127.0.0.1`, `[::1]`) pages across all frames at `document_start`.
 - Runs in the browser's **Isolated World**, protecting extension APIs from page tampering.
 - Bridges messages between `injected.ts` (DOM postMessage) and the extension background worker (`chrome.runtime`).
 - Runs alongside `injected.ts` (which Chrome injects directly into the Main World at `document_start`).
