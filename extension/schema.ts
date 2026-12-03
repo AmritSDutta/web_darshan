@@ -63,13 +63,72 @@ export function toOpenAITools(tools: WebMcpTool[]): Array<Record<string, unknown
   }));
 }
 
+// Gemini accepts only an OpenAPI 3.0 subset of JSON Schema and answers 400 on any
+// other keyword ($schema, additionalProperties, ...). Unsupported keywords are
+// dropped and a few common ones are translated (type arrays, const, oneOf).
+const GEMINI_SCHEMA_KEYS = new Set([
+  "type", "format", "title", "description", "nullable", "enum", "properties", "required",
+  "items", "minItems", "maxItems", "minimum", "maximum", "minLength", "maxLength",
+  "pattern", "anyOf", "propertyOrdering", "default", "example",
+]);
+const MAX_SCHEMA_DEPTH = 32;
+
+export function sanitizeSchemaForGemini(schema: unknown, depth = 0): Record<string, unknown> {
+  if (!schema || typeof schema !== "object" || Array.isArray(schema) || depth > MAX_SCHEMA_DEPTH) return {};
+  const src = { ...(schema as Record<string, unknown>) };
+
+  if (Array.isArray(src.type)) {
+    const types = src.type.filter((t) => typeof t === "string");
+    const nonNull = types.filter((t) => t !== "null");
+    if (types.includes("null")) src.nullable = true;
+    src.type = nonNull[0];
+  }
+  if (Object.prototype.hasOwnProperty.call(src, "const") && src.enum === undefined) {
+    src.enum = [src.const];
+  }
+  if (Array.isArray(src.oneOf) && src.anyOf === undefined) src.anyOf = src.oneOf;
+  if (Array.isArray(src.enum)) src.enum = src.enum.map(String);
+  if (src.type === "integer" || src.type === "number") {
+    if (src.format !== undefined && typeof src.format !== "string") delete src.format;
+  }
+
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(src)) {
+    if (!GEMINI_SCHEMA_KEYS.has(key) || value === undefined) continue;
+    if (key === "properties") {
+      if (!value || typeof value !== "object" || Array.isArray(value)) continue;
+      const props: Record<string, unknown> = {};
+      for (const [name, sub] of Object.entries(value as Record<string, unknown>)) {
+        props[name] = sanitizeSchemaForGemini(sub, depth + 1);
+      }
+      out.properties = props;
+    } else if (key === "items") {
+      out.items = sanitizeSchemaForGemini(value, depth + 1);
+    } else if (key === "anyOf") {
+      if (Array.isArray(value)) out.anyOf = value.map((v) => sanitizeSchemaForGemini(v, depth + 1));
+    } else if (key === "required") {
+      if (Array.isArray(value)) out.required = value.filter((v) => typeof v === "string");
+    } else {
+      out[key] = value;
+    }
+  }
+  if (out.type === undefined && out.properties !== undefined) out.type = "object";
+  if (out.type === undefined && Array.isArray(out.enum)) out.type = "string";
+  return out;
+}
+
 export function toGeminiDeclarations(tools: WebMcpTool[]): Array<Record<string, unknown>> {
   const { list, describe } = prepare(tools);
-  return list.map((tool) => ({
-    name: schemaToolName(tool),
-    description: describe(tool),
-    parameters: tool.inputSchema || { type: "object", properties: {} },
-  }));
+  return list.map((tool) => {
+    const parameters = sanitizeSchemaForGemini(tool.inputSchema);
+    const hasProps = parameters.properties && Object.keys(parameters.properties as object).length > 0;
+    return {
+      name: schemaToolName(tool),
+      description: describe(tool),
+      // Gemini rejects an OBJECT schema with empty properties; omit parameters instead.
+      ...(hasProps ? { parameters } : {}),
+    };
+  });
 }
 
 export const MAX_TOOLS = 20;
