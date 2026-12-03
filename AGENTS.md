@@ -28,7 +28,8 @@ The extension is loaded unpacked from `extension/`. The playground is served fro
 - `extension/styles.css` implements the appearance system with 6 theme palettes (Aurora, Ocean Teal, Sunset Cyberpunk, Haunted, Vibrant Light, Classic Dark) applied via `data-theme` on extension roots, and uses Lora serif font for UI text.
 - `extension/utils.ts` resolves frame origins from `webNavigation`, checks whether a URL is trustworthy, and encodes tool names.
 - `extension/schema.ts` normalizes tool schemas, applies `capTools()` (max 20 tools, 40,000 characters total across names/descriptions/schemas), and converts tools to Gemini/OpenAI shapes.
-- `extension/tools.ts` unifies page tools with built-ins (`page-read`, `web`, `decision`, `dictionary`, `math`) via `buildAgentTools()` and dispatches execution through `executeRouted()`.
+- `extension/tools.ts` unifies page tools with built-ins (`page-read`, `page-highlight`, `web`, `decision`, `dictionary`, `math`) via `buildAgentTools()` and dispatches execution through `executeRouted()`.
+- `extension/page-highlight.ts` provides `builtin_read_visible` (text currently in the viewport) and `builtin_highlight` (the model passes verbatim passages; matching and drawing run in the page through `pageViewInPage` and the CSS Custom Highlight API, so the DOM is not modified). Both run in the top frame only and obey the per-tab pause and active-tab checks.
 - `extension/approval.ts` implements the 60-second timed approval helper (`askWithTimeout`) reused by guarded execution and the egress guard; `extension/date-suffix.ts` stamps the current month/year onto prompts and search queries; `extension/doc-theme.ts` applies persisted themes to standalone doc pages (`privacy.html`, `terms.html`).
 - `public/js/webmcp-polyfill.js` provides `document.modelContext` for the local playground.
 - `public/js/playground.js` registers and exercises the sample tools.

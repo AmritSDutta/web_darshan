@@ -87,6 +87,7 @@ flowchart TD
 
 ### 8. Built-in Tool Modules (`tools.ts`, `page-read.ts`, `web/`, `decision/`, `dictionary/`, `math/`)
 - `tools.ts` is the unified registry: `buildAgentTools()` merges page tools with built-ins and `executeRouted()` dispatches by `routeTool(name, frameId)` into `page`, `read`, `dictionary`, `math`, `web`, or `decision`.
+- `page-highlight.ts` provides `builtin_read_visible` and `builtin_highlight`. The model reads the on-screen text, picks semantically related words, lines or paragraphs, and passes them back verbatim. `pageViewInPage` finds them among visible text nodes and marks them with the CSS Custom Highlight API; no page elements are changed.
 - `page-read.ts` provides `builtin_read_page` (self-contained `extractPage` run through `chrome.scripting.executeScript`) plus a per-turn `createPageBudget()`.
 - `web/` exposes exactly one active search provider (`web/registry.ts`) and enforces an `web/egress-guard.ts` approval for hosts outside the active tab or the user's message, with `web/url-guard.ts` blocking loopback/private targets.
 - `decision/` adapts Gemini, OpenAI, and Jev (`decision/jev.ts`) to typed `yes_no` / `choice` / `score` answers, exposed as `builtin_decide` when `decisionAsTool` is set.

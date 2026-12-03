@@ -12,6 +12,7 @@ import { sendPrompt, suggestPrompt } from "./providers.ts";
 import { testProviderConnection } from "./connection-tester.ts";
 import { renderMarkdown } from "./markdown.ts";
 import { extractPage, pageReadResult, createPageBudget } from "./page-read.ts";
+import { pageViewInPage, pageViewResult, toPageViewCommand } from "./page-highlight.ts";
 import { buildAgentTools, executeRouted } from "./tools.ts";
 import { resetWebToolBudget } from "./web/registry.ts";
 import { createEgressGuard, hostsInText } from "./web/egress-guard.ts";
@@ -906,6 +907,20 @@ async function promptAI(): Promise<void> {
       const offset = typeof args.offset === "number" ? args.offset : 0;
       return pageReadResult(injection?.result, offset);
     };
+    const runView = async (name: string, args: Record<string, unknown>) => {
+      const [active] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (active?.id !== tab.id) throw new Error("The active tab changed during this turn.");
+      if (pauses.isPaused(tab.id)) throw new Error(PAUSED_TOOL_ERROR);
+      const command = toPageViewCommand(name, args);
+      if (command.action === "read") budget.useRead();
+      else budget.useTool();
+      const [injection] = await (chrome.scripting.executeScript({
+        target: { tabId: tab.id!, frameIds: [0] },
+        func: pageViewInPage as unknown as () => void,
+        args: [command],
+      }) as Promise<chrome.scripting.InjectionResult[]>);
+      return pageViewResult(name, injection?.result);
+    };
     const paused = pauses.isPaused(tab?.id);
     const canReadPage = Boolean(tab?.id && !paused && (!tab.url || /^https?:\/\//i.test(tab.url)));
     const tools = buildAgentTools({ pageTools: paused ? [] : currentTools, settings, canReadPage });
@@ -926,6 +941,7 @@ async function promptAI(): Promise<void> {
             return guardedExecute(tab, name, inputArgs, frameId);
           },
           runRead,
+          runView,
           egress,
         }),
       log: logPrompt,
