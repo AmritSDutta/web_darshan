@@ -73,7 +73,7 @@ The playground page explains the same loading steps and exposes sample tools for
 - On Windows, Chrome locks `extension/dist/injected.js` and `extension/dist/content.js` while the unpacked extension is loaded. Remove/reload the extension (or quit Chrome) before rebuilding; `npm test` builds first, so it fails with `Access is denied` if the files are locked.
 - `npm run typecheck` runs `tsc --noEmit` over `extension/**/*.ts` using the `chrome-types` definitions.
 - `npm start` starts the static playground server (`npm run dev` is an alias).
-- `npm test` builds the bundles, then runs `tests/security_remediation.test.mjs`, `tests/major_usecases.test.mjs`, and `tests/v2_features.test.mjs` with `node --experimental-strip-types` so they can import the TypeScript sources directly.
+- `npm test` builds the bundles, then runs the suites in `tests/` with `node --experimental-strip-types` so they can import the TypeScript sources directly.
 
 The server listens on `127.0.0.1` port `8000` by default, so only this machine can reach it. Set `PORT` to use another port:
 
@@ -124,7 +124,7 @@ Run the automated suite first:
 npm test
 ```
 
-This runs `tests/security_remediation.test.mjs`, `tests/major_usecases.test.mjs`, and `tests/v2_features.test.mjs` under Node (importing the TypeScript sources via `--experimental-strip-types`), covering base-URL enforcement, tool-metadata capping, `expectReadOnly` enforcement in the injected runtime (`dist/injected.js`), guarded-execution safety, AES-GCM encryption, provider mappings, and the WebMCP polyfill, plus the v2.0.0 built-in tools, routing, budgets, and UI guards. Then run these manual checks with the extension loaded, the playground open at `http://localhost:8000`, and a provider key.
+This runs the suites in `tests/` under Node (importing the TypeScript sources via `--experimental-strip-types`), covering base-URL enforcement, tool-metadata capping, `expectReadOnly` enforcement in the injected runtime (`dist/injected.js`), guarded-execution safety, AES-GCM encryption, provider mappings, and the WebMCP polyfill, plus the built-in tools, routing, budgets, UI guards, highlighting, and the high-level smoke checks in `tests/smoke.test.mjs` (manifest invariants and a full Gemini and OpenAI-compatible chat turn). The tests are hermetic: no network, browser, or credentials. Keep the set minimal: one high-level test per flow or invariant, and extend an existing test before adding a new one. Then run these manual checks with the extension loaded, the playground open at `http://localhost:8000`, and a provider key.
 
 | # | Do | Pass when |
 | --- | --- | --- |

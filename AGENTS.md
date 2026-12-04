@@ -37,6 +37,7 @@ The extension is loaded unpacked from `extension/`. The playground is served fro
 - `server.js` is a small static HTTP server with no external dependencies.
 - `tests/security_remediation.test.mjs` validates security controls (base URL assertions, capTools limits, injected frame expectReadOnly enforcement, and guarded execution safety) via Node.
 - `tests/major_usecases.test.mjs` provides hermetic tests for 10 major use cases (tool encoding, schema templating, Gemini/OpenAI mappings, result capping, AES-GCM vault, provider readiness, diagnostic probes, WebMCP polyfill, and trustworthy URLs).
+- `tests/smoke.test.mjs` holds the high-level end-to-end checks: manifest invariants, and a full Gemini and OpenAI-compatible chat turn with a faked `fetch`.
 - `tests/highlight.test.mjs` covers highlight command validation, tool offering per `highlightMode`, the AI-free ranking and its flow, and the in-page function paths that need no browser.
 - `tests/v2_features.test.mjs` validates the v2.0.0 built-in tools, unified routing, per-turn budgets, markdown safety, and UI guards via Node.
 
@@ -77,6 +78,14 @@ The extension is loaded unpacked from `extension/`. The playground is served fro
 7. `.kiro/steering/*.md` only point to sections of this file and hold no copied content. Edit this file; update the pointers only if section names change.
 
 ## Verification
+
+### Test policy: keep tests minimal
+
+- Add tests only when asked, or when a change would otherwise have no automated check.
+- Prefer one high-level, hermetic test per user-visible flow or invariant over many unit tests. Put such checks in `tests/smoke.test.mjs`.
+- Hermetic means no network, no real browser, no real credentials: fake `fetch`, `chrome.*` and DOM objects.
+- Before adding a test, check whether an existing test already covers the flow, and extend it instead. Never add a test for the same behavior twice.
+- Do not assert exact counts of tools, tests, or providers.
 
 Use the smallest relevant checks:
 
