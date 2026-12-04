@@ -65,7 +65,7 @@ flowchart TD
 
 ### 4. Side Panel UI (`sidebar.ts` & `sidebar.html`)
 - Serves as the primary user interface inside Chrome's native Side Panel.
-- **In-UI Settings & Diagnostic Probe**: Collapsible panel housing provider/model selection, API keys, Base URLs, safety toggles, and the "⚡ Test Connection" latency probe.
+- **Settings summary**: A fine-print line (`settings-summary.ts`) shows the active language model, web search and decision selections; hovering shows all three. The header gear toggles the Options page, which holds every setting (including the "⚡ Test Connection" probe and "Additional Settings").
 - **Collapsible Tools Accordion**: Compact, expandable pane displaying discovered WebMCP tools, cross-origin toggles, and manual tool execution (`toolNames`, `inputArgsText`, `executeBtn`).
 - **Complete Chat Window**: Message stream with user bubbles, assistant cards, in-stream expandable tool activity cards, docked bottom input bar, and live token usage badges (total tokens, in/out breakdown, and cached token pills).
 - Hosts the **Guarded Execution Gate** (`guardedExecute`), intercepting all model-driven tool calls.

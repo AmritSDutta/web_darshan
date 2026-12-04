@@ -20,77 +20,11 @@
       </header>
       <div id="pausedNotice" class="paused-notice" role="status" hidden></div>
 
-      <!-- Collapsible Settings Panel & Connection Test -->
-      <details id="settingsAccordion" class="settings-accordion">
-        <summary class="settings-summary">
-          <span class="summary-left">
-            <span class="summary-arrow">&#9656;</span>
-            <span class="summary-title">&#9881; Settings</span>
-          </span>
-          <span class="summary-right">
-            <span id="activeProviderModelPill" class="active-model-pill">Gemini &bull; gemini-3.8-flash</span>
-            <span id="settingsStatusBadge" class="settings-badge" title="Not configured" aria-label="Not configured">&#10005;</span>
-            <span id="providerStatus" class="is-hidden"></span>
-          </span>
-        </summary>
-        <div class="settings-accordion-content">
-          <div class="form-group">
-            <label for="providerSelect">Provider</label>
-            <select id="providerSelect"></select>
-          </div>
-
-          <div class="form-group">
-            <label for="geminiModelSelect">Model</label>
-            <select id="geminiModelSelect"></select>
-            <input id="modelTextInput" type="text" class="is-hidden" placeholder="Model name..." />
-          </div>
-
-          <div id="settingsApiKeyGroup" class="form-group">
-            <label for="settingsApiKeyInput">API Key</label>
-            <div class="input-with-button">
-              <input id="settingsApiKeyInput" type="password" autocomplete="off" placeholder="Enter API key..." />
-              <button id="toggleApiKeyVisibilityBtn" type="button" class="icon-btn-small" title="Show/Hide API key">&#128065;</button>
-            </div>
-          </div>
-
-          <div id="settingsBaseUrlGroup" class="form-group is-hidden">
-            <label for="settingsBaseUrlInput">Base URL</label>
-            <input id="settingsBaseUrlInput" type="url" placeholder="https://api.openai.com/v1" />
-          </div>
-
-          <div class="settings-toggles">
-            <label class="check">
-              <input id="settingsConfirmToolCalls" type="checkbox" />
-              Ask before running mutating tools (Guarded Execution)
-            </label>
-            <label class="check">
-              <input id="settingsSuggestPrompt" type="checkbox" />
-              Suggest prompt from discovered tools (Gemini only)
-            </label>
-            <label class="form-group">
-              Highlight related content
-              <select id="settingsHighlightMode">
-                <option value="llm">With the AI model</option>
-                <option value="local">Without AI (on this device)</option>
-              </select>
-            </label>
-          </div>
-
-          <div class="settings-actions-row">
-            <div class="settings-actions-left">
-              <button id="saveSettingsBtn" type="button" class="primary-btn">&#128190; Save</button>
-              <button id="testConnectionBtn" type="button" class="test-probe-btn">&#9889; Test Connection</button>
-            </div>
-            <span id="settingsSaveStatus" class="save-status-text"></span>
-            <a id="openFullOptionsLink" href="#" class="full-options-link">Full options &#8599;</a>
-          </div>
-          <div id="testConnectionStatus" class="test-status-box is-hidden"></div>
-
-          <div class="settings-legal-notice">
-            By using WebMCP Darshan, you accept the <a href="terms.html" target="_blank" rel="noopener noreferrer">Terms</a> &amp; <a href="privacy.html" target="_blank" rel="noopener noreferrer">Privacy</a>. AI actions are probabilistic; inspect arguments before approving.
-          </div>
-        </div>
-      </details>
+      <!-- Selected providers, shown as fine print. Hover or focus shows all three selections. -->
+      <div class="settings-summary-wrap">
+        <button id="settingsSummary" class="settings-summary-line" type="button" aria-describedby="settingsSummaryTip"></button>
+        <span id="settingsSummaryTip" class="settings-summary-tip" role="tooltip"></span>
+      </div>
 
       <!-- Collapsible WebMCP Tools & Direct Execution -->
       <details id="toolsAccordion" class="tools-accordion">

@@ -62,13 +62,12 @@ Every agent completion captures and reports real-time token metrics directly ben
   - **OpenAI & Compatible**: Extracted from `usage.prompt_tokens_details.cached_tokens` or `usage.cached_tokens`.
 - **Multi-Turn Accumulation**: During iterative tool calling loops, tokens from each tool iteration are tracked so the user sees accurate totals for the full interaction.
 
-## In-UI Settings, Diagnostics & Encrypted Storage
+## Settings, Diagnostics & Encrypted Storage
 
-Providers and active models can be switched and configured directly inside the Side Panel's collapsible Settings accordion:
-- **Active Model Pill**: Always displays the currently active provider and model on the settings summary line (e.g. `Gemini • gemini-3.8-flash`).
-- **Dynamic Configuration**: Contextual fields for the active provider (API Key, Base URL, Model).
+Providers and models are configured on the Options page, which the side panel's header gear icon opens or closes:
+- **Selection summary**: Fine print under the side panel header shows the first 20 characters of `LM: provider -> model | Web: provider -> N results | Decide: provider -> model`. Hover or focus it to see the three selections in full.
 - **⚡ Test Connection Probe**: Tests connectivity before or after saving, measuring round-trip latency in milliseconds.
-- **Persistence**: Provider/model selection and the safety toggles save immediately; API keys and Base URLs persist when **💾 Save** (paired next to **⚡ Test Connection**) is clicked, which then collapses the settings accordion and updates the summary-line **✓** status icon and model pill.
+- **Persistence**: Values persist when **Save** is clicked, and the side panel picks them up without a reload.
 - **AES-GCM-256 Encryption**: All stored API keys (`geminiApiKey`, `openaiApiKey`, `customApiKey`) are encrypted at rest with a non-extractable 256-bit key in IndexedDB (`webmcp_darshan_secure_vault`), preventing plain text exposure on disk.
 
 ## Tool Name Encoding & Frame Attribution

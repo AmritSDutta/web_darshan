@@ -1,15 +1,13 @@
 import {
   getFrameOrigins,
-  isTrustworthyUrl,
-  assertSecureBaseUrl,
   UNKNOWN_ORIGIN,
   evaluateExecutionSafety,
   verifyPostApprovalOrigin,
 } from "./utils.ts";
 import { generateTemplateFromSchema } from "./schema.ts";
-import { loadSettings, saveSettings, PROVIDERS, GEMINI_TEXT_MODELS, THEMES, providerReady } from "./storage.ts";
+import { loadSettings, saveSettings, THEMES, providerReady } from "./storage.ts";
 import { sendPrompt, suggestPrompt } from "./providers.ts";
-import { testProviderConnection } from "./connection-tester.ts";
+import { summarizeSettings, toggleOptionsPage, type OptionsToggleEnv } from "./settings-summary.ts";
 import { renderMarkdown } from "./markdown.ts";
 import { extractPage, pageReadResult, createPageBudget } from "./page-read.ts";
 import { llmFreeHighlight } from "./llm-free-highlights.ts";
@@ -22,7 +20,7 @@ import { resetDictionaryToolBudget } from "./dictionary/index.ts";
 import { resetMathToolBudget } from "./math/index.ts";
 import { createPageBanner } from "./page-banner.ts";
 import { createPauseStore, mountPauseButton, renderPausedNotice } from "./pause.ts";
-import type { ChatHistoryEntry, ExtensionSettings, ProviderId, ToolAnnotations, TokenUsage, WebMcpTool } from "./types.ts";
+import type { ChatHistoryEntry, ExtensionSettings, ToolAnnotations, TokenUsage, WebMcpTool } from "./types.ts";
 
 const $id = (id: string): any => document.getElementById(id);
 const errorMessage = (error: unknown): string => (error instanceof Error ? error.message : String(error));
@@ -43,10 +41,6 @@ const promptBtn = $id("promptBtn");
 const traceBtn = $id("traceBtn");
 const resetBtn = $id("resetBtn");
 const promptResults = $id("promptResults");
-const providerSelect = $id("providerSelect");
-const providerStatus = $id("providerStatus");
-const geminiModelSelect = $id("geminiModelSelect");
-const modelTextInput = $id("modelTextInput");
 const toolCountBadge = $id("toolCountBadge");
 const toolsAccordion = $id("toolsAccordion");
 const chatMessages = $id("chatMessages");
@@ -60,24 +54,10 @@ const approveOnceBtn = $id("approveOnceBtn");
 const approveAlwaysBtn = $id("approveAlwaysBtn");
 const denyBtn = $id("denyBtn");
 
-const settingsAccordion = $id("settingsAccordion");
-const settingsStatusBadge = $id("settingsStatusBadge");
-const activeProviderModelPill = $id("activeProviderModelPill");
-const settingsApiKeyGroup = $id("settingsApiKeyGroup");
-const settingsApiKeyInput = $id("settingsApiKeyInput");
-const toggleApiKeyVisibilityBtn = $id("toggleApiKeyVisibilityBtn");
-const settingsBaseUrlGroup = $id("settingsBaseUrlGroup");
-const settingsBaseUrlInput = $id("settingsBaseUrlInput");
-const testConnectionBtn = $id("testConnectionBtn");
-const testConnectionStatus = $id("testConnectionStatus");
-const settingsConfirmToolCalls = $id("settingsConfirmToolCalls");
-const settingsSuggestPrompt = $id("settingsSuggestPrompt");
-const settingsHighlightMode = $id("settingsHighlightMode");
 const localHighlightBtn = $id("localHighlightBtn");
+const settingsSummary = $id("settingsSummary");
+const settingsSummaryTip = $id("settingsSummaryTip");
 const themeSelect = $id("themeSelect");
-const saveSettingsBtn = $id("saveSettingsBtn");
-const settingsSaveStatus = $id("settingsSaveStatus");
-const openFullOptionsLink = $id("openFullOptionsLink");
 const pauseBtn = $id("pauseBtn");
 const pausedNotice = $id("pausedNotice");
 
@@ -178,21 +158,6 @@ let suggestId = 0;
 let lastSuggestAt = 0;
 let settleApproval: ((choice: string) => void) | null = null;
 
-for (const provider of PROVIDERS) {
-  const option = document.createElement("option");
-  option.value = provider.id;
-  option.textContent = provider.label;
-  providerSelect.appendChild(option);
-}
-providerSelect.value = settings.provider;
-
-for (const model of GEMINI_TEXT_MODELS) {
-  const option = document.createElement("option");
-  option.value = model;
-  option.textContent = model;
-  geminiModelSelect.appendChild(option);
-}
-
 if (themeSelect) {
   for (const t of THEMES) {
     const option = document.createElement("option");
@@ -220,117 +185,25 @@ function getActiveModelName(): string {
   return p;
 }
 
-function updateActiveModelPill() {
-  if (!activeProviderModelPill) return;
-  const p = settings.provider;
-  const providerObj = PROVIDERS.find((item) => item.id === p);
-  const providerName = providerObj ? providerObj.label.replace(/\s*\(.*\)/, "") : p;
-  const currentModel = getActiveModelName();
-  activeProviderModelPill.textContent = `${providerName} • ${currentModel}`;
-}
-
-function refreshModelUi() {
-  if (settings.provider === "gemini") {
-    geminiModelSelect.classList.remove("is-hidden");
-    modelTextInput.classList.add("is-hidden");
-    geminiModelSelect.value = settings.geminiModel;
-  } else {
-    geminiModelSelect.classList.add("is-hidden");
-    modelTextInput.classList.remove("is-hidden");
-    const providerModelMap: Record<string, string> = {
-      openai: settings.openaiModel,
-      custom: settings.customModel,
-    };
-    modelTextInput.value = providerModelMap[settings.provider] || "";
-    modelTextInput.placeholder = `${settings.provider} model...`;
-  }
-  updateActiveModelPill();
-}
-
-function refreshSettingsUi() {
-  const p = settings.provider;
-  const hasKey = true;
-  if (settingsApiKeyGroup) settingsApiKeyGroup.classList.toggle("is-hidden", !hasKey);
-  if (hasKey && settingsApiKeyInput) {
-    const keyMap: Record<ProviderId, "geminiApiKey" | "openaiApiKey" | "customApiKey"> = {
-      gemini: "geminiApiKey",
-      openai: "openaiApiKey",
-      custom: "customApiKey",
-    };
-    settingsApiKeyInput.value = settings[keyMap[p]] || "";
-  }
-
-  const hasBaseUrl = p === "openai" || p === "custom";
-  if (settingsBaseUrlGroup) settingsBaseUrlGroup.classList.toggle("is-hidden", !hasBaseUrl);
-  if (hasBaseUrl && settingsBaseUrlInput) {
-    const urlMap: Record<"openai" | "custom", "openaiBaseUrl" | "customBaseUrl"> = {
-      openai: "openaiBaseUrl",
-      custom: "customBaseUrl",
-    };
-    settingsBaseUrlInput.value = settings[urlMap[p as "openai" | "custom"]] || "";
-    const placeholderMap = {
-      openai: "https://api.openai.com/v1",
-      custom: "https://api.your-endpoint.com/v1",
-    };
-    settingsBaseUrlInput.placeholder = placeholderMap[p] || "";
-  }
-
-  if (settingsConfirmToolCalls) settingsConfirmToolCalls.checked = settings.confirmToolCalls !== false;
-  if (settingsSuggestPrompt) settingsSuggestPrompt.checked = settings.suggestUserPrompt !== false;
-  if (settingsHighlightMode) settingsHighlightMode.value = settings.highlightMode === "local" ? "local" : "llm";
-  localHighlightBtn?.classList.toggle("is-hidden", settings.highlightMode !== "local");
-  if (themeSelect && settings.theme) themeSelect.value = settings.theme;
-
+function refreshSummary() {
   const ready = providerReady(settings);
-  if (settingsStatusBadge) {
-    const label = ready ? "Configured" : "Not configured";
-    settingsStatusBadge.textContent = ready ? "\u2713" : "\u2715";
-    settingsStatusBadge.title = label;
-    settingsStatusBadge.setAttribute("aria-label", label);
-    settingsStatusBadge.classList.toggle("ok", ready);
-  }
+  const { short, lines } = summarizeSettings(settings);
+  const full = lines.join("\n");
+  settingsSummary.textContent = ready ? short : "Set up in settings";
+  settingsSummary.setAttribute("aria-label", ready ? `Selections: ${lines.join(", ")}. Open settings.` : "Not configured. Open settings.");
+  settingsSummaryTip.textContent = ready ? full : `${full}\nNot configured: click to open settings`;
+  settingsSummary.classList.toggle("not-ready", !ready);
+  localHighlightBtn?.classList.toggle("is-hidden", settings.highlightMode !== "local");
 }
 
 function refreshProviderUi() {
   const ready = providerReady(settings);
   promptBtn.disabled = !ready;
   resetBtn.disabled = !ready;
-  providerStatus.textContent = ready ? settings.provider : "not configured";
-  providerStatus.classList.toggle("ok", ready);
-  refreshModelUi();
-  refreshSettingsUi();
+  refreshSummary();
 }
 
 refreshProviderUi();
-
-providerSelect.onchange = async () => {
-  settings.provider = providerSelect.value;
-  await saveSettings({ provider: settings.provider });
-  history = [];
-  historyTabId = null;
-  if (testConnectionStatus) testConnectionStatus.classList.add("is-hidden");
-  refreshProviderUi();
-};
-
-geminiModelSelect.onchange = async () => {
-  settings.geminiModel = geminiModelSelect.value;
-  await saveSettings({ geminiModel: settings.geminiModel });
-  updateActiveModelPill();
-};
-
-modelTextInput.onchange = async () => {
-  const val = modelTextInput.value.trim();
-  if (!val) return;
-  const fieldMap: Record<"openai" | "custom", "openaiModel" | "customModel"> = {
-    openai: "openaiModel",
-    custom: "customModel",
-  };
-  if (settings.provider === "gemini") return;
-  const field = fieldMap[settings.provider];
-  settings[field] = val;
-  await saveSettings({ [field]: val });
-  updateActiveModelPill();
-};
 
 crossOriginToggle.onchange = async () => {
   settings.includeCrossOriginTools = crossOriginToggle.checked;
@@ -339,123 +212,23 @@ crossOriginToggle.onchange = async () => {
   if (tab) await listTools(tab.id!);
 };
 
-if (openOptionsBtn) {
-  openOptionsBtn.onclick = () => {
-    if (settingsAccordion) {
-      settingsAccordion.open = !settingsAccordion.open;
-      if (settingsAccordion.open) {
-        settingsAccordion.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      }
-    }
-  };
-}
-
-if (openFullOptionsLink) {
-  openFullOptionsLink.onclick = (event: MouseEvent) => {
-    event.preventDefault();
-    chrome.runtime.openOptionsPage();
-  };
-}
-
-if (toggleApiKeyVisibilityBtn) {
-  toggleApiKeyVisibilityBtn.onclick = () => {
-    const isPw = settingsApiKeyInput.type === "password";
-    settingsApiKeyInput.type = isPw ? "text" : "password";
-  };
-}
-
-if (testConnectionBtn) {
-  testConnectionBtn.onclick = async () => {
-    testConnectionBtn.disabled = true;
-    testConnectionStatus.classList.remove("is-hidden", "passed", "failed");
-    testConnectionStatus.classList.add("testing");
-    testConnectionStatus.replaceChildren();
-
-    const spinner = document.createElement("span");
-    spinner.className = "test-spinner";
-    const label = document.createElement("span");
-    label.textContent = `Testing ${settings.provider}...`;
-    testConnectionStatus.appendChild(spinner);
-    testConnectionStatus.appendChild(label);
-
-    const p = settings.provider;
-    const modelMap = {
-      gemini: settings.geminiModel || "gemini-3.8-flash",
-      openai: settings.openaiModel || "gpt-6-luna",
-      custom: settings.customModel || "gpt-6-luna",
-    };
-    const enteredKey = settingsApiKeyInput ? settingsApiKeyInput.value.trim() : "";
-    const enteredBaseUrl = settingsBaseUrlInput ? settingsBaseUrlInput.value.trim() : "";
-    const enteredModel = p === "gemini" ? geminiModelSelect.value : (modelTextInput.value.trim() || modelMap[p]);
-
-    try {
-      const res = await testProviderConnection({
-        provider: p,
-        apiKey: enteredKey,
-        baseUrl: enteredBaseUrl,
-        model: enteredModel,
-      });
-      testConnectionStatus.className = "test-status-box passed";
-      testConnectionStatus.textContent = `✓ Connected in ${res.latencyMs}ms: "${res.reply}"`;
-    } catch (err) {
-      testConnectionStatus.className = "test-status-box failed";
-      testConnectionStatus.textContent = `✕ Connection failed: ${errorMessage(err)}`;
-    } finally {
-      testConnectionBtn.disabled = false;
-    }
-  };
-}
-
-if (saveSettingsBtn) {
-  saveSettingsBtn.onclick = async () => {
-    const p = settings.provider;
-    if (p === "openai" || p === "custom") {
-      const bUrl = settingsBaseUrlInput ? settingsBaseUrlInput.value.trim() : "";
-      if (bUrl && !isTrustworthyUrl(bUrl)) {
-        if (settingsSaveStatus) {
-          settingsSaveStatus.textContent = "Base URLs must use https, or http on localhost.";
-          setTimeout(() => {
-            settingsSaveStatus.textContent = "";
-          }, 3000);
-        }
-        return;
-      }
-    }
-    const patch: Partial<ExtensionSettings> = {
-      confirmToolCalls: settingsConfirmToolCalls.checked,
-      suggestUserPrompt: settingsSuggestPrompt.checked,
-      highlightMode: settingsHighlightMode.value === "local" ? "local" : "llm",
-      theme: themeSelect ? themeSelect.value : (settings.theme || "aurora"),
-    };
-
-    if (p === "gemini") {
-      patch.geminiApiKey = settingsApiKeyInput.value.trim();
-    } else if (p === "openai") {
-      patch.openaiApiKey = settingsApiKeyInput.value.trim();
-      patch.openaiBaseUrl = settingsBaseUrlInput.value.trim() || "https://api.openai.com/v1";
-    } else if (p === "custom") {
-      patch.customApiKey = settingsApiKeyInput.value.trim();
-      patch.customBaseUrl = settingsBaseUrlInput.value.trim();
-    }
-
-    await saveSettings(patch);
-    Object.assign(settings, patch);
-    refreshProviderUi();
-    if (settingsAccordion) settingsAccordion.open = false;
-    if (settingsSaveStatus) {
-      settingsSaveStatus.textContent = "Saved!";
-      setTimeout(() => {
-        settingsSaveStatus.textContent = "";
-      }, 2000);
-    }
-  };
-}
+const toggleOptions = () => {
+  toggleOptionsPage({ runtime: chrome.runtime, tabs: chrome.tabs } as unknown as OptionsToggleEnv).catch((error) => {
+    appendChatMessage("error", `Error: ${errorMessage(error)}`);
+  });
+};
+if (openOptionsBtn) openOptionsBtn.onclick = toggleOptions;
+settingsSummary.onclick = toggleOptions;
 
 chrome.storage.onChanged.addListener(async (changes, area) => {
   if (area !== "local") return;
+  const previousProvider = settings.provider;
   settings = await loadSettings();
   applyTheme(settings.theme);
-  providerSelect.value = settings.provider;
+  if (settings.provider !== previousProvider) {
+    history = [];
+    historyTabId = null;
+  }
   crossOriginToggle.checked = settings.includeCrossOriginTools === true;
   if (themeSelect && settings.theme) themeSelect.value = settings.theme;
   refreshProviderUi();

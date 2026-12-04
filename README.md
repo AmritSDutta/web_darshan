@@ -6,7 +6,7 @@ The repository also contains a small local playground site. The playground inclu
 
 ## Features
 
-- Chrome Manifest V3 side panel with in-UI collapsible settings and active model indicator
+- Chrome Manifest V3 side panel with a one-line summary of the selected providers (full details on hover); all settings live on the options page
 - Lora serif font for a distinctive extension UI
 - Top-right theme picker with six vibrant palettes: 🌈 Aurora (default vibrant dark), 🌊 Ocean Teal, 🌸 Sunset Cyberpunk, ☀️ Vibrant Light, 🖤 Classic Dark, and 🌫️ Haunted
 - Live "⚡ Test Connection" latency probe to verify provider endpoints and credentials instantly
