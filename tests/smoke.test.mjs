@@ -1,0 +1,93 @@
+// High-level, hermetic smoke tests for the whole extension. Keep this file minimal:
+// one test per user-visible flow or invariant, no network, no browser.
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { buildAgentTools, executeRouted } from "../extension/tools.ts";
+import { sendPrompt } from "../extension/providers.ts";
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+console.log("Running smoke test suite...\n");
+
+// 1. Manifest: MV3 entry points exist, host access is HTTPS + loopback only, activeTab is declared.
+{
+  const manifest = JSON.parse(readFileSync(join(ROOT, "extension/manifest.json"), "utf8"));
+  const hosts = ["https://*/*", "http://localhost/*", "http://127.0.0.1/*", "http://[::1]/*"];
+  assert.equal(manifest.manifest_version, 3);
+  assert.deepEqual(manifest.host_permissions, hosts);
+  for (const script of manifest.content_scripts) assert.deepEqual(script.matches, hosts);
+  assert.ok(manifest.permissions.includes("activeTab"));
+  assert.ok(!JSON.stringify(manifest).includes("<all_urls>"));
+  for (const file of [manifest.background.service_worker, ...manifest.content_scripts.flatMap((s) => s.js)]) {
+    assert.ok(existsSync(join(ROOT, "extension", file)), `${file} must be built`);
+  }
+  console.log("  PASS: manifest entry points, host permissions and activeTab.");
+}
+
+// 2. Gemini chat turn: schemas are sanitized, a tool call is executed, the final text comes back.
+{
+  const original = globalThis.fetch;
+  try {
+    const bodies = [];
+    globalThis.fetch = async (_url, init) => {
+      bodies.push(JSON.parse(init.body));
+      const parts = bodies.length === 1
+        ? [{ functionCall: { name: "_0_lookup", args: { q: "x" } } }]
+        : [{ text: "Final answer" }];
+      return new Response(JSON.stringify({ candidates: [{ content: { parts } }] }), { status: 200 });
+    };
+    const pageTool = {
+      name: "lookup", frameId: 0, origin: "https://site.test", description: "Look up",
+      inputSchema: { $schema: "http://json-schema.org/draft-07/schema#", type: "object", additionalProperties: false, properties: { q: { type: "string" } } },
+    };
+    const executed = [];
+    const reply = await sendPrompt({
+      settings: { provider: "gemini", geminiApiKey: "k", geminiModel: "gemini-3.8-flash" },
+      message: "find x",
+      history: [],
+      tools: buildAgentTools({ pageTools: [pageTool], settings: {}, canReadPage: false }),
+      executeTool: async (name, args, frameId) => { executed.push([name, args, frameId]); return { ok: true }; },
+      log: () => {},
+    });
+    assert.equal(reply.text, "Final answer");
+    assert.deepEqual(executed, [["lookup", { q: "x" }, 0]]);
+    assert.ok(!/additionalProperties|\$schema/.test(JSON.stringify(bodies[0].tools)));
+    console.log("  PASS: Gemini turn sanitizes schemas and runs the tool loop.");
+  } finally {
+    globalThis.fetch = original;
+  }
+}
+
+// 3. OpenAI-compatible chat turn: base URL guard, tool call, final text.
+{
+  const original = globalThis.fetch;
+  try {
+    let calls = 0;
+    globalThis.fetch = async () => {
+      calls += 1;
+      const message = calls === 1
+        ? { content: null, tool_calls: [{ id: "c1", type: "function", function: { name: "builtin_calculate", arguments: "{\"expression\":\"2+2\"}" } }] }
+        : { content: "4" };
+      return new Response(JSON.stringify({ choices: [{ message }] }), { status: 200 });
+    };
+    const tools = buildAgentTools({ settings: {}, canReadPage: false }).filter((t) => t.name === "builtin_calculate");
+    assert.equal(tools.length, 1);
+    const run = (baseUrl) => sendPrompt({
+      settings: { provider: "openai", openaiApiKey: "k", openaiBaseUrl: baseUrl, openaiModel: "gpt-6-luna" },
+      message: "2+2?",
+      history: [],
+      tools,
+      executeTool: (name, args) => executeRouted({ name, args, frameId: null, settings: {}, runPage: async () => ({}) }),
+      log: () => {},
+    });
+    await assert.rejects(run("http://insecure.example.com/v1"), /https/);
+    assert.equal((await run("https://api.openai.com/v1")).text, "4");
+    console.log("  PASS: OpenAI turn enforces secure base URLs and runs built-in tools.");
+  } finally {
+    globalThis.fetch = original;
+  }
+}
+
+console.log("\nALL SMOKE TESTS PASSED (3/3)!");
