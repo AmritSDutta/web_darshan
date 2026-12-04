@@ -12,6 +12,8 @@ import { sendPrompt, suggestPrompt } from "./providers.ts";
 import { testProviderConnection } from "./connection-tester.ts";
 import { renderMarkdown } from "./markdown.ts";
 import { extractPage, pageReadResult, createPageBudget } from "./page-read.ts";
+import { llmFreeHighlight } from "./llm-free-highlights.ts";
+import { pageViewInPage, pageViewResult, toPageViewCommand, type PageViewResult } from "./page-highlight.ts";
 import { buildAgentTools, executeRouted } from "./tools.ts";
 import { resetWebToolBudget } from "./web/registry.ts";
 import { createEgressGuard, hostsInText } from "./web/egress-guard.ts";
@@ -70,6 +72,8 @@ const testConnectionBtn = $id("testConnectionBtn");
 const testConnectionStatus = $id("testConnectionStatus");
 const settingsConfirmToolCalls = $id("settingsConfirmToolCalls");
 const settingsSuggestPrompt = $id("settingsSuggestPrompt");
+const settingsHighlightMode = $id("settingsHighlightMode");
+const localHighlightBtn = $id("localHighlightBtn");
 const themeSelect = $id("themeSelect");
 const saveSettingsBtn = $id("saveSettingsBtn");
 const settingsSaveStatus = $id("settingsSaveStatus");
@@ -273,6 +277,8 @@ function refreshSettingsUi() {
 
   if (settingsConfirmToolCalls) settingsConfirmToolCalls.checked = settings.confirmToolCalls !== false;
   if (settingsSuggestPrompt) settingsSuggestPrompt.checked = settings.suggestUserPrompt !== false;
+  if (settingsHighlightMode) settingsHighlightMode.value = settings.highlightMode === "local" ? "local" : "llm";
+  localHighlightBtn?.classList.toggle("is-hidden", settings.highlightMode !== "local");
   if (themeSelect && settings.theme) themeSelect.value = settings.theme;
 
   const ready = providerReady(settings);
@@ -418,6 +424,7 @@ if (saveSettingsBtn) {
     const patch: Partial<ExtensionSettings> = {
       confirmToolCalls: settingsConfirmToolCalls.checked,
       suggestUserPrompt: settingsSuggestPrompt.checked,
+      highlightMode: settingsHighlightMode.value === "local" ? "local" : "llm",
       theme: themeSelect ? themeSelect.value : (settings.theme || "aurora"),
     };
 
@@ -862,6 +869,31 @@ promptBtn.onclick = async () => {
   }
 };
 
+// Highlight without an AI model: the words typed in the prompt box are matched against the visible text.
+if (localHighlightBtn) {
+  localHighlightBtn.onclick = async () => {
+    const query = userPromptText.value.trim();
+    try {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (!tab?.id || (tab.url && !/^https?:\/\//i.test(tab.url))) throw new Error("This page cannot be highlighted.");
+      if (pauses.isPaused(tab.id)) throw new Error(PAUSED_TOOL_ERROR);
+      const tabId = tab.id;
+      appendChatMessage("user", query || "(highlight)");
+      const outcome = await llmFreeHighlight(query, async (command) => {
+        const [injection] = await (chrome.scripting.executeScript({
+          target: { tabId, frameIds: [0] },
+          func: pageViewInPage as unknown as () => void,
+          args: [command],
+        }) as Promise<chrome.scripting.InjectionResult[]>);
+        return injection?.result as PageViewResult | undefined;
+      });
+      appendChatMessage(outcome.ok ? "assistant" : "error", outcome.ok ? outcome.message : `Error: ${outcome.message}`);
+    } catch (error) {
+      appendChatMessage("error", `Error: ${errorMessage(error)}`);
+    }
+  };
+}
+
 async function promptAI(): Promise<void> {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   const text = userPromptText.value.trim();
@@ -906,6 +938,20 @@ async function promptAI(): Promise<void> {
       const offset = typeof args.offset === "number" ? args.offset : 0;
       return pageReadResult(injection?.result, offset);
     };
+    const runView = async (name: string, args: Record<string, unknown>) => {
+      const [active] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (active?.id !== tab.id) throw new Error("The active tab changed during this turn.");
+      if (pauses.isPaused(tab.id)) throw new Error(PAUSED_TOOL_ERROR);
+      const command = toPageViewCommand(name, args);
+      if (command.action === "read") budget.useRead();
+      else budget.useTool();
+      const [injection] = await (chrome.scripting.executeScript({
+        target: { tabId: tab.id!, frameIds: [0] },
+        func: pageViewInPage as unknown as () => void,
+        args: [command],
+      }) as Promise<chrome.scripting.InjectionResult[]>);
+      return pageViewResult(name, injection?.result);
+    };
     const paused = pauses.isPaused(tab?.id);
     const canReadPage = Boolean(tab?.id && !paused && (!tab.url || /^https?:\/\//i.test(tab.url)));
     const tools = buildAgentTools({ pageTools: paused ? [] : currentTools, settings, canReadPage });
@@ -926,6 +972,7 @@ async function promptAI(): Promise<void> {
             return guardedExecute(tab, name, inputArgs, frameId);
           },
           runRead,
+          runView,
           egress,
         }),
       log: logPrompt,

@@ -15,6 +15,7 @@ The repository also contains a small local playground site. The playground inclu
 - Real-time token usage reporting on agent replies, displaying compact provider/model pills (full name on hover), directional counts (`↑ Y/↓ Z`), and cached token pills (`♻️ X`, showing `♻️ X cached` on hover)
 - Safe Markdown rendering for assistant replies via `markdown-it` token-to-DOM walking (`html: false`, zero `innerHTML`)
 - Built-in page reading (`builtin_read_page`) via `chrome.scripting.executeScript` with chunked pagination
+- Highlighting of related passages on the visible part of the page (`builtin_read_visible` + `builtin_highlight`), drawn with the CSS Custom Highlight API so the page DOM is not changed. A setting (Options, "Highlight related content") picks the AI model or an AI-free mode that matches the words you type on this device
 - Built-in dictionary (`builtin_define_word` via `api.dictionaryapi.dev`) and calculator (`builtin_calculate` via `api.mathjs.org`), requiring no key
 - Web search integration (Tavily keyless/keyed, Firecrawl search/scrape, TinyFish search/fetch) with per-turn budgets and an egress approval guard for external URLs
 - Typed decision models (`builtin_decide` via Jev, Gemini, or OpenAI Decisions API)

@@ -1,5 +1,6 @@
 export type ProviderId = "gemini" | "openai" | "custom";
 export type WebSearchProvider = "none" | "tavily" | "firecrawl" | "tinyfish";
+export type HighlightMode = "llm" | "local";
 export type DecisionProvider = "none" | "jev" | "gemini" | "openai";
 
 export interface ToolAnnotations {
@@ -51,6 +52,7 @@ export interface ExtensionSettings {
   decisionGeminiModel: string;
   decisionOpenaiModel: string;
   decisionAsTool: boolean;
+  highlightMode: HighlightMode;
 }
 
 export interface ChatReply {

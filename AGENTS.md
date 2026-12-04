@@ -28,13 +28,16 @@ The extension is loaded unpacked from `extension/`. The playground is served fro
 - `extension/styles.css` implements the appearance system with 6 theme palettes (Aurora, Ocean Teal, Sunset Cyberpunk, Haunted, Vibrant Light, Classic Dark) applied via `data-theme` on extension roots, and uses Lora serif font for UI text.
 - `extension/utils.ts` resolves frame origins from `webNavigation`, checks whether a URL is trustworthy, and encodes tool names.
 - `extension/schema.ts` normalizes tool schemas, applies `capTools()` (max 20 tools, 40,000 characters total across names/descriptions/schemas), and converts tools to Gemini/OpenAI shapes.
-- `extension/tools.ts` unifies page tools with built-ins (`page-read`, `web`, `decision`, `dictionary`, `math`) via `buildAgentTools()` and dispatches execution through `executeRouted()`.
+- `extension/tools.ts` unifies page tools with built-ins (`page-read`, `page-highlight`, `web`, `decision`, `dictionary`, `math`) via `buildAgentTools()` and dispatches execution through `executeRouted()`.
+- `extension/page-highlight.ts` provides `builtin_read_visible` (text currently in the viewport) and `builtin_highlight` (the model passes verbatim passages; matching and drawing run in the page through `pageViewInPage` and the CSS Custom Highlight API, so the DOM is not modified). Both run in the top frame only and obey the per-tab pause and active-tab checks.
+- `extension/llm-free-highlights.ts` is the AI-free alternative, chosen by the `highlightMode` setting (`llm` default, `local`). It reads the visible text through `pageViewInPage`, ranks sentences and lines against the prompt box text (stop words, light stemming, BM25) and highlights the winners. In `local` mode `buildAgentTools()` does not offer `builtin_read_visible` or `builtin_highlight`, and the sidebar Highlight button runs the matcher with no provider call.
 - `extension/approval.ts` implements the 60-second timed approval helper (`askWithTimeout`) reused by guarded execution and the egress guard; `extension/date-suffix.ts` stamps the current month/year onto prompts and search queries; `extension/doc-theme.ts` applies persisted themes to standalone doc pages (`privacy.html`, `terms.html`).
 - `public/js/webmcp-polyfill.js` provides `document.modelContext` for the local playground.
 - `public/js/playground.js` registers and exercises the sample tools.
 - `server.js` is a small static HTTP server with no external dependencies.
 - `tests/security_remediation.test.mjs` validates security controls (base URL assertions, capTools limits, injected frame expectReadOnly enforcement, and guarded execution safety) via Node.
 - `tests/major_usecases.test.mjs` provides hermetic tests for 10 major use cases (tool encoding, schema templating, Gemini/OpenAI mappings, result capping, AES-GCM vault, provider readiness, diagnostic probes, WebMCP polyfill, and trustworthy URLs).
+- `tests/highlight.test.mjs` covers highlight command validation, tool offering per `highlightMode`, the AI-free ranking and its flow, and the in-page function paths that need no browser.
 - `tests/v2_features.test.mjs` validates the v2.0.0 built-in tools, unified routing, per-turn budgets, markdown safety, and UI guards via Node.
 
 ## Runtime and build model
@@ -42,7 +45,7 @@ The extension is loaded unpacked from `extension/`. The playground is served fro
 - `package.json` uses `markdown-it` (runtime) and `esbuild`, `typescript`, `chrome-types`, `@types/markdown-it` (dev). Extension sources are TypeScript (`extension/**/*.ts`); `scripts/build.mjs` (`npm run build`) bundles them into `extension/dist/`.
 - `npm run typecheck` runs `tsc --noEmit` against `extension/**/*.ts` using the `chrome-types` definitions.
 - `npm start` and `npm run dev` both run `node server.js`.
-- `npm test` builds the bundles, then runs `tests/security_remediation.test.mjs`, `tests/major_usecases.test.mjs`, and `tests/v2_features.test.mjs` with `node --experimental-strip-types` so the tests can import the TypeScript sources directly.
+- `npm test` builds the bundles, then runs `tests/security_remediation.test.mjs`, `tests/major_usecases.test.mjs`, and `tests/v2_features.test.mjs`, and `tests/highlight.test.mjs` with `node --experimental-strip-types` so the tests can import the TypeScript sources directly.
 - The server serves only `public/`; extension files are loaded by Chrome directly.
 - The default playground port is 8000 and can be overridden with `PORT`. The server binds to `127.0.0.1` by default; `HOST` overrides the address.
 

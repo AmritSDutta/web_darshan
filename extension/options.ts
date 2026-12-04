@@ -86,6 +86,7 @@ for (const id of fields) {
 
 ($id("suggestUserPrompt") as HTMLInputElement).checked = settings.suggestUserPrompt !== false;
 ($id("confirmToolCalls") as HTMLInputElement).checked = settings.confirmToolCalls !== false;
+($id("highlightMode") as HTMLSelectElement).value = settings.highlightMode === "local" ? "local" : "llm";
 ($id("webSearchEnabled") as HTMLInputElement).checked = settings.webSearchEnabled === true;
 ($id("webSearchProvider") as HTMLSelectElement).value = settings.webSearchProvider || "none";
 $id("decisionProvider").value =
@@ -190,6 +191,7 @@ form.onsubmit = async (event: SubmitEvent) => {
     theme: themeEl ? themeEl.value : (settings.theme || "aurora"),
     suggestUserPrompt: $id("suggestUserPrompt").checked,
     confirmToolCalls: $id("confirmToolCalls").checked,
+    highlightMode: val("highlightMode") === "local" ? "local" : "llm",
     webSearchEnabled: $id("webSearchEnabled").checked,
     webSearchProvider: asWebSearchProvider(val("webSearchProvider") || "none"),
     decisionProvider: asDecisionProvider(val("decisionProvider") || "none"),

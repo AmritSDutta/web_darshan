@@ -3,6 +3,7 @@
 import { capTools } from "./schema.ts";
 import type { ExtensionSettings, WebMcpTool } from "./types.ts";
 import { PAGE_READ_TOOL, isPageReadTool } from "./page-read.ts";
+import { READ_VISIBLE_TOOL, HIGHLIGHT_TOOL, isPageViewTool } from "./page-highlight.ts";
 import { getWebTools, isWebTool, executeWebTool } from "./web/registry.ts";
 import { getDecisionTools, isDecisionTool, executeDecisionTool } from "./decision/index.ts";
 import { getDictionaryTools, isDictionaryTool, executeDictionaryTool } from "./dictionary/index.ts";
@@ -14,6 +15,8 @@ export function buildAgentTools({ pageTools = [], settings = {} as ExtensionSett
   const page: WebMcpTool[] = (pageTools || []).map((t) => ({ ...t, source: "page" as const }));
   const builtIns = [
     ...(canReadPage ? [PAGE_READ_TOOL] : []),
+    // In local mode highlighting is a sidebar action that never involves the model.
+    ...(canReadPage && settings.highlightMode !== "local" ? [READ_VISIBLE_TOOL, HIGHLIGHT_TOOL] : []),
     ...getDictionaryTools(),
     ...getMathTools(),
     ...getWebTools(settings),
@@ -22,9 +25,10 @@ export function buildAgentTools({ pageTools = [], settings = {} as ExtensionSett
   return capTools([...page, ...builtIns]);
 }
 
-export function routeTool(name: string, frameId: number | null | undefined): "page" | "read" | "dictionary" | "math" | "web" | "decision" {
+export function routeTool(name: string, frameId: number | null | undefined): "page" | "read" | "view" | "dictionary" | "math" | "web" | "decision" {
   if (frameId !== null && frameId !== undefined) return "page";
   if (isPageReadTool(name)) return "read";
+  if (isPageViewTool(name)) return "view";
   if (isDictionaryTool(name)) return "dictionary";
   if (isMathTool(name)) return "math";
   if (isWebTool(name)) return "web";
@@ -39,6 +43,7 @@ export async function executeRouted({
   settings,
   runPage,
   runRead,
+  runView,
   runWeb = executeWebTool,
   runDecision = executeDecisionTool,
   runDictionary = executeDictionaryTool,
@@ -51,6 +56,7 @@ export async function executeRouted({
   settings: ExtensionSettings;
   runPage: (name: string, args: Record<string, unknown>, frameId: number) => Promise<unknown>;
   runRead?: (args: Record<string, unknown>) => Promise<unknown>;
+  runView?: (name: string, args: Record<string, unknown>) => Promise<unknown>;
   runWeb?: (name: string, args: Record<string, unknown>, settings: ExtensionSettings) => Promise<unknown>;
   runDecision?: (name: string, args: unknown, settings: ExtensionSettings) => Promise<unknown>;
   runDictionary?: (name: string, args: unknown, settings: ExtensionSettings) => Promise<unknown>;
@@ -61,6 +67,9 @@ export async function executeRouted({
     case "read":
       if (typeof runRead !== "function") throw new Error("Reading the page is not available.");
       return runRead(args ?? {});
+    case "view":
+      if (typeof runView !== "function") throw new Error("Reading or highlighting the page is not available.");
+      return runView(name, args ?? {});
     case "dictionary":
       return runDictionary(name, args ?? {}, settings);
     case "math":
