@@ -192,9 +192,18 @@ Keep in mind:
 
 Use this to give the extension to people who should not enable Developer mode.
 
-1. Zip the contents of `extension/`, so that `manifest.json` is at the top level of the zip.
+1. Build the zip with `npm run package`. It writes `dist/webmcp-darshan-v<version>.zip` with `manifest.json` at the top level. (Or let GitHub build it, see below.)
 2. Register at the [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole), which charges a one-time registration fee, and upload the zip as a new item.
 3. Complete the listing and the privacy practices, including the reason the extension needs access to all sites, then submit it for review.
+
+### Release zip from GitHub
+
+Pushing a tag that starts with `v` runs `.github/workflows/release.yml`. It checks that the tag (for example `v2.0.1`) equals `version` in `extension/manifest.json` and `package.json`, runs `npm run typecheck` and `npm test`, builds the zip with `npm run package`, and attaches it to the GitHub Release for that tag. If you created the release on GitHub first, the zip is added to it; otherwise the workflow creates the release with generated notes. A failing check publishes nothing.
+
+```bash
+# after raising "version" in extension/manifest.json and package.json and merging to main
+git tag v2.0.1 && git push origin v2.0.1
+```
 
 After review, people install it from the store. For an update, raise `version` in `extension/manifest.json`, upload the new zip, and submit it again.
 
