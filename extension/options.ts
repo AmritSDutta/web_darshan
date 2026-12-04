@@ -5,11 +5,10 @@ import {
   GEMINI_TEXT_MODELS,
   GEMINI_DECISION_MODELS,
   JEV_MODELS,
-  THEMES,
 } from "./storage.ts";
 import { isTrustworthyUrl } from "./utils.ts";
 import { testProviderConnection, testWebConnection, testDecisionConnection } from "./connection-tester.ts";
-import type { DecisionProvider, ExtensionSettings, ProviderId, WebSearchProvider } from "./types.ts";
+import type { DecisionProvider, ExtensionSettings, HighlightMode, ProviderId, WebSearchProvider } from "./types.ts";
 
 const $id = (id: string): any => document.getElementById(id);
 
@@ -57,11 +56,25 @@ fillSelect($id("geminiModel"), GEMINI_TEXT_MODELS, settings.geminiModel);
 fillSelect($id("jevDecisionModel"), JEV_MODELS, settings.jevDecisionModel || "jev-1.14");
 fillSelect($id("decisionGeminiModel"), GEMINI_DECISION_MODELS, settings.decisionGeminiModel || "gemini-decision-1");
 
-const themeEl = $id("theme") as HTMLSelectElement | null;
-if (themeEl) {
-  fillSelect(themeEl, THEMES, settings.theme || "aurora");
-  themeEl.onchange = () => applyTheme(themeEl.value);
-}
+// The theme is chosen in the side panel header; keep this page in step with it.
+chrome.storage.onChanged.addListener((changes, area) => {
+  const next = changes.theme?.newValue;
+  if (area === "local" && typeof next === "string") applyTheme(next);
+});
+
+const HIGHLIGHT_HINTS: Record<HighlightMode, string> = {
+  local:
+    "Matches the words you type against the visible text on this device. Nothing is sent to a provider and no API key is needed. It finds your words and their inflections, not synonyms.",
+  llm:
+    "The AI model reads the visible text and picks related words, lines or paragraphs by meaning. The visible text is sent to your selected provider.",
+};
+const highlightRadios = Array.from(document.querySelectorAll<HTMLInputElement>('input[name="highlightMode"]'));
+const highlightHint = $id("highlightModeHint");
+const selectedHighlightMode = (): HighlightMode => (highlightRadios.find((r) => r.checked)?.value === "llm" ? "llm" : "local");
+const showHighlightHint = () => {
+  highlightHint.textContent = HIGHLIGHT_HINTS[selectedHighlightMode()];
+};
+for (const radio of highlightRadios) radio.onchange = showHighlightHint;
 
 const fields = [
   "geminiApiKey",
@@ -86,7 +99,8 @@ for (const id of fields) {
 
 ($id("suggestUserPrompt") as HTMLInputElement).checked = settings.suggestUserPrompt !== false;
 ($id("confirmToolCalls") as HTMLInputElement).checked = settings.confirmToolCalls !== false;
-($id("highlightMode") as HTMLSelectElement).value = settings.highlightMode === "local" ? "local" : "llm";
+for (const radio of highlightRadios) radio.checked = radio.value === (settings.highlightMode === "llm" ? "llm" : "local");
+showHighlightHint();
 ($id("webSearchEnabled") as HTMLInputElement).checked = settings.webSearchEnabled === true;
 ($id("webSearchProvider") as HTMLSelectElement).value = settings.webSearchProvider || "none";
 $id("decisionProvider").value =
@@ -188,10 +202,9 @@ form.onsubmit = async (event: SubmitEvent) => {
   const patch: Partial<ExtensionSettings> = {
     provider: asProviderId(val("provider")),
     geminiModel: val("geminiModel"),
-    theme: themeEl ? themeEl.value : (settings.theme || "aurora"),
     suggestUserPrompt: $id("suggestUserPrompt").checked,
     confirmToolCalls: $id("confirmToolCalls").checked,
-    highlightMode: val("highlightMode") === "local" ? "local" : "llm",
+    highlightMode: selectedHighlightMode(),
     webSearchEnabled: $id("webSearchEnabled").checked,
     webSearchProvider: asWebSearchProvider(val("webSearchProvider") || "none"),
     decisionProvider: asDecisionProvider(val("decisionProvider") || "none"),

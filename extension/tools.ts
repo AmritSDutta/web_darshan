@@ -16,7 +16,7 @@ export function buildAgentTools({ pageTools = [], settings = {} as ExtensionSett
   const builtIns = [
     ...(canReadPage ? [PAGE_READ_TOOL] : []),
     // In local mode highlighting is a sidebar action that never involves the model.
-    ...(canReadPage && settings.highlightMode !== "local" ? [READ_VISIBLE_TOOL, HIGHLIGHT_TOOL] : []),
+    ...(canReadPage && settings.highlightMode === "llm" ? [READ_VISIBLE_TOOL, HIGHLIGHT_TOOL] : []),
     ...getDictionaryTools(),
     ...getMathTools(),
     ...getWebTools(settings),

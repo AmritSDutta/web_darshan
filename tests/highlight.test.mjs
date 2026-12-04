@@ -50,12 +50,13 @@ console.log("Running highlight test suite...\n");
 // 3. Tool offering follows highlightMode
 {
   const names = (settings) => buildAgentTools({ settings, canReadPage: true }).map((t) => t.name);
-  for (const settings of [{}, { highlightMode: "llm" }]) {
-    assert.ok(names(settings).includes("builtin_read_visible"));
-    assert.ok(names(settings).includes("builtin_highlight"));
+  assert.ok(names({ highlightMode: "llm" }).includes("builtin_read_visible"));
+  assert.ok(names({ highlightMode: "llm" }).includes("builtin_highlight"));
+  // AI-free is the default: without an explicit "llm" the model is not offered the highlight tools.
+  for (const settings of [{}, { highlightMode: "local" }]) {
+    assert.ok(!names(settings).includes("builtin_highlight"));
+    assert.ok(!names(settings).includes("builtin_read_visible"));
   }
-  assert.ok(!names({ highlightMode: "local" }).includes("builtin_highlight"));
-  assert.ok(!names({ highlightMode: "local" }).includes("builtin_read_visible"));
   assert.ok(!buildAgentTools({ settings: {}, canReadPage: false }).some((t) => t.name === "builtin_highlight"));
   assert.equal(routeTool("builtin_highlight", null), "view");
 
@@ -64,7 +65,7 @@ console.log("Running highlight test suite...\n");
   assert.equal(seen, "builtin_highlight");
   await assert.rejects(executeRouted({ name: "builtin_highlight", args: {}, frameId: null, settings: {}, runPage: async () => {} }), /not available/);
 
-  const decl = toGeminiDeclarations(buildAgentTools({ settings: {}, canReadPage: true })).find((d) => d.name === "builtin_highlight");
+  const decl = toGeminiDeclarations(buildAgentTools({ settings: { highlightMode: "llm" }, canReadPage: true })).find((d) => d.name === "builtin_highlight");
   assert.ok(decl.parameters.properties.passages.items.type === "string");
   console.log("  PASS: highlight tools are offered only in AI mode and routed correctly.");
 }
