@@ -73,11 +73,6 @@
             </label>
           </div>
 
-          <label>
-            Theme
-            <select id="theme"></select>
-          </label>
-
           <label class="check">
             <input id="suggestUserPrompt" type="checkbox" />
             Suggest a user prompt from discovered tools (Gemini only)
@@ -210,13 +205,18 @@
         <!-- Additional Settings: kept outside the tabbed component -->
         <section id="additional-settings" class="settings-section" aria-labelledby="additional-settings-title">
           <h2 id="additional-settings-title">Additional Settings</h2>
-          <label>
-            Highlight related content on the page
-            <select id="highlightMode">
-              <option value="llm">With the AI model (understands meaning, sends visible text to the provider)</option>
-              <option value="local">Without AI (matches your words on this device, nothing is sent)</option>
-            </select>
-          </label>
+          <fieldset class="radio-group">
+            <legend>Highlight related content on the page</legend>
+            <label class="check">
+              <input type="radio" name="highlightMode" value="local" />
+              Without AI
+            </label>
+            <label class="check">
+              <input type="radio" name="highlightMode" value="llm" />
+              With the AI model
+            </label>
+            <p id="highlightModeHint" class="field-hint" aria-live="polite"></p>
+          </fieldset>
         </section>
 
         <!-- Shared action bar -->

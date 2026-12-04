@@ -189,11 +189,14 @@ function refreshSummary() {
   const ready = providerReady(settings);
   const { short, lines } = summarizeSettings(settings);
   const full = lines.join("\n");
-  settingsSummary.textContent = ready ? short : "Set up in settings";
+  // "Settings" in bold, then the first 20 characters of the selections.
+  const label = document.createElement("strong");
+  label.textContent = "Settings";
+  settingsSummary.replaceChildren(label, document.createTextNode(` ${ready ? short : "not configured"}`));
   settingsSummary.setAttribute("aria-label", ready ? `Selections: ${lines.join(", ")}. Open settings.` : "Not configured. Open settings.");
   settingsSummaryTip.textContent = ready ? full : `${full}\nNot configured: click to open settings`;
   settingsSummary.classList.toggle("not-ready", !ready);
-  localHighlightBtn?.classList.toggle("is-hidden", settings.highlightMode !== "local");
+  localHighlightBtn?.classList.toggle("is-hidden", settings.highlightMode === "llm");
 }
 
 function refreshProviderUi() {
