@@ -37,6 +37,7 @@ const DEFAULTS: ExtensionSettings = {
   decisionGeminiModel: "gemini-decision-1",
   decisionOpenaiModel: "gpt-6-luna",
   decisionAsTool: false,
+  highlightMode: "llm",
 };
 
 export const THEMES = [

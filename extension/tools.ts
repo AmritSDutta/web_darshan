@@ -14,7 +14,9 @@ const asBuiltin = (tool: WebMcpTool): WebMcpTool => ({ ...tool, source: "builtin
 export function buildAgentTools({ pageTools = [], settings = {} as ExtensionSettings, canReadPage = false }: { pageTools?: WebMcpTool[]; settings?: ExtensionSettings; canReadPage?: boolean } = {}): WebMcpTool[] {
   const page: WebMcpTool[] = (pageTools || []).map((t) => ({ ...t, source: "page" as const }));
   const builtIns = [
-    ...(canReadPage ? [PAGE_READ_TOOL, READ_VISIBLE_TOOL, HIGHLIGHT_TOOL] : []),
+    ...(canReadPage ? [PAGE_READ_TOOL] : []),
+    // In local mode highlighting is a sidebar action that never involves the model.
+    ...(canReadPage && settings.highlightMode !== "local" ? [READ_VISIBLE_TOOL, HIGHLIGHT_TOOL] : []),
     ...getDictionaryTools(),
     ...getMathTools(),
     ...getWebTools(settings),
