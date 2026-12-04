@@ -37,6 +37,7 @@ The extension is loaded unpacked from `extension/`. The playground is served fro
 - `server.js` is a small static HTTP server with no external dependencies.
 - `tests/security_remediation.test.mjs` validates security controls (base URL assertions, capTools limits, injected frame expectReadOnly enforcement, and guarded execution safety) via Node.
 - `tests/major_usecases.test.mjs` provides hermetic tests for 10 major use cases (tool encoding, schema templating, Gemini/OpenAI mappings, result capping, AES-GCM vault, provider readiness, diagnostic probes, WebMCP polyfill, and trustworthy URLs).
+- `tests/highlight.test.mjs` covers highlight command validation, tool offering per `highlightMode`, the AI-free ranking and its flow, and the in-page function paths that need no browser.
 - `tests/v2_features.test.mjs` validates the v2.0.0 built-in tools, unified routing, per-turn budgets, markdown safety, and UI guards via Node.
 
 ## Runtime and build model
@@ -44,7 +45,7 @@ The extension is loaded unpacked from `extension/`. The playground is served fro
 - `package.json` uses `markdown-it` (runtime) and `esbuild`, `typescript`, `chrome-types`, `@types/markdown-it` (dev). Extension sources are TypeScript (`extension/**/*.ts`); `scripts/build.mjs` (`npm run build`) bundles them into `extension/dist/`.
 - `npm run typecheck` runs `tsc --noEmit` against `extension/**/*.ts` using the `chrome-types` definitions.
 - `npm start` and `npm run dev` both run `node server.js`.
-- `npm test` builds the bundles, then runs `tests/security_remediation.test.mjs`, `tests/major_usecases.test.mjs`, and `tests/v2_features.test.mjs` with `node --experimental-strip-types` so the tests can import the TypeScript sources directly.
+- `npm test` builds the bundles, then runs `tests/security_remediation.test.mjs`, `tests/major_usecases.test.mjs`, and `tests/v2_features.test.mjs`, and `tests/highlight.test.mjs` with `node --experimental-strip-types` so the tests can import the TypeScript sources directly.
 - The server serves only `public/`; extension files are loaded by Chrome directly.
 - The default playground port is 8000 and can be overridden with `PORT`. The server binds to `127.0.0.1` by default; `HOST` overrides the address.
 
