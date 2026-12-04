@@ -207,7 +207,13 @@ To cut a release:
 3. Tag the merge commit and push the tag:
 
    ```bash
-   git tag v2.0.1 && git push origin v2.0.1
+   git tag v2.1.0 && git push origin v2.1.0
+   ```
+   if build fails:
+
+   ```bash
+   git tag -d v2.1.0 && git push origin :refs/tags/v2.1.0
+   git pull && git tag v2.1.0 && git push origin v2.1.0
    ```
 
 The workflow uses only GitHub's built-in token with the `contents: write` permission. It needs no secrets or personal access tokens.
