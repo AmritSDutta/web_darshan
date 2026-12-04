@@ -192,9 +192,33 @@ Keep in mind:
 
 Use this to give the extension to people who should not enable Developer mode.
 
-1. Zip the contents of `extension/`, so that `manifest.json` is at the top level of the zip.
+1. Build the zip with `npm run package`. It writes `dist/webmcp-darshan-v<version>.zip` with `manifest.json` at the top level. (Or let GitHub build it, see below.)
 2. Register at the [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole), which charges a one-time registration fee, and upload the zip as a new item.
 3. Complete the listing and the privacy practices, including the reason the extension needs access to all sites, then submit it for review.
+
+### Release zip from GitHub
+
+Pushing a tag that starts with `v` runs `.github/workflows/release.yml`. It checks that the tag (for example `v2.0.1`) equals `version` in `extension/manifest.json` and `package.json`, runs `npm run typecheck` and `npm test`, builds the zip with `npm run package`, and attaches it to the GitHub Release for that tag. If you created the release on GitHub first, the zip is added to it; otherwise the workflow creates the release with generated notes. A failing check publishes nothing.
+
+To cut a release:
+
+1. Raise `version` in both `extension/manifest.json` and `package.json`.
+2. Merge the change to `main`.
+3. Tag the merge commit and push the tag:
+
+   ```bash
+   git tag v2.0.1 && git push origin v2.0.1
+   ```
+
+The workflow uses only GitHub's built-in token with the `contents: write` permission. It needs no secrets or personal access tokens.
+
+**If GitHub Actions is disabled** for the repository (or the organization blocks it), pushing the tag still works but nothing runs: no checks, no zip, and no GitHub Release is created, and nothing reports a failure. Build the zip yourself instead:
+
+```bash
+npm test && npm run package    # writes dist/webmcp-darshan-v<version>.zip
+```
+
+Then upload that zip to the Chrome Web Store, and, if you want a GitHub Release, create one for the tag on GitHub and attach the zip by hand. Re-enabling Actions does not replay earlier tags; push a new tag, or delete and re-push the old one, to run the workflow.
 
 After review, people install it from the store. For an update, raise `version` in `extension/manifest.json`, upload the new zip, and submit it again.
 

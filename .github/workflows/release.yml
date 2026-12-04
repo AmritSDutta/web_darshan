@@ -1,0 +1,54 @@
+name: Release
+
+# Pushing a version tag such as v2.0.1 tests the project, builds the extension zip,
+# and attaches it to a GitHub Release.
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Tag must match the extension and package versions
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          manifest=$(node -p "require('./extension/manifest.json').version")
+          package=$(node -p "require('./package.json').version")
+          if [ "$TAG" != "v$manifest" ] || [ "$manifest" != "$package" ]; then
+            echo "Tag $TAG, manifest.json $manifest and package.json $package must all agree." >&2
+            exit 1
+          fi
+
+      - run: npm ci
+
+      - run: npm run typecheck
+
+      - run: npm test
+
+      - run: npm run package
+
+      - name: Publish the zip on the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          zip="dist/webmcp-darshan-${TAG}.zip"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            # The release was already created from the GitHub page: attach the zip to it.
+            gh release upload "$TAG" "$zip" --clobber
+          else
+            gh release create "$TAG" "$zip" --title "$TAG" --generate-notes
+          fi
