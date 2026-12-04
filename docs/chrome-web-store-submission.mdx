@@ -20,7 +20,7 @@ Before submitting:
    ```
    Pushing a version tag such as `v2.0.1` does the same in GitHub Actions and attaches the zip to the GitHub Release (see `README.md`).
 
-   This generates `dist/webmcp-darshan-v2.0.0.zip` with `manifest.json` placed cleanly at the root of the archive (version read from `extension/manifest.json`).
+   This generates `dist/webmcp-darshan-v<version>.zip` with `manifest.json` placed cleanly at the root of the archive (version read from `extension/manifest.json`).
 3. **Public Privacy Policy & Terms URLs**: Provide public URLs in the Developer Dashboard pointing to your hosted policy files (for example: `https://github.com/AmritSDutta/webmcp_darshan/blob/main/PRIVACY.md` and `https://github.com/AmritSDutta/webmcp_darshan/blob/main/TERMS.md`). The root `PRIVACY.md` and `TERMS.md` are the full public copies of `extension/privacy.html` and `extension/terms.html`; keep them in step.
 
 ---
@@ -139,7 +139,7 @@ https://github.com/AmritSDutta/webmcp_darshan/blob/main/PRIVACY.md
 ## 5. Uploading and Submitting
 
 1. In the Chrome Web Store Developer Dashboard, click **Add new item**.
-2. Drag and drop `dist/webmcp-darshan-v2.0.0.zip`.
+2. Drag and drop `dist/webmcp-darshan-v<version>.zip`.
 3. Complete the **Package**, **Store Listing**, and **Privacy practices** sections using the text above.
 4. Upload your icon (128x128) and at least one 1280x800 screenshot.
 5. Click **Submit for Review**.
