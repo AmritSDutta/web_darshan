@@ -119,4 +119,36 @@ console.log("Running smoke test suite...\n");
   console.log("  PASS: settings summary text and options-page toggle.");
 }
 
-console.log("\nALL SMOKE TESTS PASSED (4/4)!");
+// 5. Legal documents: every host the extension contacts is disclosed, the pages link to each
+// other, and the license and notices carry the contact, governing law and bundled packages.
+{
+  const read = (path) => readFileSync(join(ROOT, path), "utf8");
+  const privacy = read("extension/privacy.html");
+  const terms = read("extension/terms.html");
+  const hosts = [
+    "generativelanguage.googleapis.com", "api.openai.com", "api.tavily.com", "api.firecrawl.dev",
+    "api.search.tinyfish.ai", "api.fetch.tinyfish.ai", "api.typesafe.ai", "api.mathjs.org",
+    "api.dictionaryapi.dev", "fonts.googleapis.com", "fonts.gstatic.com",
+  ];
+  for (const host of hosts) assert.ok(privacy.includes(host), `privacy.html must disclose ${host}`);
+  const privacyMd = read("PRIVACY.md");
+  const termsMd = read("TERMS.md");
+  for (const host of hosts) assert.ok(privacyMd.includes(host), `PRIVACY.md must disclose ${host}`);
+  for (const [md, html] of [[privacyMd, privacy], [termsMd, terms]]) {
+    const date = html.match(/Effective: ([A-Za-z]+ \d+, \d{4})/)?.[1];
+    assert.ok(date && md.includes(date), "public .md copy must carry the same effective date as the .html page");
+  }
+  const manifest = JSON.parse(read("extension/manifest.json"));
+  for (const permission of manifest.permissions) {
+    assert.ok(privacy.includes(`<code>${permission}</code>`), `privacy.html must explain ${permission}`);
+  }
+  assert.ok(terms.includes('href="privacy.html"') && privacy.includes('href="terms.html"'));
+  const issues = "https://github.com/AmritSDutta/webmcp_darshan/issues";
+  for (const page of [privacy, terms, read("LICENSE")]) assert.ok(page.includes(issues));
+  for (const page of [terms, read("LICENSE")]) assert.ok(/laws of India/.test(page) && /Kolkata/.test(page));
+  assert.ok(read("THIRD_PARTY_NOTICES.md").includes("## markdown-it "));
+  assert.ok(!/PRIVACY_AND_TERMS/.test(terms + privacy + read("LICENSE") + read("README.md")));
+  console.log("  PASS: legal pages disclose every host and permission, and link to each other.");
+}
+
+console.log("\nALL SMOKE TESTS PASSED (5/5)!");

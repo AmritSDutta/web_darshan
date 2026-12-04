@@ -1,23 +1,91 @@
-Copyright (c) 2026 WebMCP Darshan. All rights reserved.
+WebMCP Darshan Proprietary License
 
-PROPRIETARY AND CONFIDENTIAL
+Copyright (c) 2026 Amrit Shankar Dutta (the "Maintainer"). All rights reserved.
 
-This software, including its source code, documentation, configuration, and
-associated assets (collectively, the "Software"), is proprietary and
-confidential.
+Official source: https://github.com/AmritSDutta/webmcp_darshan
+Contact: https://github.com/AmritSDutta/webmcp_darshan/issues
 
-No license or right, express or implied, is granted to any person or entity to
-use, copy, modify, merge, publish, distribute, sublicense, sell, host, or
-create derivative works of the Software, in whole or in part, by any means,
-without the prior written permission of the copyright holder.
+1. The Software
+"Software" means WebMCP Darshan: the Chrome extension, its source code, build
+scripts, documentation, assets, the local playground (public/ and server.js),
+and every copy or build of them, whether obtained from a store, a GitHub
+Release, the source repository, or loaded unpacked. "You" means the person or
+organisation that downloads, installs, loads or uses the Software.
 
-All rights not expressly granted are reserved by the copyright holder.
+2. Limited right of use
+Subject to this license and to the Terms of Service in extension/terms.html,
+the Maintainer grants You a personal, non-exclusive, non-transferable,
+non-sublicensable, revocable right to install and run a copy of the Software
+obtained from an official source, for Your own use. This applies equally to the
+unpacked extension and the local playground. No other right is granted.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY, WHETHER
-IN AN ACTION OF CONTRACT, TORT, OR OTHERWISE, ARISING FROM, OUT OF, OR IN
-CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+3. Restrictions
+Without the prior written permission of the Maintainer, You must not:
+  a. copy, modify, merge, translate or create derivative works of the Software;
+  b. publish, redistribute, sublicense, sell, rent, lease, lend or otherwise
+     make the Software available to any third party, including by uploading a
+     copy or a repackaged build to any store, website or registry;
+  c. host the Software, or offer its functions, as a service to others;
+  d. use the Software, or any part of it, to build a competing or substantially
+     similar product;
+  e. decompile, disassemble or reverse engineer the Software, or attempt to
+     derive its source code, except to the extent the law expressly allows
+     despite this restriction;
+  f. remove, alter or obscure any copyright, license, attribution or
+     notice (including the page notice bar) in or from the Software;
+  g. use the name "WebMCP Darshan" or the Maintainer's name to suggest
+     endorsement, or present a modified copy as the official Software; or
+  h. use the Software in breach of a law, another person's rights, or the
+     terms of any website or service You use it with.
 
-For licensing inquiries, contact the copyright holder.
+4. Ownership
+The Software is licensed, not sold. The Maintainer keeps all right, title and
+interest in it. All rights not expressly granted are reserved.
+
+5. Third-party components
+Open-source packages bundled into the Software keep their own licenses, which
+are reproduced in THIRD_PARTY_NOTICES.md. Nothing in this license restricts
+rights that those licenses give You for those packages. Third-party names and
+trademarks belong to their owners, and no affiliation is implied.
+
+6. Feedback
+If You send the Maintainer suggestions or contributions, You grant the
+Maintainer a perpetual, irrevocable, worldwide, royalty-free right to use them
+in the Software without obligation to You.
+
+7. Termination
+This license ends automatically if You breach it. The Maintainer may also
+revoke it at any time by stopping distribution of the Software. On termination
+You must stop using the Software and delete every copy. Sections 3 to 5 and 7
+to 11 survive termination.
+
+8. No warranty
+THE SOFTWARE IS PROVIDED "AS IS" AND "AS AVAILABLE", WITHOUT WARRANTY OF ANY
+KIND, EXPRESS OR IMPLIED, INCLUDING THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE, TITLE, ACCURACY, SECURITY AND NON-INFRINGEMENT. THE
+MAINTAINER GIVES NO WARRANTY THAT THE SOFTWARE IS ORIGINAL OR FREE OF
+THIRD-PARTY RIGHTS, AND GIVES NO INDEMNITY, INCLUDING FOR INTELLECTUAL
+PROPERTY CLAIMS.
+
+9. Limitation of liability
+TO THE MAXIMUM EXTENT PERMITTED BY LAW, THE MAINTAINER IS NOT LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, PUNITIVE OR OTHER LOSS OR
+DAMAGE ARISING FROM THE SOFTWARE OR ITS USE, UNDER ANY LEGAL THEORY. WHERE THE
+LAW ALLOWS A LIMIT, THE MAINTAINER'S TOTAL LIABILITY IS LIMITED TO THE LOWER
+OF THE AMOUNT YOU PAID FOR THE SOFTWARE AND TEN UNITED STATES DOLLARS (USD 10).
+
+10. Terms of Service and privacy
+Use of the Software is also governed by the Terms of Service
+(extension/terms.html) and the Privacy Policy (extension/privacy.html). If they
+conflict with this license about the license of the code, this license applies.
+
+11. Governing law and general
+This license is governed by the laws of India. The courts at Kolkata, India
+have exclusive jurisdiction over any dispute about it, to the extent the law
+allows. If part of this license cannot be enforced, the rest still applies.
+Failing to enforce a right is not a waiver of it. This license, the Terms of
+Service and the Privacy Policy are the whole agreement between You and the
+Maintainer about the Software.
+
+For permission requests or licensing questions, open an issue at
+https://github.com/AmritSDutta/webmcp_darshan/issues.

@@ -16,87 +16,138 @@
         </div>
       </nav>
 
-      <h1>Privacy Policy for WebMCP Darshan</h1>
-      <p class="doc-meta">Effective Date: November 30, 2026 | Last Updated: November 30, 2026</p>
+      <h1>Privacy Policy</h1>
+      <p class="doc-meta">Effective: December 4, 2026 | Contact: <a href="https://github.com/AmritSDutta/webmcp_darshan/issues" target="_blank" rel="noopener noreferrer">https://github.com/AmritSDutta/webmcp_darshan/issues</a></p>
 
+      <div class="doc-summary">
+        <h3>In short</h3>
+        <ul>
+          <li>WebMCP Darshan has no servers. The Maintainer collects, receives and stores nothing about you.</li>
+          <li>What you type, and the page content and tool results the Extension reads, go from your browser to the AI and web services that you choose. Those services act under their own rules, on your own accounts and keys.</li>
+          <li>Your settings and encrypted keys stay on your device. Uninstalling the Extension removes them.</li>
+          <li>This policy is part of the <a href="terms.html">Terms of Service</a>. By installing or using the Extension you agree to both.</li>
+        </ul>
+      </div>
+
+      <h2>1. Who and what this covers</h2>
+      <ul>
+        <li><strong>The Extension</strong> or <strong>the Software</strong> means WebMCP Darshan, in any form (a store install, a GitHub Release, a source checkout, or an unpacked folder), including the local playground.</li>
+        <li><strong>The Maintainer</strong> means Amrit Shankar Dutta, who publishes the Software and is named in the <code>LICENSE</code> file.</li>
+        <li><strong>You</strong> means the person who installs or uses the Extension.</li>
+      </ul>
+
+      <h2>2. What the Maintainer collects</h2>
       <p>
-        WebMCP Darshan ("the Extension", "we", "us", or "our") is a developer tool and browser extension designed to inspect, test, and execute WebMCP (<code>document.modelContext</code>) tools on web pages using AI models. We are committed to protecting your privacy and ensuring you have complete transparency into how data is handled. Use of the Extension is also subject to our <a href="terms.html">Terms of Service</a>.
+        Nothing. The Extension has no server of its own, no accounts, no analytics, no telemetry, no advertising, no crash reporting and no cloud sync. Nothing is stored in <code>chrome.storage.sync</code>. The Maintainer does not receive, collect, store, sell or share anything you enter, any page you use the Extension on, any key, or anything you do. The Maintainer keeps no logs of use and does not know who uses the Extension.
       </p>
 
-      <h2>1. Summary of Core Privacy Principles</h2>
+      <h2>3. What the Extension does with pages and prompts</h2>
       <ul>
-        <li><strong>Zero Centralized Collection:</strong> We operate no central servers, telemetry databases, or analytics services. We do not track, collect, store, or sell your personal information, browsing history, or usage data.</li>
-        <li><strong>Local-First &amp; Client-Side:</strong> The Extension operates entirely within your local browser environment. All settings, preferences, and credentials remain on your device.</li>
-        <li><strong>Encrypted Credential Storage:</strong> Provider API keys are encrypted at rest using AES-GCM-256 via the browser's Web Cryptography API before being saved to local storage.</li>
-        <li><strong>Direct-to-Provider Communication:</strong> Prompts, conversation history, and tool contexts leave your browser exclusively to connect to the specific AI model provider (Google Gemini, OpenAI, or your custom endpoint) that you configure.</li>
-        <li><strong>No Covert Scraping:</strong> The Extension only reads tool definitions explicitly exposed via <code>document.modelContext</code>. It does not monitor keystrokes, form fields, passwords, or unrelated web content.</li>
+        <li><strong>Tool discovery.</strong> On <code>https</code> pages and on <code>localhost</code> and loopback addresses, it runs a script in the page (every frame) to discover the tools that the page registers through <code>document.modelContext</code>. That script makes no network request. It passes the tool names, descriptions, input schemas, hints and frame origins to the side panel on your device.</li>
+        <li><strong>Chat.</strong> When you send a message, the Extension sends your message, your recent chat for the active tab, the page's tool list, and tool results to the language model you selected. It runs a tool when the model calls it. A tool that can change a page asks you first. A tool that the page itself marks read-only runs without asking, and the Extension cannot verify that mark.</li>
+        <li><strong>Page reading.</strong> When the model asks, the Extension reads the visible text or other text of the page you are on, and sends it to your language model. Highlight can run locally with no AI call (the default mode) or through the model.</li>
+        <li><strong>Web tools.</strong> When web search is on, the model can search the web or fetch a page through the provider you selected, and the query or address goes to that provider. A fetch of an address that is not the current page and that you did not type asks you first.</li>
+        <li><strong>Decision tool.</strong> If you select a decision provider, the question and the context the model passes go to that provider.</li>
+        <li><strong>Dictionary and calculator.</strong> The model can look up an English word or evaluate an expression with no key. The word or expression goes to the services in section 4.</li>
+        <li><strong>Check tools and connection tests.</strong> These send the page's tool list, or a short test message, to the provider you selected.</li>
+        <li><strong>Notice bar and toolbar badge.</strong> The Extension shows a notice bar at the top of a page when it can see that tab, and a tool count on the toolbar icon. A page can hide the bar, so the bar is a courtesy and not a guarantee.</li>
+        <li>The Extension does not read keystrokes, form fields or passwords on its own, and does not change the content or style of the pages you inspect, apart from the notice bar and any passages you ask it to highlight. Tools that a page registers can change that page when you approve them.</li>
       </ul>
 
-      <h2>2. Information We Handle and How It Is Used</h2>
-      <h3>A. Provider API Keys &amp; Credentials</h3>
+      <h2>4. What leaves your device</h2>
+      <table>
+        <thead><tr><th>Data</th><th>Recipient</th><th>When</th></tr></thead>
+        <tbody>
+          <tr><td>Your message, recent chat, page text read for the model, the page's tool list and tool results</td><td>The language model provider you selected</td><td>Each time you send a message or run Check tools</td></tr>
+          <tr><td>Search queries, fetched addresses, tool arguments and results</td><td>The web search or fetch provider you selected</td><td>When the model uses a web tool</td></tr>
+          <tr><td>Question and context for a decision</td><td>The decision provider you selected</td><td>When the decision tool runs</td></tr>
+          <tr><td>A word</td><td><code>api.dictionaryapi.dev</code></td><td>When the model looks a word up. No key</td></tr>
+          <tr><td>Math expressions the model wrote</td><td><code>api.mathjs.org</code></td><td>When the model calculates. No key</td></tr>
+          <tr><td>Your API key</td><td>The provider that the key belongs to, in the request header only</td><td>With each request to that provider</td></tr>
+          <tr><td>A request for the Lora font files (no key, prompt or page data)</td><td>Google Fonts</td><td>When an Extension page is displayed</td></tr>
+        </tbody>
+      </table>
+      <p>Nothing else is sent anywhere. The Maintainer is not a recipient of any of it.</p>
+
+      <h3>Services the Extension can contact</h3>
+      <table>
+        <thead><tr><th>Service</th><th>Host</th><th>Used for</th></tr></thead>
+        <tbody>
+          <tr><td>Google Gemini</td><td><code>generativelanguage.googleapis.com</code></td><td>Language model, decision model</td></tr>
+          <tr><td>OpenAI</td><td><code>api.openai.com</code></td><td>Language model, decision model</td></tr>
+          <tr><td>OpenAI-compatible endpoint</td><td>The HTTPS address you enter (or loopback HTTP such as <code>http://localhost:11434</code>)</td><td>Language model</td></tr>
+          <tr><td>Tavily</td><td><code>api.tavily.com</code></td><td>Web search (its key is optional)</td></tr>
+          <tr><td>Firecrawl</td><td><code>api.firecrawl.dev</code></td><td>Web search, page fetch</td></tr>
+          <tr><td>TinyFish</td><td><code>api.search.tinyfish.ai</code>, <code>api.fetch.tinyfish.ai</code></td><td>Web search, page fetch</td></tr>
+          <tr><td>Jev, by TypeSafe</td><td><code>api.typesafe.ai</code></td><td>Decision model</td></tr>
+          <tr><td>Free Dictionary API</td><td><code>api.dictionaryapi.dev</code></td><td>Word meanings</td></tr>
+          <tr><td>math.js</td><td><code>api.mathjs.org</code></td><td>Calculations</td></tr>
+          <tr><td>Google Fonts</td><td><code>fonts.googleapis.com</code>, <code>fonts.gstatic.com</code></td><td>Lora typeface for Extension pages</td></tr>
+        </tbody>
+      </table>
+      <p>
+        A service is used only if you select it (and enter its key where one is needed), except the dictionary, the calculator and Google Fonts. The model can use the dictionary and calculator whenever a word or a calculation comes up, and Google Fonts loads whenever an Extension page is displayed. The Extension enforces HTTPS (or loopback HTTP) for every base URL with <code>assertSecureBaseUrl()</code>, so keys do not travel in cleartext.
+      </p>
+
+      <h2>5. What is stored on your device</h2>
+      <table>
+        <thead><tr><th>Item</th><th>How it is stored</th><th>How to delete it</th></tr></thead>
+        <tbody>
+          <tr><td>API keys (Gemini, OpenAI, custom endpoint, Tavily, Firecrawl, TinyFish, Jev)</td><td>Encrypted with AES-GCM-256 in <code>chrome.storage.local</code>. The encryption key is non-extractable and kept in the browser's IndexedDB (<code>webmcp_darshan_secure_vault</code>)</td><td>Clear the field and save on the Settings page, or remove the Extension</td></tr>
+          <tr><td>Settings and theme (providers, models, toggles, base URLs)</td><td>In <code>chrome.storage.local</code>, as plain values</td><td>Change them, or remove the Extension</td></tr>
+          <tr><td>Per-tab pause state</td><td>In <code>chrome.storage.session</code>, until the browser restarts</td><td>Un-pause the tab, close the browser, or remove the Extension</td></tr>
+          <tr><td>Chat history and "Always allow from this origin" choices</td><td>In memory only, scoped to the active tab and cleared when you switch tabs or close the browser</td><td>Switch tabs or close the browser</td></tr>
+        </tbody>
+      </table>
+      <p>Anyone who can use your browser profile or your computer can read what is stored in it. Removing the Extension removes its stored data, including the encryption vault.</p>
+
+      <h2>6. Browser permissions</h2>
+      <table>
+        <thead><tr><th>Permission</th><th>What it is used for</th></tr></thead>
+        <tbody>
+          <tr><td><code>host_permissions</code>: <code>https://*/*</code>, <code>http://localhost/*</code>, <code>http://127.0.0.1/*</code>, <code>http://[::1]/*</code></td><td>Discover WebMCP tools declared by pages and frames at <code>document_start</code>, show the tool count on the toolbar badge, and run the page notice bar. Plain-HTTP sites other than loopback are not included</td></tr>
+          <tr><td><code>activeTab</code></td><td>Temporary access to the current tab after you invoke the Extension, so a page outside the host patterns can be inspected on request</td></tr>
+          <tr><td><code>sidePanel</code></td><td>Shows the inspector and chat in the browser's side panel</td></tr>
+          <tr><td><code>webNavigation</code></td><td>Lists the frames of a tab so the Extension can confirm each frame's origin before it runs a tool, and so a frame cannot change origin after you approve</td></tr>
+          <tr><td><code>scripting</code></td><td>Runs the tool discovery, page reading and highlight code in the pages you use the Extension on</td></tr>
+          <tr><td><code>storage</code></td><td>Keeps settings, theme, encrypted keys and per-tab pause state on your device</td></tr>
+        </tbody>
+      </table>
+      <p>The Extension does not ask for the <code>tabs</code>, <code>history</code>, <code>cookies</code> or <code>webRequest</code> permissions.</p>
+
+      <h2>7. Providers you choose</h2>
+      <p>
+        When data reaches a provider, that provider is responsible for it under its own terms and privacy policy and your own account and key. The Maintainer does not control these services, is not a data fiduciary, controller or processor of the data they receive or of anything you process with the Software, and does not see or have access to it. Read their terms before you use them with private data. A provider may keep, log or use what you send, and may charge you for it. For a custom endpoint that you or a third party hosts, data goes directly to that address.
+      </p>
+
+      <h2>8. Sensitive pages and personal data</h2>
+      <p>
+        A page you use the Extension on can hold personal or confidential information, for example when you are logged in. Whatever you ask about, or let a tool read, can be sent to the providers you selected. You decide where to use the Extension. Use <strong>Pause</strong> on a tab to stop the Extension reading it, and do not use it on pages or with data that you do not have the right to share with your providers. If you process other people's personal data, you are responsible for the duties that apply to you under the Digital Personal Data Protection Act, 2023 (India) and any other law that applies, as set out in the <a href="terms.html">Terms of Service</a>.
+      </p>
+
+      <h2>9. Limited Use (Chrome Web Store)</h2>
+      <p>
+        Data from pages and from you is used only to provide the user-facing features described in this policy. It is not sold. It is not used or transferred for personalised advertising, for credit or lending decisions, or to data brokers or other information resellers. No person at the Maintainer reads it, because the Maintainer never receives it. If the Software is published in the Chrome Web Store, its use of information received from Chrome APIs follows the store's Limited Use requirements.
+      </p>
+
+      <h2>10. Your choices</h2>
       <ul>
-        <li><strong>What is handled:</strong> API keys for Google Gemini, OpenAI, or user-specified OpenAI-compatible endpoints.</li>
-        <li><strong>How it is stored:</strong> API keys are encrypted client-side using AES-GCM-256 with a non-extractable 256-bit cryptographic master key stored in extension IndexedDB (<code>webmcp_darshan_secure_vault</code>). Encrypted ciphertexts are persisted in <code>chrome.storage.local</code>.</li>
-        <li><strong>Where it is sent:</strong> Credentials are sent strictly and directly to the official endpoint of the provider you configure:
-          <ul>
-            <li>Google Gemini: <code>https://generativelanguage.googleapis.com</code></li>
-            <li>OpenAI: <code>https://api.openai.com/v1</code></li>
-            <li>Custom Endpoints: User-specified HTTPS URL (or loopback HTTP such as <code>http://localhost:11434</code> for local models like Ollama).</li>
-          </ul>
-        </li>
+        <li>Choose or remove any provider, and any key, on the Settings page.</li>
+        <li>Turn web search, the decision tool and confirmation prompts on or off on the Settings page.</li>
+        <li>Pause a tab so the Extension does not read it.</li>
+        <li>Uninstall the Extension to remove everything it stored.</li>
       </ul>
 
-      <h3>B. Prompts and Conversation History</h3>
-      <ul>
-        <li><strong>What is handled:</strong> Text prompts you submit in the Side Panel chat window and the resulting multi-turn conversation.</li>
-        <li><strong>How it is processed:</strong> Prompts and active conversation history are held in memory during your active browser tab session.</li>
-        <li><strong>Isolation:</strong> Conversation history is strictly scoped to the active tab ID (<code>toolsTabId</code>). When you navigate away or switch tabs, session history is automatically isolated or reset to prevent cross-origin data contamination.</li>
-        <li><strong>Where it is sent:</strong> Sent directly to the selected AI provider to generate completions.</li>
-      </ul>
+      <h2>11. Children</h2>
+      <p>The Extension is not for children. It does not knowingly collect personal information from anyone, and you must be at least 18 years old, or the age of majority where you live if that is higher, to use it.</p>
 
-      <h3>C. Web Page WebMCP Tool Metadata &amp; Results</h3>
-      <ul>
-        <li><strong>What is handled:</strong> Tool names, descriptions, input schemas, and execution results exposed by websites via <code>document.modelContext</code>.</li>
-        <li><strong>How it is processed:</strong> Tool declarations are normalized and capped (maximum 20 tools, 40,000 characters total metadata ceiling) to prevent prompt injection and API quota abuse. Execution outputs are truncated at 32,000 characters.</li>
-        <li><strong>Where it is sent:</strong> Tool declarations and results are forwarded to your chosen AI provider solely to enable function-calling and agentic reasoning during active prompts.</li>
-      </ul>
+      <h2>12. Changes to this policy</h2>
+      <p>
+        This policy can change. The effective date above shows the current version. The current version is the one on the <code>main</code> branch at <a href="https://github.com/AmritSDutta/webmcp_darshan/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">https://github.com/AmritSDutta/webmcp_darshan/blob/main/PRIVACY.md</a>. If you keep using the Extension after a change, you accept the change. This policy is governed by the laws of India, with the courts at Kolkata, India as set out in the <a href="terms.html">Terms of Service</a>.
+      </p>
 
-      <h2>3. Chrome Permissions and Justifications</h2>
-      <p>In compliance with the Chrome Web Store Minimum Permissions Policy, the Extension requests only the permissions strictly necessary to deliver its core functionality:</p>
-      <ul>
-        <li><strong><code>host_permissions</code> (<code>https://*/*</code>, <code>http://localhost/*</code>, <code>http://127.0.0.1/*</code>, <code>http://[::1]/*</code>):</strong> Required to discover WebMCP tools (<code>document.modelContext</code>) declared by web applications and iframes at <code>document_start</code> across websites visited by the user, and to display real-time tool counts in the toolbar badge.</li>
-        <li><strong><code>activeTab</code>:</strong> Grants temporary access to the current tab, only after the user invokes the Extension, so pages outside the host patterns can be inspected on request.</li>
-        <li><strong><code>sidePanel</code>:</strong> Required to provide the persistent side-by-side inspector interface where users can view discovered tools, configure settings, approve tool calls, and interact with the AI assistant.</li>
-        <li><strong><code>webNavigation</code>:</strong> Used exclusively to query frame hierarchies via <code>chrome.webNavigation.getAllFrames()</code> in real time to resolve iframe origins and prevent cross-origin iframe origin drift attacks.</li>
-        <li><strong><code>scripting</code>:</strong> Required to safely inject and coordinate tool discovery and execution across multi-frame web pages.</li>
-        <li><strong><code>storage</code>:</strong> Required to save user settings (selected provider, active model, safety toggles) and AES-GCM-256 encrypted API keys in <code>chrome.storage.local</code>.</li>
-      </ul>
-
-      <h2>4. Third-Party Services</h2>
-      <p>When you send a prompt or execute a tool through an AI provider, your data is transmitted to that provider under their respective privacy policies:</p>
-      <ul>
-        <li><strong>Google Gemini:</strong> Subject to the Google Privacy Policy and Google AI Studio Terms of Service.</li>
-        <li><strong>OpenAI:</strong> Subject to the OpenAI Privacy Policy and OpenAI Business Terms.</li>
-        <li><strong>Custom Endpoints:</strong> If you point the Extension to a self-hosted or third-party endpoint (e.g. Ollama, vLLM, or LM Studio), data is transmitted directly to that configured address. The Extension universally enforces HTTPS (or loopback HTTP for localhost) via <code>assertSecureBaseUrl()</code> to prevent cleartext credential leakage over unencrypted networks.</li>
-        <li><strong>Google Fonts (Typography):</strong> Extension pages load the Lora serif font from Google Fonts (<code>fonts.googleapis.com</code> and <code>fonts.gstatic.com</code>). When extension UI surfaces are displayed, your browser may request font stylesheets and font files from Google, subject to the Google Privacy Policy. No credentials, user prompts, browsing history, or personal identifiers are transmitted to Google Fonts.</li>
-      </ul>
-      <p>We have no affiliation with and exercise no control over third-party providers.</p>
-
-      <h2>5. User Control &amp; Data Deletion</h2>
-      <ul>
-        <li><strong>Clear Credentials:</strong> You can remove or overwrite stored API keys at any time through the Side Panel Settings or the Extension Options page (<code>chrome://extensions</code>).</li>
-        <li><strong>Origin Clear:</strong> Cached origin permissions (<em>Always allow from this origin</em>) are stored strictly in memory and automatically cleared whenever you switch tabs or close the browser.</li>
-        <li><strong>Full Data Removal:</strong> Uninstalling the Extension completely removes all local storage, IndexedDB encryption vaults, and cached preferences from your device.</li>
-      </ul>
-
-      <h2>6. Children's Privacy</h2>
-      <p>The Extension does not knowingly collect, solicit, or process personal information from children under the age of 13.</p>
-
-      <h2>7. Changes to This Privacy Policy</h2>
-      <p>If we modify this Privacy Policy, the revised version will be published in this repository with an updated effective date.</p>
-
-      <h2>8. Contact &amp; Inquiries</h2>
-      <p>If you have questions, feedback, or concerns regarding this Privacy Policy, please open an issue in the project repository.</p>
+      <h2>13. Contact</h2>
+      <p>Questions or concerns about this policy: open an issue at <a href="https://github.com/AmritSDutta/webmcp_darshan/issues" target="_blank" rel="noopener noreferrer">https://github.com/AmritSDutta/webmcp_darshan/issues</a>.</p>
     </div>
   </body>
 </html>

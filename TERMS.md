@@ -1,90 +1,114 @@
-# Terms of Service & End User Agreement for WebMCP Darshan
+# Terms of Service
 
-**Effective Date:** November 30, 2026  
-**Last Updated:** November 30, 2026
+**Effective:** December 4, 2026 · **Contact:** <https://github.com/AmritSDutta/webmcp_darshan/issues>
 
-PLEASE READ THIS AGREEMENT CAREFULLY BEFORE INSTALLING OR USING **WebMCP Darshan** ("the Extension", "the Software"). BY DOWNLOADING, INSTALLING, LOADING UNPACKED, OR USING THIS EXTENSION, YOU ACKNOWLEDGE THAT YOU HAVE READ, UNDERSTOOD, AND AGREE TO BE BOUND BY THESE TERMS. IF YOU DO NOT AGREE, DO NOT INSTALL OR USE THE EXTENSION.
+This file is the public copy of [`extension/terms.html`](extension/terms.html), which ships with the extension. Keep the two in step.
 
----
+## In short
 
-## 1. Description of the Software
+- WebMCP Darshan has no servers. The Maintainer receives nothing you type, read or run. See the [Privacy Policy](PRIVACY.md).
+- Your prompts, page content and tool results go from your browser to the AI and web services that you choose, under your own accounts and keys.
+- AI output can be wrong, and the Extension can run tools that change web pages. You use it at your own risk and you answer for everything you approve.
+- The Software is proprietary. It is licensed for your personal use only, not sold, and may not be copied, redistributed or repackaged.
+- By downloading, installing, loading unpacked, enabling or using it, you agree to these Terms. If you do not agree, do not use it, and remove it.
 
-WebMCP Darshan is a local developer tool and Chrome browser extension designed to inspect, test, and execute WebMCP (`document.modelContext`) tools on web pages with AI text models. The Software is provided as a client-side utility and does not include hosting, server-side infrastructure, or AI API quota.
+## 1. Definitions and acceptance
 
----
+- **The Software** or **the Extension** means WebMCP Darshan: the Chrome extension, its source code, documentation, assets and the local playground, in any form (a store install, a GitHub Release, a source checkout, or an unpacked folder).
+- **The Maintainer** means Amrit Shankar Dutta, who publishes the Software and is named in the `LICENSE` file.
+- **You** means the person or organisation that installs or uses the Software.
+- By downloading, installing, loading unpacked, enabling or using the Software, from any source, you agree to these Terms, to the [Privacy Policy](PRIVACY.md), and to the license in `LICENSE`. These Terms apply to every version of the Software, including older versions that remain available.
+- The Software is not for children. You must be at least 18 years old, or the age of majority where you live if that is higher.
+- If you use the Software for a business or other organisation, you confirm that you have authority to bind it, and these Terms bind it too.
 
-## 2. Artificial Intelligence Outputs & Autonomous Action Disclaimer
+## 2. Description
 
-### A. Probabilistic & Non-Deterministic Nature of AI
-You expressly understand and agree that artificial intelligence models (including Google Gemini, OpenAI models, and custom LLM endpoints) generate probabilistic and non-deterministic text and function calls. Models may:
-* Hallucinate facts, code, or parameters.
-* Misinterpret web page context, DOM structures, or tool schemas.
-* Propose tool invocations that could alter, delete, or overwrite web page data or application state.
+WebMCP Darshan is a client-side Chrome extension that inspects, tests and runs WebMCP (`document.modelContext`) tools exposed by web pages, reads pages, searches the web, looks up words, calculates, highlights page text, and talks to AI models you configure. It includes no hosting, no server infrastructure and no AI quota.
 
-### B. Human-in-the-Loop & Sole Responsibility for Tool Approvals
-The Extension provides a Guarded Execution Gate (`guardedExecute`) that intercepts state-modifying tool calls and prompts for human approval:
-* **Your Sole Duty:** You bear sole and exclusive responsibility for inspecting tool names, verified origin domains, and full JSON argument payloads before clicking "Allow once" or "Always allow from this origin".
-* **Assumption of Risk:** If you approve an execution, disable confirmation prompts in settings, or select "Always allow from this origin", you assume 100% of the risk and legal responsibility for any resulting page mutations, transactions, form submissions, or state changes.
-* **No Developer Liability:** The developer shall have no liability whatsoever for any actions taken on websites or web applications as a result of model-initiated or user-initiated tool executions.
+## 3. License and status
 
----
+- The Software is proprietary. You get a limited, personal, revocable, non-transferable right to use it, as set out in `LICENSE`. It is licensed, not sold. You must not copy, modify, redistribute, repackage, host, resell, reverse engineer (where the law allows the restriction) or remove notices from it, and the unpacked build and the playground follow the same rules.
+- Open-source packages bundled into the Extension keep their own licenses, listed in `THIRD_PARTY_NOTICES.md`.
+- The Software was written with the help of AI coding tools, has had no independent security review and may contain errors and security flaws. The Maintainer gives no warranty that any part of it is original or free of third-party rights, and gives no indemnity, including for intellectual property claims.
+- If these Terms and the license disagree about the license of the code, the license applies.
 
-## 3. Third-Party Web Sites & Unverified Tool Implementations
+## 4. AI output
 
-* The Extension discovers tools registered dynamically on `document.modelContext` by visited web pages and embedded iframes.
-* The developer does not create, review, verify, or endorse the code, descriptions, or security of tools exposed by third-party websites.
-* You acknowledge that interacting with adversarial or untrusted web pages carries inherent risks (including prompt injection and malicious tool descriptions). You use the Extension on untrusted websites strictly at your own risk.
+- Language and decision models (Google Gemini, OpenAI models, Jev, and any custom endpoint) are probabilistic. They can be wrong, incomplete, out of date, biased or unsafe, can hallucinate facts, code and parameters, can misread a page or a tool schema, and can propose tool calls that change or delete data.
+- Model output is not legal, medical, financial or other professional advice. Check it before you rely on it.
+- You are responsible for the rights in what you put in and in what comes out. AI output can resemble existing works.
 
----
+## 5. Untrusted content and prompt injection
 
-## 4. User API Keys, Billing, and Provider Quotas
+Web pages, tool names, tool descriptions, tool results and web search results come from sources the Maintainer does not control. They can try to steer the model into acting against you, into revealing data, or into calling tools. The Extension treats them as data, bounds how much of them it passes on, and asks for your approval before a tool that can change a page runs. This reduces the risk. It cannot remove it. Read each approval, and do not use the Extension on pages you do not trust.
 
-* **Bring-Your-Own-Key:** The Software operates on a "Bring Your Own Key" (BYOK) model. You supply your own API credentials for Google Gemini, OpenAI, or compatible endpoints.
-* **Sole Expense:** You are exclusively responsible for all token consumption, API fees, charges, subscription costs, and billing incurred on your provider accounts.
-* **No Billing Liability:** The developer is not affiliated with Google or OpenAI and shall not be liable for any billing spikes, depleted credits, rate-limiting, or provider account suspensions resulting from using the Extension.
+## 6. Actions you approve
 
----
+- **Your sole duty.** Before you click "Allow once" or "Always allow from this origin", inspect the tool name, the verified origin and the full argument payload. If you approve a call, turn off confirmation prompts, or choose "Always allow from this origin", you take the full risk and responsibility for every page change, transaction, form submission, message, deletion or other effect that follows.
+- **Read-only tools.** A tool that a page marks read-only (and not consequential) runs without a prompt. That mark is the page's own claim and the Extension cannot verify it. You are responsible for every such run.
+- **No high-risk use.** Do not use the Extension for high-risk or irreversible actions without checking them yourself first. It is not designed for uses where a failure could cause injury, death, or serious financial or legal harm, such as medical, legal, financial, safety-critical or emergency uses. You must not use it that way.
+- The Maintainer has no liability for any action taken on any website or application through a model-initiated or user-initiated tool run.
 
-## 5. Security on Shared or Compromised Workstations
+## 7. Independent use
 
-While the Extension encrypts credentials at rest using AES-GCM-256 via the Web Cryptography API and a non-extractable key in IndexedDB, local storage security depends on the integrity of your host operating system and browser profile. You are responsible for safeguarding your machine and must not store sensitive API keys on shared, public, or untrusted devices.
+You act on your own behalf and at your own risk. Using the Software creates no agency, partnership, joint venture, employment, fiduciary or other relationship between you and the Maintainer. Nothing done through the Software is done by or for the Maintainer, and the Maintainer does not control, monitor or know of your actions. Do not state or suggest that the Maintainer approved, endorsed or took part in anything you do with the Software.
 
----
+## 8. Your responsibilities
 
-## 6. DISCLAIMER OF ALL WARRANTIES ("AS IS")
+- **Keys and charges.** You bring your own API keys. You are solely responsible for every charge, token, quota, suspension or rate limit on your provider accounts, including those caused by loops, errors or another person using a key. Set spending limits with each provider, keep keys secret, and remove a key that you think is exposed.
+- **Your device.** Keys are encrypted at rest with AES-GCM-256 using a non-extractable key in your browser, but that protection depends on your operating system and browser profile. Do not store keys on shared, public or untrusted devices.
+- **Content and law.** You are responsible for the content you process, for having the right to process it, for following the terms of every website and service you use with the Software (including the Chrome Web Store, Google, OpenAI and your search providers), and for following the laws that apply to you. Do not use the Software to break a law, a site's terms or another person's rights, or to harm anyone.
+- **Other people's personal data.** If you use the Software with personal data of other people, you decide why and how it is processed. You are solely responsible for every duty that applies to the person who decides that, including notice, consent, security and breach duties under the Digital Personal Data Protection Act, 2023 (India) and any other law that applies. The Maintainer does not process that data, is not your processor, and keeps no logs.
 
-TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW:
-* THE SOFTWARE IS PROVIDED ON AN **"AS IS"** AND **"AS AVAILABLE"** BASIS, WITH ALL FAULTS AND WITHOUT WARRANTY OF ANY KIND.
-* THE DEVELOPER AND COPYRIGHT HOLDERS EXPRESSLY DISCLAIM ALL WARRANTIES, WHETHER EXPRESS, IMPLIED, STATUTORY, OR OTHERWISE, INCLUDING BUT NOT LIMITED TO THE IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE, ACCURACY, AND NON-INFRINGEMENT.
-* THE DEVELOPER DOES NOT WARRANT THAT THE SOFTWARE WILL BE ERROR-FREE, UNINTERRUPTED, SECURE, ACCURATE, FREE OF HARMFUL COMPONENTS, OR THAT IT WILL SATISFY YOUR SPECIFIC REQUIREMENTS.
+## 9. Third parties and open-source components
 
----
+Model, search, decision, dictionary and calculator services, the websites you visit, and the tools they expose are third parties. The Maintainer does not control them and is not responsible for whether they are available, what they charge, what they say, or what they do with data they receive. The Software includes open-source components that are provided as they are. The Maintainer is not responsible for defects, vulnerabilities or breaches in those components, in your browser, operating system or device, in other extensions, in networks or cloud services, or in third-party APIs, or for their outages.
 
-## 7. LIMITATION OF LIABILITY
+## 10. Modified and unofficial copies
 
-TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW:
-* IN NO EVENT SHALL THE DEVELOPER, AUTHORS, OR COPYRIGHT HOLDERS BE LIABLE TO YOU OR ANY THIRD PARTY FOR ANY DIRECT, INDIRECT, INCIDENTAL, CONSEQUENTIAL, SPECIAL, PUNITIVE, OR EXEMPLARY DAMAGES WHATSOEVER (INCLUDING, WITHOUT LIMITATION, DAMAGES FOR LOSS OF PROFITS, DATA LOSS, CORRUPTION OF WEB PAGE STATE, LOSS OF GOODWILL, WORK STOPPAGE, COMPUTER FAILURE OR MALFUNCTION, OR ANY OTHER COMMERCIAL DAMAGES OR LOSSES) ARISING OUT OF OR RELATED TO YOUR USE OF OR INABILITY TO USE THE SOFTWARE, REGARDLESS OF THE THEORY OF LIABILITY (WHETHER IN CONTRACT, TORT, STRICT LIABILITY, OR OTHERWISE), EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGES.
-* IN NO EVENT SHALL THE TOTAL AGGREGATE LIABILITY OF THE DEVELOPER FOR ALL CLAIMS ARISING OUT OF OR RELATING TO THIS AGREEMENT OR THE SOFTWARE EXCEED THE GREATER OF: (A) THE TOTAL AMOUNT YOU PAID TO THE DEVELOPER FOR THE SOFTWARE (WHICH IS ZERO FOR FREE SOFTWARE), OR (B) TEN UNITED STATES DOLLARS ($10.00 USD).
+The official sources of the Software are the repository at <https://github.com/AmritSDutta/webmcp_darshan>, including its Releases page, and the official Chrome Web Store listing, if there is one. A copy from anywhere else, and any modified or repackaged copy, is not the Maintainer's. The Maintainer is not responsible for it, for what it does, or for any claim made about it. Copying and repackaging the Software is not permitted by the license.
 
----
+## 11. Trademarks and no affiliation
 
-## 8. USER INDEMNIFICATION
+Google, Gemini, Chrome, OpenAI, Tavily, Firecrawl, TinyFish, TypeSafe, Jev, math.js, WebMCP, W3C and other product and service names belong to their owners. They are used only to say which services the Software can contact. The Maintainer is not affiliated with, endorsed by or sponsored by any of them.
 
-You agree to defend, indemnify, and hold harmless the developer, contributors, and copyright holders from and against any and all claims, demands, liabilities, damages, losses, fines, penalties, costs, and expenses (including reasonable attorneys' fees) arising out of or related to:
-1. Your use or misuse of the Software;
-2. Any prompts, inputs, or content you submit through the Software;
-3. Any tool executions or actions you approve or perform on web pages;
-4. Any breach of these Terms by you; or
-5. Your violation of any third-party rights, terms of service of visited websites, or applicable laws.
+## 12. No warranty
 
----
+TO THE MAXIMUM EXTENT PERMITTED BY LAW, THE SOFTWARE IS PROVIDED "AS IS" AND "AS AVAILABLE", WITH ALL FAULTS. THE MAINTAINER GIVES NO WARRANTY OF ANY KIND, EXPRESS, IMPLIED OR STATUTORY, INCLUDING ANY WARRANTY OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE, ACCURACY, RELIABILITY, SECURITY, AVAILABILITY OR NON-INFRINGEMENT. THE MAINTAINER DOES NOT WARRANT THAT THE SOFTWARE WILL BE ERROR-FREE, UNINTERRUPTED, SECURE OR FREE OF HARMFUL COMPONENTS.
 
-## 9. Compliance with Third-Party Terms
+## 13. No support and experimental status
 
-You agree to comply with all applicable third-party terms of service when using the Extension, including the Google Chrome Web Store Terms of Service, Google AI Studio / Gemini Terms of Service, and OpenAI Terms of Use.
+There is no support, no service level, no promise of updates and no guarantee of any feature. The Software is experimental. It relies on Chrome features, provider APIs and a draft standard (WebMCP) that can change or be withdrawn, and it can stop working at any time. The Maintainer may change, suspend or stop the Software at any time, without notice, including if a claim is made about it, and without liability.
 
----
+## 14. Assumption of risk and limitation of liability
 
-## 10. Severability & Entire Agreement
+- You use the Software at your own risk.
+- TO THE MAXIMUM EXTENT PERMITTED BY LAW, THE MAINTAINER IS NOT LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, PUNITIVE, EXEMPLARY OR OTHER LOSS OR DAMAGE, INCLUDING LOSS OF DATA, PROFIT, MONEY, BUSINESS, GOODWILL OR REPUTATION, CORRUPTION OF PAGE OR APPLICATION STATE, BUSINESS INTERRUPTION AND CHARGES MADE BY THIRD PARTIES, THAT ARISES FROM THE SOFTWARE, ITS OUTPUT, OR YOUR USE OF IT OR INABILITY TO USE IT, UNDER ANY LEGAL THEORY, EVEN IF THE MAINTAINER WAS TOLD IT COULD HAPPEN.
+- WHERE THE LAW ALLOWS A LIMIT, THE MAINTAINER'S TOTAL LIABILITY FOR ALL CLAIMS RELATING TO THE SOFTWARE IS LIMITED TO THE LOWER OF THE AMOUNT YOU PAID FOR IT AND TEN UNITED STATES DOLLARS (USD 10). THE SOFTWARE IS FREE, SO THIS MAY BE ZERO.
 
-If any provision of these Terms is found to be invalid, illegal, or unenforceable under applicable law, such provision shall be enforced to the maximum extent permissible, and the remaining provisions shall continue in full force and effect. These Terms constitute the entire agreement between you and the developer regarding the Software.
+## 15. Indemnity
+
+You agree to defend, indemnify and hold harmless the Maintainer from any claim, loss, liability, fine, penalty, cost and expense (including reasonable legal fees) that arises from your use of the Software, the content or personal data you process, the tool calls you approve or run, your breach of these Terms or the license, or your breach of a law or of another person's rights, whether caused by you or by anyone acting through you. This is in addition to, and does not limit, the Maintainer's rights under sections 124 and 125 of the Indian Contract Act, 1872. The Maintainer may choose its own counsel and control the defence and settlement of a claim at your cost. You must tell the Maintainer promptly of any claim you learn of, cooperate, and not settle or admit anything that affects the Maintainer without its written consent.
+
+## 16. Statutory rights
+
+Nothing in these Terms removes a right, or limits a liability, that the law does not allow to be removed or limited.
+
+## 17. Termination
+
+These Terms and your right to use the Software end automatically if you breach them or the license. The Maintainer may also end them at any time. On termination, stop using the Software and remove it, and clear your stored keys.
+
+## 18. Changes to these Terms
+
+These Terms can change. The effective date above shows the current version. The current version is the one on the `main` branch at <https://github.com/AmritSDutta/webmcp_darshan/blob/main/TERMS.md>, and it applies to every version of the Software from its effective date. If you keep using the Software after a change, you accept the change.
+
+## 19. Survival, governing law and general terms
+
+- **Survival.** The disclaimers, limits of liability, indemnity, your responsibilities, the license restrictions and this section stay in force after you stop using or remove the Software.
+- **Governing law and courts.** These Terms are governed by the laws of India. The courts at Kolkata, India have exclusive jurisdiction over any dispute about them or the Software, to the extent the law allows.
+- **Severability and waiver.** If part of these Terms cannot be enforced, it is enforced to the extent possible and the rest still applies. Not enforcing a right is not a waiver of it.
+- **Entire agreement.** These Terms, the Privacy Policy and the license in `LICENSE` are the whole agreement between you and the Maintainer about the Software.
+
+## 20. Contact
+
+Questions about these Terms or licensing requests: open an issue at <https://github.com/AmritSDutta/webmcp_darshan/issues>.

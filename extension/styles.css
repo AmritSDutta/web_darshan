@@ -1278,6 +1278,35 @@ body.doc-body {
   text-decoration: underline;
 }
 
+.doc-container ol {
+  padding-left: 22px;
+  margin: 8px 0;
+}
+
+.doc-container table {
+  font-size: 0.78rem;
+  margin: 10px 0;
+}
+
+.doc-container th {
+  position: static;
+  background: var(--panel);
+  color: var(--text);
+}
+
+.doc-container td {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.doc-summary {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 4px 16px;
+  margin: 12px 0 16px;
+  background: var(--panel);
+}
+
 .doc-meta {
   font-size: 0.75rem;
   color: var(--muted);

@@ -228,6 +228,10 @@ server.js      Dependency-free static playground server
 package.json   npm scripts and project metadata
 ```
 
+## License, terms and privacy
+
+WebMCP Darshan is proprietary software, licensed for personal use only. See [`LICENSE`](LICENSE), the [Terms of Service](extension/terms.html), and the [Privacy Policy](extension/privacy.html) (full public copies in [`TERMS.md`](TERMS.md) and [`PRIVACY.md`](PRIVACY.md)). Bundled open-source packages are listed in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). Questions and licensing requests: <https://github.com/AmritSDutta/webmcp_darshan/issues>.
+
 ## Project background
 
 This project is inspired by [WebMCP - Model Context Tool Inspector](https://github.com/beaufortfrancois/model-context-tool-inspector), rebuilt to run unpacked on current Chrome and support multiple text providers.
