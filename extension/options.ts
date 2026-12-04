@@ -204,7 +204,6 @@ form.onsubmit = async (event: SubmitEvent) => {
     geminiModel: val("geminiModel"),
     suggestUserPrompt: $id("suggestUserPrompt").checked,
     confirmToolCalls: $id("confirmToolCalls").checked,
-    highlightMode: selectedHighlightMode(),
     webSearchEnabled: $id("webSearchEnabled").checked,
     webSearchProvider: asWebSearchProvider(val("webSearchProvider") || "none"),
     decisionProvider: asDecisionProvider(val("decisionProvider") || "none"),
@@ -223,6 +222,34 @@ form.onsubmit = async (event: SubmitEvent) => {
   statusTimer = setTimeout(() => {
     saveStatus.textContent = "";
   }, 1600);
+};
+
+// --- Additional Settings: its own Save ---
+const additionalForm = $id("additionalForm") as HTMLFormElement;
+const additionalSaveStatus = $id("additionalSaveStatus") as HTMLElement;
+let additionalTimer: ReturnType<typeof setTimeout> | undefined;
+additionalForm.onsubmit = async (event: SubmitEvent) => {
+  event.preventDefault();
+  clearTimeout(additionalTimer);
+  await saveSettings({ highlightMode: selectedHighlightMode() });
+  additionalSaveStatus.textContent = "Saved.";
+  additionalTimer = setTimeout(() => {
+    additionalSaveStatus.textContent = "";
+  }, 1600);
+};
+
+// --- Close this options tab ---
+$id("closeOptionsBtn").onclick = async () => {
+  try {
+    const tab = await chrome.tabs.getCurrent();
+    if (tab?.id !== undefined) {
+      await chrome.tabs.remove(tab.id);
+      return;
+    }
+  } catch {
+    /* fall back to window.close() */
+  }
+  window.close();
 };
 
 // --- Active-tab connection probe ---

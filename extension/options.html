@@ -7,7 +7,10 @@
   </head>
   <body class="options-body">
     <div class="container options">
-      <h1>WebMCP Darshan settings</h1>
+      <div class="options-head">
+        <h1>WebMCP Darshan settings</h1>
+        <button id="closeOptionsBtn" type="button" class="secondary small-btn" title="Close this page">Close</button>
+      </div>
       <p class="sub">Keys are encrypted on this device and sent only to the provider you select.</p>
 
       <form id="settingsForm">
@@ -209,8 +212,10 @@
           <span id="saveStatus"></span>
         </div>
         <div id="testConnectionStatus" class="test-status-box is-hidden"></div>
+      </form>
 
-        <!-- Additional Settings: kept outside the tabbed component -->
+      <!-- Additional Settings: its own form and Save button, outside the tabbed component -->
+      <form id="additionalForm">
         <section id="additional-settings" class="settings-section" aria-labelledby="additional-settings-title">
           <h2 id="additional-settings-title">Additional Settings</h2>
           <fieldset class="radio-group">
@@ -225,13 +230,16 @@
             </label>
             <p id="highlightModeHint" class="field-hint" aria-live="polite"></p>
           </fieldset>
-          <p class="field-hint">Saved with the Save button above.</p>
+          <div class="button-row options-actions">
+            <button type="submit">Save</button>
+            <span id="additionalSaveStatus"></span>
+          </div>
         </section>
-
-        <div class="settings-legal-notice">
-          By using WebMCP Darshan, you accept the <a href="terms.html" target="_blank" rel="noopener noreferrer">Terms of Service</a> &amp; <a href="privacy.html" target="_blank" rel="noopener noreferrer">Privacy Policy</a>. Words sent to dictionary look-ups go to api.dictionaryapi.dev and expressions to api.mathjs.org. AI outputs and tool executions are probabilistic; users bear sole responsibility for approving page mutations.
-        </div>
       </form>
+
+      <div class="settings-legal-notice">
+        By using WebMCP Darshan, you accept the <a href="terms.html" target="_blank" rel="noopener noreferrer">Terms of Service</a> &amp; <a href="privacy.html" target="_blank" rel="noopener noreferrer">Privacy Policy</a>. Words sent to dictionary look-ups go to api.dictionaryapi.dev and expressions to api.mathjs.org. AI outputs and tool executions are probabilistic; users bear sole responsibility for approving page mutations.
+      </div>
     </div>
     <script type="module" src="dist/options.js"></script>
   </body>

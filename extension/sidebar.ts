@@ -55,6 +55,7 @@ const approveAlwaysBtn = $id("approveAlwaysBtn");
 const denyBtn = $id("denyBtn");
 
 const localHighlightBtn = $id("localHighlightBtn");
+const appVersion = $id("appVersion");
 const settingsSummary = $id("settingsSummary");
 const settingsSummaryTip = $id("settingsSummaryTip");
 const themeSelect = $id("themeSelect");
@@ -184,6 +185,8 @@ function getActiveModelName(): string {
   if (p === "custom") return settings.customModel || "gpt-6-luna";
   return p;
 }
+
+appVersion.textContent = `v${chrome.runtime.getManifest().version}`;
 
 function refreshSummary() {
   const ready = providerReady(settings);
