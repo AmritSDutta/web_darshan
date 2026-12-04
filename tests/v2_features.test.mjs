@@ -19,16 +19,17 @@ import { createPauseStore, mountPauseButton, renderPausedNotice } from "../exten
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-console.log("Running v2.0.0 Feature Test Suite...\n");
+console.log("Running Feature Test Suite...\n");
 
 // 1. Version & Manifest
 {
   const manifest = JSON.parse(readFileSync(join(ROOT, "extension/manifest.json"), "utf8"));
   const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
-  assert.equal(manifest.version, "2.0.0");
-  assert.equal(pkg.version, "2.0.0");
+  // Versions change every release, so assert that they agree rather than a fixed number.
+  assert.match(manifest.version, /^\d+\.\d+\.\d+$/);
+  assert.equal(pkg.version, manifest.version);
   assert.equal(manifest.background.service_worker, "dist/background.js");
-  console.log("  PASS: Version 2.0.0 and dist/ manifest entrypoints verified.");
+  console.log("  PASS: manifest and package versions agree, and dist/ entrypoints are verified.");
 }
 
 // 2. Unified Tool Routing & Schema Naming
@@ -335,4 +336,4 @@ console.log("Running v2.0.0 Feature Test Suite...\n");
   console.log("  PASS: In-page banner and per-tab pause/resume verified.");
 }
 
-console.log("\nALL v2.0.0 FEATURE TESTS PASSED (8/8)!");
+console.log("\nALL FEATURE TESTS PASSED (8/8)!");
