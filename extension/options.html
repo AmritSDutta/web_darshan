@@ -86,13 +86,6 @@
             <input id="confirmToolCalls" type="checkbox" />
             Ask before running tools that can change the page (read-only tools run instantly)
           </label>
-          <label>
-            Highlight related content on the page
-            <select id="highlightMode">
-              <option value="llm">With the AI model (understands meaning, sends visible text to the provider)</option>
-              <option value="local">Without AI (matches your words on this device, nothing is sent)</option>
-            </select>
-          </label>
         </section>
 
         <!-- Tab 2: Web search -->
@@ -211,6 +204,18 @@
           <label class="check">
             <input id="decisionAsTool" type="checkbox" />
             Expose decision model to the LLM as builtin_decide
+          </label>
+        </section>
+
+        <!-- Additional Settings: kept outside the tabbed component -->
+        <section id="additional-settings" class="settings-section" aria-labelledby="additional-settings-title">
+          <h2 id="additional-settings-title">Additional Settings</h2>
+          <label>
+            Highlight related content on the page
+            <select id="highlightMode">
+              <option value="llm">With the AI model (understands meaning, sends visible text to the provider)</option>
+              <option value="local">Without AI (matches your words on this device, nothing is sent)</option>
+            </select>
           </label>
         </section>
 

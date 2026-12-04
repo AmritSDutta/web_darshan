@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 
 import { buildAgentTools, executeRouted } from "../extension/tools.ts";
 import { sendPrompt } from "../extension/providers.ts";
+import { summarizeSettings, toggleOptionsPage } from "../extension/settings-summary.ts";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 console.log("Running smoke test suite...\n");
@@ -90,4 +91,32 @@ console.log("Running smoke test suite...\n");
   }
 }
 
-console.log("\nALL SMOKE TESTS PASSED (3/3)!");
+// 4. Side panel summary and the options-page toggle.
+{
+  const { short, lines } = summarizeSettings({
+    provider: "gemini", geminiModel: "gemini-3.8-flash",
+    webSearchEnabled: true, webSearchProvider: "tavily", maxWebResults: 5,
+    decisionProvider: "none",
+  });
+  assert.deepEqual(lines, ["LM: Gemini -> gemini-3.8-flash", "Web: Tavily -> 5 results", "Decide: off"]);
+  assert.equal(short, "LM: Gemini -> gemini…");
+  assert.equal(summarizeSettings({ provider: "openai", openaiModel: "m", decisionProvider: "jev", jevDecisionModel: "jev-1.14" }).lines[2], "Decide: Jev -> jev-1.14");
+
+  const log = [];
+  let contexts = [];
+  const env = {
+    runtime: {
+      getURL: (path) => `chrome-extension://id/${path}`,
+      getContexts: async (filter) => { assert.deepEqual(filter.documentUrls, ["chrome-extension://id/options.html"]); return contexts; },
+      openOptionsPage: async () => log.push("open"),
+    },
+    tabs: { remove: async (id) => log.push(`close:${id}`) },
+  };
+  assert.equal(await toggleOptionsPage(env), "opened");
+  contexts = [{ tabId: 7 }];
+  assert.equal(await toggleOptionsPage(env), "closed");
+  assert.deepEqual(log, ["open", "close:7"]);
+  console.log("  PASS: settings summary text and options-page toggle.");
+}
+
+console.log("\nALL SMOKE TESTS PASSED (4/4)!");

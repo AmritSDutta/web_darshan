@@ -12,7 +12,7 @@ The repository includes a local playground environment with a WebMCP polyfill, a
 ## Key Capabilities
 
 - **Active Tab Tool Discovery**: Automatically queries the active page and its frames for declared `document.modelContext` tools, reflecting real-time tool count in the toolbar badge.
-- **In-UI Settings & Live Connection Probe**: Collapsible settings accordion housing provider and model selectors, API keys, Base URLs, and an instant "⚡ Test Connection" latency probe inspired by `b_aassistant`.
+- **Options Page & Live Connection Probe**: Provider and model selectors, API keys, Base URLs, and an instant "⚡ Test Connection" latency probe live on the Options page, which the side panel gear opens or closes. A fine-print line in the side panel summarizes the selections.
 - **Collapsible WebMCP Tools Accordion**: Compact, expandable tools table with live count badge, origin tags, and manual execution interface.
 - **Full Chat-Like Window & Live Token Usage**: Conversational message stream with user bubbles, assistant cards, in-stream collapsible tool activity cards, thinking indicator, docked input, and live attribution badges showing a provider icon chip, shortened model pill, directional token counts (`↑ Y/↓ Z`), and cached token pills (`♻️ X`, showing `♻️ X cached` on hover) inspired by `b_aassistant`.
 - **AES-GCM-256 Encrypted Credential Vault**: Secures API keys stored in local browser storage using the Web Cryptography API (`crypto.subtle`) with a non-extractable IndexedDB master key.
