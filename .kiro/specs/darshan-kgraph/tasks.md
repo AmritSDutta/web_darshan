@@ -46,13 +46,13 @@ The Models section already exists (Settings tab with Test buttons), so it is reu
 - [x] 6.7 Tests: cancel writes nothing, stale session, session not found, retry paths.
 
 ## PR 7: Graph view (req 5, 9.1)
-- [ ] 7.1 `view/registry.ts` for layouts, renderers, features.
-- [ ] 7.2 Rings and Force layouts, deterministic.
-- [ ] 7.3 SVG renderer with keyboard, non-colour cues, plain text only.
-- [ ] 7.4 Graph section: view radio group, Analyze, Generate learning path, filters, zoom, Expand.
-- [ ] 7.5 Panel tabs Details, Topics, Glossary.
-- [ ] 7.6 Persist view options with fallback for unknown ids.
-- [ ] 7.7 Tests: determinism, contrast over all themes, markup escaping, 30 topics and 150 relations timing.
+- [x] 7.1 `view/registry.ts` for layouts, renderers, features.
+- [x] 7.2 Rings and Force layouts, deterministic.
+- [x] 7.3 SVG renderer with keyboard, non-colour cues, plain text only.
+- [x] 7.4 Graph section: view radio group, Analyze, Generate learning path, filters, zoom, Expand.
+- [x] 7.5 Panel tabs Details, Topics, Glossary.
+- [x] 7.6 Persist view options with fallback for unknown ids.
+- [x] 7.7 Tests: determinism, contrast over all themes, markup escaping, 30 topics and 150 relations timing.
 
 ## PR 8: Export and import of records (req 6.5)
 - [ ] 8.1 Export JSON of the active record; no keys.

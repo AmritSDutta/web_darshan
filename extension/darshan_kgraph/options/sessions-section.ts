@@ -4,7 +4,8 @@ import { createKgraphRuntime, assertLanguageModelReady, providerLabel } from "..
 import { createSessionStore, type SessionStore, type SessionSummary } from "../store/session-store.ts";
 import { loadSettings } from "../../storage.ts";
 import { consentMessage, loadConfirmed, needsConsent, saveConfirmed, withConsent } from "./consent.ts";
-import { formatUsage, sessionRow } from "./format.ts";
+import { formatUsage, runStatusText, sessionRow } from "./format.ts";
+import { optionsBus } from "./bus.ts";
 import { RunController, type RunState } from "./run-controller.ts";
 
 const READS_CHAT_KEY = "darshan_kgraph_path_reads_chat";
@@ -104,12 +105,8 @@ export function initSessionsSection(doc: Document): void {
 
     if (running && !mine) {
       status.textContent = "A run for another session is in progress. Wait for it or cancel it from that session.";
-    } else if (mine && state.phase === "ontology") {
-      status.textContent = "Step 1 of 2: building the ontology…";
-    } else if (mine && state.phase === "path") {
-      status.textContent = "Step 2 of 2: building the learning path…";
     } else if (mine && state.phase !== "idle") {
-      status.textContent = state.message || (state.phase === "done" ? "Done." : "");
+      status.textContent = runStatusText(state);
     } else {
       status.textContent = savedProblem;
     }
@@ -137,6 +134,7 @@ export function initSessionsSection(doc: Document): void {
     if (selectedId && !sessions.some((s) => s.sessionId === selectedId)) {
       selectedId = null;
       storedUsage = null;
+      optionsBus.setActive(null);
     }
     renderList();
     if (selectedId) await loadSelectedDetails();
@@ -153,6 +151,7 @@ export function initSessionsSection(doc: Document): void {
 
   async function select(id: string) {
     selectedId = id;
+    optionsBus.setActive(id);
     renderList();
     await loadSelectedDetails();
     renderRun();
@@ -178,9 +177,14 @@ export function initSessionsSection(doc: Document): void {
     await area.set({ [READS_CHAT_KEY]: readsChat.checked });
     await controller.start(id, { readChat: readsChat.checked, from });
     await refresh();
+    optionsBus.notifyResults(id);
   }
 
-  controller.subscribe(() => renderRun());
+  controller.subscribe((state) => {
+    renderRun();
+    optionsBus.publishRun(state);
+  });
+  optionsBus.setRunner((from) => run(from));
   updateBtn.addEventListener("click", () => void run("ontology"));
   retryBtn.addEventListener("click", () => void run(controller.getState().failedStep === "path" ? "path" : "ontology"));
   cancelBtn.addEventListener("click", () => controller.cancel());
@@ -198,6 +202,7 @@ export function initSessionsSection(doc: Document): void {
     selectedId = null;
     storedUsage = null;
     savedProblem = "";
+    optionsBus.setActive(null);
     await refresh();
   });
 

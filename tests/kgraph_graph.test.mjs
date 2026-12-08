@@ -1,0 +1,241 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { parseHTML } from "linkedom";
+
+import { buildModel, defaultFilters, hasPath, topicDetails, neighborIds } from "../extension/darshan_kgraph/view/model.ts";
+import { ringsLayout } from "../extension/darshan_kgraph/view/layouts/rings.ts";
+import { forceLayout } from "../extension/darshan_kgraph/view/layouts/force.ts";
+import { layouts, features, resolveId, resolveFeatures } from "../extension/darshan_kgraph/view/registry.ts";
+import { registerDefaults } from "../extension/darshan_kgraph/view/defaults.ts";
+import { nextInCycle, keyIntent } from "../extension/darshan_kgraph/view/nav.ts";
+import { createSvgRenderer, edgePath, parallelOffsets, shortLabel, nodeAriaLabel } from "../extension/darshan_kgraph/view/renderers/svg.ts";
+import { EDGE_STYLES } from "../extension/darshan_kgraph/view/styles.ts";
+import { MAX_TOPICS, MAX_RELATIONS } from "../extension/darshan_kgraph/core/limits.ts";
+import { validateRecord } from "../extension/darshan_kgraph/core/record.ts";
+
+console.log("Running graph view tests...\n");
+
+const topic = (label, origin = "session", extra = {}) => ({ id: label.toLowerCase().replace(/ /g, "-"), label, definition: `${label} def`, origin, ...extra });
+const rel = (from, type, to, origin = "session") => ({ id: `${from}|${type}|${to}`, from, to, type, origin, evidence: `${from} ${type} ${to}.` });
+const record = () => ({
+  version: 1, sessionId: "s", mainTopic: "photosynthesis", createdAt: 1, updatedAt: 2,
+  topics: [
+    topic("Photosynthesis", "session", { status: "covered" }),
+    topic("Chlorophyll", "session", { status: "covered" }),
+    topic("Glucose", "session", { status: "cover_next" }),
+    topic("Atoms", "general", { status: "missed_prior", onPath: true }),
+    topic("Light Energy", "general"),
+  ],
+  relations: [rel("chlorophyll", "PART_OF", "photosynthesis"), rel("photosynthesis", "REQUIRES", "light-energy", "general"), rel("photosynthesis", "CAUSES", "glucose")],
+  path: { steps: [{ from: "atoms", to: "chlorophyll" }, { from: "chlorophyll", to: "glucose" }], generatedAt: 5, readsChat: false },
+});
+const big = () => {
+  const topics = Array.from({ length: MAX_TOPICS }, (_, i) => topic(`Topic ${String(i).padStart(2, "0")}`, i % 4 === 3 ? "general" : "session", { status: ["covered", "missed_prior", "cover_next"][i % 3] }));
+  const relations = [];
+  const types = ["REQUIRES", "USES", "IS_A", "PART_OF", "CAUSES", "CONTRASTS_WITH", "RELATED_TO"];
+  for (let i = 0; relations.length < MAX_RELATIONS; i++) {
+    const a = topics[i % MAX_TOPICS].id, b = topics[(i * 7 + 3 + Math.floor(i / MAX_TOPICS)) % MAX_TOPICS].id;
+    const type = types[i % types.length];
+    const id = `${a}|${type}|${b}`;
+    if (a !== b && !relations.some((r) => r.id === id)) relations.push({ id, from: a, to: b, type, origin: "session", evidence: "e" });
+    if (i > 5000) break;
+  }
+  return { version: 1, sessionId: "big", mainTopic: topics[0].id, topics, relations, createdAt: 1, updatedAt: 2 };
+};
+
+// 1. Models and filters.
+{
+  const r = record();
+  const o = buildModel(r, "ontology", defaultFilters());
+  assert.equal(o.nodes.length, 5);
+  assert.equal(o.edges.length, 3);
+  const p = buildModel(r, "path", defaultFilters());
+  assert.deepEqual(p.nodes.map((n) => n.id).sort(), ["atoms", "chlorophyll", "glucose", "photosynthesis"], "path view shows topics with a status");
+  assert.deepEqual(p.edges.map((e) => e.type), ["LEADS_TO", "LEADS_TO"], "path view draws the steps");
+  const f = defaultFilters();
+  f.origins = ["session"];
+  const s = buildModel(r, "ontology", f);
+  assert.ok(s.nodes.every((n) => n.origin === "session"));
+  assert.ok(s.edges.every((e) => s.nodes.some((n) => n.id === e.from) && s.nodes.some((n) => n.id === e.to)), "no edge outlives its end");
+  const f2 = defaultFilters();
+  f2.relationTypes = ["PART_OF"];
+  assert.equal(buildModel(r, "ontology", f2).edges.length, 1);
+  const f3 = defaultFilters();
+  f3.statuses = ["covered"];
+  assert.deepEqual(buildModel(r, "ontology", f3).nodes.map((n) => n.id).sort(), ["chlorophyll", "photosynthesis"]);
+  assert.equal(hasPath(r), true);
+  assert.equal(hasPath({ ...r, path: undefined }), false);
+  assert.deepEqual(neighborIds(o, "photosynthesis"), ["chlorophyll", "glucose", "light-energy"]);
+  const d = topicDetails(r, "atoms");
+  assert.equal(d.addedByPath, true);
+  assert.equal(d.statusText, "Missed prior");
+  assert.equal(topicDetails(r, "photosynthesis").relations.length, 3);
+  assert.equal(topicDetails(r, "photosynthesis").relations[0].direction, "in");
+  console.log("  PASS: ontology and path views, filters, neighbours and details.");
+}
+
+// 2. Layouts are deterministic and keep topics apart.
+{
+  const model = buildModel(big(), "ontology", defaultFilters());
+  for (const [name, run] of [["rings", ringsLayout], ["force", forceLayout]]) {
+    const a = run(model), b = run(buildModel(big(), "ontology", defaultFilters()));
+    assert.equal(JSON.stringify([...a]), JSON.stringify([...b]), `${name} is deterministic`);
+    assert.equal(a.size, model.nodes.length);
+    const pts = [...a.values()];
+    let min = Infinity;
+    for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) min = Math.min(min, Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y));
+    assert.ok(min > 36, `${name}: topics do not overlap (closest ${min.toFixed(1)})`);
+    assert.ok(pts.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y)));
+  }
+  const centre = ringsLayout(buildModel(record(), "ontology", defaultFilters())).get("photosynthesis");
+  assert.deepEqual(centre, { x: 0, y: 0 }, "main topic is the centre of the rings");
+  assert.equal(forceLayout({ nodes: [], edges: [] }).size, 0);
+  console.log("  PASS: Rings and Force are deterministic and do not overlap topics.");
+}
+
+// 3. Registry.
+{
+  registerDefaults();
+  registerDefaults();
+  assert.deepEqual(layouts.list().map((l) => l.id).slice(0, 2), ["rings", "force"]);
+  layouts.register({ id: "grid", label: "Grid", run: () => new Map() });
+  assert.ok(layouts.list().some((l) => l.id === "grid"), "a new layout appears in the list the page reads");
+  assert.equal(resolveId("gone", layouts.list(), "rings"), "rings");
+  assert.equal(resolveId("force", layouts.list(), "rings"), "force");
+  assert.equal(resolveId(undefined, [], "rings"), "rings");
+  assert.deepEqual(resolveFeatures({ interactive: false, junk: true }), { interactive: false, statusColours: true, showShortcuts: false });
+  assert.ok(features.list().length >= 3);
+  console.log("  PASS: registries list new entries; unknown saved ids fall back.");
+}
+
+// 4. Keyboard rules.
+{
+  assert.equal(nextInCycle(["a", "b", "c"], "c", 1), "a");
+  assert.equal(nextInCycle(["a", "b", "c"], "a", -1), "c");
+  assert.equal(nextInCycle(["a", "b"], null, 1), "a");
+  assert.equal(nextInCycle([], null, 1), null);
+  const model = buildModel(record(), "ontology", defaultFilters());
+  const ctx = (o) => ({ model, cursorId: "photosynthesis", anchorId: null, ...o });
+  assert.deepEqual(keyIntent("Enter", ctx({})), { type: "anchor", id: "photosynthesis" });
+  assert.deepEqual(keyIntent("Enter", ctx({ anchorId: "photosynthesis" })), { type: "anchor", id: null });
+  assert.deepEqual(keyIntent(" ", ctx({})), { type: "select", id: "photosynthesis" });
+  assert.deepEqual(keyIntent("Escape", ctx({ anchorId: "glucose" })), { type: "anchor", id: null });
+  assert.equal(keyIntent("Escape", ctx({})), null);
+  assert.equal(keyIntent("x", ctx({})), null);
+  // Without an anchor the arrows visit every topic; with one they stay among the related topics.
+  assert.deepEqual(keyIntent("ArrowRight", ctx({ cursorId: "atoms" })), { type: "cursor", id: "chlorophyll" });
+  const related = keyIntent("ArrowRight", ctx({ anchorId: "photosynthesis", cursorId: "photosynthesis" }));
+  assert.deepEqual(related, { type: "cursor", id: "chlorophyll" });
+  assert.deepEqual(keyIntent("ArrowLeft", ctx({ anchorId: "photosynthesis", cursorId: "photosynthesis" })), { type: "cursor", id: "light-energy" });
+  console.log("  PASS: Enter, Space, Escape and arrow rules.");
+}
+
+// 5. SVG renderer: plain text only, roving focus, keyboard, shape and badge cues.
+{
+  const { document } = parseHTML("<!doctype html><html><body><div id='h'></div></body></html>");
+  const host = document.getElementById("h");
+  const events = [];
+  const handlers = { onSelect: (id) => events.push(["select", id]), onAnchor: (id) => events.push(["anchor", id]), onCursor: (id) => events.push(["cursor", id]) };
+  const evil = record();
+  evil.topics[1].label = '<img src=x onerror=alert(1)>Chlorophyll';
+  evil.topics[1].id = "evil";
+  evil.relations = [{ ...rel("evil", "PART_OF", "photosynthesis"), evidence: "<script>alert(2)</script>" }];
+  evil.path.steps = [];
+  const model = buildModel(evil, "ontology", defaultFilters());
+  const renderer = createSvgRenderer(host, handlers);
+  const scene = { model, positions: ringsLayout(model), view: "ontology", selectedId: "photosynthesis", anchorId: null, cursorId: null, features: { interactive: true, statusColours: true, showShortcuts: false }, zoom: 1, restoreFocus: false };
+  renderer.render(scene);
+  const svg = host.querySelector("svg");
+  assert.equal(svg.querySelectorAll("img, script").length, 0, "model text never becomes markup");
+  assert.ok(svg.textContent.includes("<img src=x onerror=alert(1)>") || svg.textContent.includes("<img src=x onerr"), "it is drawn as text");
+  assert.ok(svg.textContent.includes("<script>alert(2)</script>"), "evidence is plain text in the tooltip");
+  const nodes = [...svg.querySelectorAll(".kg-node")];
+  assert.equal(nodes.length, model.nodes.length);
+  assert.equal(nodes.filter((n) => n.getAttribute("tabindex") === "0").length, 1, "one roving tab stop");
+  assert.equal(nodes.find((n) => n.getAttribute("data-id") === "photosynthesis").getAttribute("tabindex"), "0", "the selected topic is the tab stop");
+  assert.equal(svg.querySelectorAll("circle.kg-shape").length, model.nodes.filter((n) => n.origin === "session").length, "session topics are circles");
+  assert.equal(svg.querySelectorAll("rect.kg-shape").length, model.nodes.filter((n) => n.origin === "general").length, "general topics are squares");
+  assert.deepEqual([...svg.querySelectorAll(".kg-badge")].map((b) => b.textContent).sort(), ["C", "C", "M", "N"], "status letters give a cue without colour");
+  assert.equal(svg.querySelectorAll("path.kg-edge").length, model.edges.length);
+  assert.match(nodes[0].getAttribute("aria-label"), /topic, .*relation/);
+
+  const click = (node, type, init = {}) => { const e = new document.defaultView.Event(type, { bubbles: true, cancelable: true }); Object.assign(e, init); node.dispatchEvent(e); return e; };
+  const node = nodes.find((n) => n.getAttribute("data-id") === "photosynthesis");
+  click(node, "keydown", { key: "Enter" });
+  click(node, "keydown", { key: " " });
+  click(node, "keydown", { key: "ArrowRight" });
+  click(node, "click");
+  assert.deepEqual(events, [["anchor", "photosynthesis"], ["select", "photosynthesis"], ["cursor", "atoms"], ["cursor", "photosynthesis"], ["select", "photosynthesis"]]);
+
+  events.length = 0;
+  renderer.render({ ...scene, anchorId: "photosynthesis", features: { ...scene.features, interactive: false } });
+  const still = host.querySelector("svg");
+  assert.equal(still.querySelectorAll("[tabindex]").length, 0, "Interactive off: nothing to tab to");
+  click(still.querySelector(".kg-node"), "click");
+  click(still.querySelector(".kg-node"), "keydown", { key: "Enter" });
+  assert.equal(events.length, 0, "Interactive off: no handlers act");
+  renderer.destroy();
+  assert.equal(host.childNodes.length, 0);
+  console.log("  PASS: SVG draws text safely, one tab stop, cues beyond colour, keyboard and Interactive switch.");
+}
+
+// 6. Drawing a full session is quick.
+{
+  const { document } = parseHTML("<!doctype html><html><body><div id='h'></div></body></html>");
+  const host = document.getElementById("h");
+  const r = big();
+  assert.ok(validateRecord(r).ok && r.relations.length === MAX_RELATIONS);
+  for (const run of [ringsLayout, forceLayout]) {
+    const t0 = performance.now();
+    const model = buildModel(r, "ontology", defaultFilters());
+    const renderer = createSvgRenderer(host, { onSelect() {}, onAnchor() {}, onCursor() {} });
+    renderer.render({ model, positions: run(model), view: "ontology", selectedId: null, anchorId: null, cursorId: null, features: { interactive: true, statusColours: true }, zoom: 1, restoreFocus: false });
+    const ms = performance.now() - t0;
+    assert.ok(ms < 1000, `30 topics and 150 relations draw in ${ms.toFixed(0)} ms`);
+  }
+  console.log("  PASS: 30 topics and 150 relations draw in well under a second.");
+}
+
+// 7. Geometry helpers and distinct edge styles.
+{
+  assert.match(edgePath({ x: 0, y: 0 }, { x: 100, y: 0 }), /^M\d+(\.\d)?,0 L/);
+  assert.match(edgePath({ x: 0, y: 0 }, { x: 100, y: 0 }, 20), / Q/);
+  const o = parallelOffsets([{ id: "1", from: "a", to: "b" }, { id: "2", from: "b", to: "a" }, { id: "3", from: "a", to: "c" }]);
+  const A = { x: 0, y: 0 }, B = { x: 100, y: 0 };
+  const ctrl = (d) => d.match(/Q([-\d.]+),([-\d.]+)/);
+  const ab = ctrl(edgePath(A, B, o.get("1"))), ba = ctrl(edgePath(B, A, o.get("2")));
+  assert.notEqual(ab[2], ba[2], "edges in opposite directions bend to different sides");
+  assert.equal(o.get("3"), 0);
+  assert.equal(shortLabel("x".repeat(40)).length, 24);
+  assert.match(nodeAriaLabel({ id: "a", label: "A", definition: "", origin: "general", status: "cover_next" }, 1), /^A, general knowledge topic, Cover next, 1 relation$/);
+  const signatures = Object.values(EDGE_STYLES).map((s) => `${s.dash}|${s.width}|${s.marker}`);
+  assert.equal(new Set(signatures).size, signatures.length, "every relation type has its own line style");
+  console.log("  PASS: edge geometry and distinct relation styles.");
+}
+
+// 8. Contrast (WCAG 2.1 AA) in every theme.
+{
+  const css = readFileSync("extension/styles.css", "utf8");
+  const lum = (hex) => {
+    const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  };
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+  const themes = {};
+  for (const m of css.matchAll(/(?:^|\n)(?::root,\s*\n)?\[data-theme="(\w+)"\]\s*\{([^}]*)\}/g)) {
+    const vars = Object.fromEntries([...m[2].matchAll(/--([\w-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)].map((x) => [x[1], x[2]]));
+    themes[m[1]] = vars;
+  }
+  assert.ok(Object.keys(themes).length >= 6, "all themes found");
+  const kg = css.match(/\.kg-root\s*\{([^}]*)\}/)[1];
+  const pal = Object.fromEntries([...kg.matchAll(/--kg-([\w-]+):\s*(#[0-9a-fA-F]{6})/g)].map((x) => [x[1], x[2]]));
+  for (const s of ["covered", "missed", "next"]) assert.ok(ratio(pal[s], pal.ink) >= 4.5, `status letter on ${s} fill`);
+  for (const [name, t] of Object.entries(themes)) {
+    assert.ok(ratio(t.text, t.panel) >= 4.5, `${name}: label text on the graph background`);
+    assert.ok(ratio(t.muted, t.panel) >= 3, `${name}: relation lines on the graph background`);
+    assert.ok(ratio(t.text, t["panel-subtle"]) >= 3, `${name}: topic outline on a topic without status`);
+  }
+  console.log("  PASS: label, line and status-letter contrast in every theme.");
+}
+
+console.log("\nALL GRAPH VIEW TESTS PASSED!");
