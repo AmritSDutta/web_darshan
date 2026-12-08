@@ -1,0 +1,78 @@
+---
+title: Session Ontology (darshan_kgraph)
+description: How the extension turns a saved conversation into an ontology and a learning path, and the rules the code enforces.
+---
+
+# Session Ontology (darshan_kgraph)
+
+The `darshan_kgraph` core turns one saved conversation (a **session**) into an **ontology**: topics and typed relations between them. A later step adds a **learning path**. The core lives in `extension/darshan_kgraph/core/`, imports nothing from the chat or provider code, and never reads keys, storage or the clock. The host passes a runtime.
+
+> The ontology step and the record format are available now. The learning path step, the options page and the graph arrive in later releases of the 3.0.0 line (see `.kiro/specs/darshan-kgraph/tasks.md`).
+
+## The model proposes, code verifies
+
+The language model proposes topics and relations as JSON. The code then checks every item, and keeps only what passes:
+
+- A **session topic** must occur in the session text (matched after folding case, accents and punctuation). Otherwise it is dropped.
+- A **general topic** (background knowledge not named in the conversation) is kept only when a relation joins it to a session topic.
+- A relation joins two known topics, has a type from the list below, a non-empty evidence sentence, and is never a self-relation. It is a `session` relation only when both ends are session topics; otherwise it is `general`.
+- Duplicates are merged. Labels, definitions and evidence are clipped to fixed lengths.
+
+Relation types: `REQUIRES`, `USES`, `IS_A`, `PART_OF`, `CAUSES`, `CONTRASTS_WITH`, `RELATED_TO`.
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Topics per session | 30 |
+| Relations per session | 150 |
+| Conversation text sent to the model | newest 24,000 characters |
+| "Short" session (no model call) | under 200 characters of conversation |
+
+A longer conversation is cut, keeping the newest part, and the run notes say so.
+
+## Rebuilds add and modify only
+
+A rebuild never removes a topic or relation. New items are added while there is room under the limits. An existing topic gets the new definition when one is given, stays a session topic once it was one, and keeps its status and path data. The saved main topic stays unless the model names a verified one.
+
+## The record
+
+The ontology is saved as an `OntologyRecord`:
+
+```json
+{
+  "version": 1,
+  "sessionId": "…",
+  "mainTopic": "photosynthesis",
+  "topics": [
+    { "id": "photosynthesis", "label": "Photosynthesis", "definition": "…", "origin": "session" }
+  ],
+  "relations": [
+    { "id": "chlorophyll|PART_OF|photosynthesis", "from": "chlorophyll", "to": "photosynthesis",
+      "type": "PART_OF", "origin": "session", "evidence": "…" }
+  ],
+  "path": { "steps": [{ "from": "…", "to": "…" }], "generatedAt": 0, "readsChat": false },
+  "createdAt": 0,
+  "updatedAt": 0
+}
+```
+
+Topic ids are the folded label, so the same topic keeps its id across rebuilds. Topics may carry `status` (`covered`, `missed_prior`, `cover_next`) and `onPath`, and the optional `path` block holds ordered "leads to" steps. These are written by the learning path step. `validateRecord` checks every record that comes from storage or an import, and `mergeRecords` combines two records without removing anything.
+
+## The runtime contract
+
+```ts
+interface KgraphRuntime {
+  generate(request: { system: string; prompt: string; signal: AbortSignal }): Promise<{ text: string; usage?: TokenUsage }>;
+  decide?(question, signal): Promise<{ answer; usage? }>;
+  search?(query, signal): Promise<SearchHit[]>;
+  now(): number;
+  makeId(): string;
+}
+```
+
+Usage is summed per step only from what providers report. A step with no reported usage shows "not reported"; the core never estimates tokens.
+
+## Prompts
+
+Prompts are Markdown files in `extension/darshan_kgraph/prompts/`. The build bundles them as text and `prompts.ts` exports them. The conversation goes into the user prompt between `<<<` and `>>>` markers and the system prompt tells the model to treat it as data.
