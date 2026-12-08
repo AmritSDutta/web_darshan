@@ -3,6 +3,7 @@ import {
   ONTOLOGY_KEY_PREFIX,
   SESSION_META_PREFIX,
   TURNS_BY_SESSION,
+  STUDY_KEY_PREFIX,
   TURNS_STORE,
   USAGE_KEY_PREFIX,
   openSessionsDb,
@@ -34,7 +35,7 @@ export { SESSION_META_PREFIX };
 export const DERIVED_KEY_PREFIXES = [
   ONTOLOGY_KEY_PREFIX,
   USAGE_KEY_PREFIX,
-  "darshan_kgraph_study:",
+  STUDY_KEY_PREFIX,
   "darshan_kgraph_profile:",
 ] as const;
 

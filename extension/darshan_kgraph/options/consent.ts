@@ -22,3 +22,7 @@ export async function loadConfirmed(area: Pick<chrome.storage.StorageArea, "get"
 export async function saveConfirmed(area: Pick<chrome.storage.StorageArea, "set">, confirmed: string[]): Promise<void> {
   await area.set({ [CONSENT_KEY]: confirmed });
 }
+
+export function searchConsentMessage(searchLabel: string): string {
+  return `Reading links search the web for the selected topic names with ${searchLabel}, the web search provider you selected in Settings. Only the topic names are sent, not the conversation. You are asked once per provider.\n\nContinue?`;
+}

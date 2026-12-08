@@ -7,6 +7,8 @@ import type { TokenUsage } from "./core/types.ts";
 import { PROVIDERS } from "../storage.ts";
 import type { ExtensionSettings } from "../types.ts";
 import { assertSecureBaseUrl } from "../utils.ts";
+import { activeWebIntegration } from "../web/registry.ts";
+import type { SearchHit } from "./core/types.ts";
 
 type Fetch = typeof fetch;
 
@@ -114,9 +116,27 @@ async function generateOpenAiCompatible(
 }
 
 /**
- * The runtime for the current Language model settings. `decide` and `search` stay undefined: the ontology
- * and learning path steps do not use them, and the optional steps (Annotate, Suggest questions) will map
- * them from the existing Decision model and Web search settings when they need them.
+ * Search from the existing Web search settings, or undefined when web search is off or not set up.
+ * Used only for the optional reading links of Suggest questions.
+ */
+export function createSearch(settings: ExtensionSettings): ((query: string, signal: AbortSignal) => Promise<SearchHit[]>) | undefined {
+  const integration = activeWebIntegration(settings);
+  if (!integration) return undefined;
+  const tool = integration.module.listTools(settings).find((t) => t.name.endsWith("_search"));
+  if (!tool) return undefined;
+  return async (query, signal) => {
+    signal.throwIfAborted();
+    const result = (await integration.module.execute(tool.name, { query, max_results: 3 }, settings)) as { results?: unknown[] };
+    return (Array.isArray(result?.results) ? result.results : []).map((r) => {
+      const o = (typeof r === "object" && r !== null ? r : {}) as Record<string, unknown>;
+      return { title: String(o.title ?? ""), url: String(o.url ?? ""), snippet: String(o.snippet ?? "") };
+    });
+  };
+}
+
+/**
+ * The runtime for the current Language model settings. `search` comes from the Web search settings and is
+ * used only for reading links. `decide` stays undefined: no step uses the decision model.
  */
 export function createKgraphRuntime(
   settings: ExtensionSettings,
@@ -124,9 +144,11 @@ export function createKgraphRuntime(
 ): KgraphRuntime {
   assertLanguageModelReady(settings);
   const label = providerLabel(settings);
+  const search = createSearch(settings);
   return {
     now,
     makeId,
+    ...(search ? { search } : {}),
     generate(req) {
       if (settings.provider === "gemini") return generateGemini(settings, req, fetchImpl);
       if (settings.provider === "openai") {

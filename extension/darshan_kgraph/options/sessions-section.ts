@@ -1,10 +1,11 @@
 // The Sessions tab: list saved sessions, pick one, build its ontology and learning path.
 import { PROMPTS } from "../prompts.ts";
 import { createKgraphRuntime, assertLanguageModelReady, providerLabel } from "../runtime-factory.ts";
+import { activeWebIntegration } from "../../web/registry.ts";
 import { createSessionStore, type SessionStore, type SessionSummary } from "../store/session-store.ts";
 import { loadSettings } from "../../storage.ts";
-import { consentMessage, loadConfirmed, needsConsent, saveConfirmed, withConsent } from "./consent.ts";
-import { formatUsage, runStatusText, sessionRow } from "./format.ts";
+import { consentMessage, loadConfirmed, needsConsent, saveConfirmed, searchConsentMessage, withConsent } from "./consent.ts";
+import { runStatusText, sessionRow, usageLine as formatUsageLine } from "./format.ts";
 import { exportFileName, MAX_IMPORT_BYTES, parseRecordFile, planImport, recordToJson } from "../store/record-file.ts";
 import { optionsBus } from "./bus.ts";
 import { RunController, type RunState } from "./run-controller.ts";
@@ -42,6 +43,7 @@ export function initSessionsSection(doc: Document): void {
     store: {
       readSession: async (id) => (await getStore()).readSession(id),
       loadOntology: async (id) => (await getStore()).loadOntology(id),
+      loadStudy: async (id) => (await getStore()).loadStudy(id),
       saveRun: async (id, patch) => (await getStore()).saveRun(id, patch),
     },
     createRuntime: async () => createKgraphRuntime(await loadSettings()),
@@ -129,10 +131,7 @@ export function initSessionsSection(doc: Document): void {
       li.textContent = note;
       notes.append(li);
     }
-    const usage = mine && (state.usage.ontology || state.usage.path) ? state.usage : storedUsage;
-    usageLine.textContent = usage
-      ? `Tokens. Ontology, language model: ${formatUsage(usage.ontology)}. Learning path, language model: ${formatUsage(usage.path)}. Decision model: not used.`
-      : "";
+    usageLine.textContent = selectedId ? formatUsageLine(storedUsage) : "";
   }
 
   async function refresh() {
@@ -170,23 +169,36 @@ export function initSessionsSection(doc: Document): void {
     renderRun();
   }
 
-  async function run(from: "ontology" | "path") {
-    if (!selectedId) return;
-    const id = selectedId;
+  /** Checks the language model settings and asks the one-time confirmations. Returns false to stop. */
+  async function confirmProviders(withSearch: boolean): Promise<boolean> {
     let settings;
     try {
       settings = await loadSettings();
       assertLanguageModelReady(settings);
     } catch (error) {
       status.textContent = error instanceof Error ? error.message : "The language model is not set up.";
-      return;
+      return false;
     }
     const area = chrome.storage.local;
-    const confirmed = await loadConfirmed(area);
+    let confirmed = await loadConfirmed(area);
     if (needsConsent(settings.provider, confirmed)) {
-      if (!window.confirm(consentMessage(providerLabel(settings)))) return;
-      await saveConfirmed(area, withConsent(settings.provider, confirmed));
+      if (!window.confirm(consentMessage(providerLabel(settings)))) return false;
+      confirmed = withConsent(settings.provider, confirmed);
+      await saveConfirmed(area, confirmed);
     }
+    const search = withSearch ? activeWebIntegration(settings) : null;
+    if (search && needsConsent(`search:${search.id}`, confirmed)) {
+      if (!window.confirm(searchConsentMessage(search.label))) return false;
+      await saveConfirmed(area, withConsent(`search:${search.id}`, confirmed));
+    }
+    return true;
+  }
+
+  async function run(from: "ontology" | "path") {
+    if (!selectedId) return;
+    const id = selectedId;
+    if (!(await confirmProviders(false))) return;
+    const area = chrome.storage.local;
     await area.set({ [READS_CHAT_KEY]: readsChat.checked });
     await controller.start(id, { readChat: readsChat.checked, from });
     await refresh();
@@ -198,6 +210,14 @@ export function initSessionsSection(doc: Document): void {
     optionsBus.publishRun(state);
   });
   optionsBus.setRunner((from) => run(from));
+  optionsBus.setStudyRunner(async (kind, options) => {
+    const id = selectedId;
+    if (!id) return;
+    if (!(await confirmProviders(kind === "questions" && options.withLinks === true))) return;
+    await controller.startStudy(id, kind, options);
+    await refresh();
+    optionsBus.notifyResults(id);
+  });
   updateBtn.addEventListener("click", () => void run("ontology"));
   retryBtn.addEventListener("click", () => void run(controller.getState().failedStep === "path" ? "path" : "ontology"));
   cancelBtn.addEventListener("click", () => controller.cancel());

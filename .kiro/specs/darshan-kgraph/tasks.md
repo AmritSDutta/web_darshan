@@ -60,10 +60,10 @@ The Models section already exists (Settings tab with Test buttons), so it is reu
 - [x] 8.2 Import with 2 MB limit, validation, target session choice, merge.
 - [x] 8.3 Tests: oversize, invalid, mismatched id, merge keeps data.
 
-## PR 9: Optional Annotate and Suggest questions (req 7) (after PR 10; their model input is TOON too)
-- [ ] 9.1 Annotate module and prompt (up to three details per topic).
-- [ ] 9.2 Suggest questions module, reading links off by default, `darshan_kgraph_study:<id>` storage.
-- [ ] 9.3 UI actions, tests. May be dropped from 3.0.0 without affecting later PRs.
+## PR 9: Annotate and Suggest questions (req 7), after PR 10; their model input is TOON
+- [x] 9.1 Annotate module and prompt (up to three details per topic), stored on the topic in the record; validation and merge.
+- [x] 9.2 Suggest questions module and prompt, reading links off by default (Web search from Settings, own confirmation), `darshan_kgraph_study:<id>` storage.
+- [x] 9.3 Graph tab Study group, topic picking in Topics, details and questions in Details, Questions tab; run controller `startStudy`; tokens per step; mirror carries details. Tests.
 
 ## PR 10: Phase 2a, RelateDB mirror and tools (req 10, 11), with the CSP and stale-build bugfix
 - [x] 10.0 Bugfix `.kiro/specs/darshan-kgraph-build-csp/bugfix.md`: no inline style attribute (CSP), stale-build banner, usage placeholder.

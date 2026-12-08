@@ -7,7 +7,7 @@ description: How the extension turns a saved conversation into an ontology and a
 
 The `darshan_kgraph` core turns one saved conversation (a **session**) into an **ontology**: topics and typed relations between them. A later step adds a **learning path**. The core lives in `extension/darshan_kgraph/core/`, imports nothing from the chat or provider code, and never reads keys, storage or the clock. The host passes a runtime.
 
-> The ontology step, the learning path step, the record format, the **Sessions** and **Graph** tabs, Export and Import, and the side panel's read-only ontology tools are available. The later phases arrive in further pull requests of the 3.0.0 line (see `.kiro/specs/darshan-kgraph/tasks.md`).
+> The ontology step, the learning path step, the record format, the **Sessions** and **Graph** tabs, Export and Import, Annotate and Suggest questions, and the side panel's read-only ontology tools are available. The later phases arrive in further pull requests of the 3.0.0 line (see `.kiro/specs/darshan-kgraph/tasks.md`).
 
 ## The model proposes, code verifies
 
@@ -116,6 +116,18 @@ Meaning never depends on colour alone. Session topics are circles and general kn
 
 Keyboard: Tab moves into the graph (one tab stop), the arrow keys move between topics, Enter focuses a topic's relations so the arrows move between related topics, Space selects and opens Details, and Escape clears the focus.
 
+## Annotate and Suggest questions
+
+Both work on the saved ontology of the session shown on the Graph tab, from the **Study** group of the toolbar. Tick topics in the **Topics** tab to pick them.
+
+**Annotate** adds up to three general-knowledge details to each picked topic (every topic when none is picked, up to 30). The model proposes and code checks: the topic must be one of the picked ones, each detail is one sentence of at most 240 characters, empty lines, repeats and repeats of the definition are dropped. Details are saved in the record (`details` on the topic, at most three), shown under **General knowledge** in Details, carried by the RelateDB mirror, and kept on rebuilds and imports (an empty list never erases them).
+
+**Suggest questions** writes up to three study questions, each with a short answer hint, for the picked topics (1 to 8), or for the topic selected in the graph when none is picked. The questions follow the status: a Missed prior topic gets a question that checks the prerequisite itself, a Covered topic one that checks understanding, a Cover next topic one about what to find out next. Questions for the picked topics replace the earlier ones for those topics; questions for other topics stay. They are saved as a study set under `darshan_kgraph_study:<sessionId>` and shown in Details and in the **Questions** tab.
+
+**Reading links** are off by default. When ticked, each picked topic's name (only the name, never the conversation) is searched with the web search provider from Settings, after a one-time confirmation for that provider. At most two `https` links per topic are kept; a failed search becomes a note, not a failure. Links open in a new tab.
+
+Both steps send the model only the picked topics (names, definitions, statuses and their relations), in TOON. They follow the same run rules as Update: one run at a time, saved under the session they were started for, dropped if the session was deleted, and Cancel writes nothing. Tokens are shown per step in the Graph header.
+
 ## Export and Import
 
 On the Sessions tab, **Export ontology** saves the selected session's record as `darshan_kgraph_ontology_<title>_<date>.json`. The file is rebuilt from the validated record fields only, so it holds no keys and no conversation beyond the sentences already in the ontology.
@@ -145,4 +157,4 @@ ontologySummary:
     Chlorophyll,Glucose
 ```
 
-TOON is used for tool results, the Session Ontology Context, the ontology given to the learning path step and the known topics given to the ontology step. Tool errors stay `{ error }`, and the conversation stays plain text between `<<<` and `>>>`.
+TOON is used for tool results, the Session Ontology Context, the ontology given to the learning path step, the known topics given to the ontology step and the topics given to Annotate and Suggest questions. Tool errors stay `{ error }`, and the conversation stays plain text between `<<<` and `>>>`.

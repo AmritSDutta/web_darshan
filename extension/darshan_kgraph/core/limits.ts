@@ -10,3 +10,13 @@ export const MAX_DEFINITION_CHARS = 400;
 export const MAX_EVIDENCE_CHARS = 300;
 /** Steps in the learning path block. */
 export const MAX_PATH_STEPS = 150;
+/** Annotate: details per topic, characters per detail, topics per call. */
+export const MAX_DETAILS_PER_TOPIC = 3;
+export const MAX_DETAIL_CHARS = 240;
+export const MAX_ANNOTATE_TOPICS = 30;
+/** Suggest questions: topics per call, questions per topic, characters, links per topic. */
+export const MAX_QUESTION_TOPICS = 8;
+export const MAX_QUESTIONS_PER_TOPIC = 3;
+export const MAX_QUESTION_CHARS = 300;
+export const MAX_HINT_CHARS = 300;
+export const MAX_LINKS_PER_TOPIC = 2;

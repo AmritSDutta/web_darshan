@@ -53,6 +53,8 @@ export interface Topic {
   status?: TopicStatus;
   /** True when the learning path step added this topic to the ontology. */
   onPath?: boolean;
+  /** Up to three general-knowledge details added by Annotate. */
+  details?: string[];
 }
 
 export interface Relation {
@@ -84,4 +86,26 @@ export interface OntologyRecord {
   path?: { steps: PathStep[]; generatedAt: number; readsChat: boolean };
   createdAt: number;
   updatedAt: number;
+}
+
+export interface StudyQuestion {
+  topicId: string;
+  question: string;
+  /** A short pointer to the answer, for self-checking. */
+  answerHint?: string;
+}
+
+export interface ReadingLink {
+  topicId: string;
+  title: string;
+  url: string;
+}
+
+/** Study questions of one session, saved under darshan_kgraph_study:<sessionId>. */
+export interface StudySet {
+  version: 1;
+  sessionId: string;
+  generatedAt: number;
+  questions: StudyQuestion[];
+  links: ReadingLink[];
 }

@@ -8,7 +8,8 @@ import { nextTabIndex } from "./page-tabs.ts";
 import { optionsBus } from "./bus.ts";
 import { runStatusText, usageLine } from "./format.ts";
 import { createSessionStore, type SessionStore } from "../store/session-store.ts";
-import { RELATION_TYPES, TOPIC_STATUSES, type OntologyRecord, type RelationType, type TopicStatus } from "../core/types.ts";
+import { RELATION_TYPES, TOPIC_STATUSES, type OntologyRecord, type ReadingLink, type RelationType, type StudyQuestion, type StudySet, type TopicStatus } from "../core/types.ts";
+import { MAX_QUESTION_TOPICS } from "../core/limits.ts";
 
 const LAYOUT_KEY = "darshan_kgraph_view_layout";
 const RENDERER_KEY = "darshan_kgraph_view_renderer";
@@ -43,13 +44,19 @@ export function initGraphSection(doc: Document): void {
   const zoomIn = must<HTMLButtonElement>(doc, "graphZoomIn");
   const zoomReset = must<HTMLButtonElement>(doc, "graphZoomReset");
   const viewRadios = [...doc.querySelectorAll<HTMLInputElement>('input[name="graphView"]')];
-  const panelTabs = ["details", "topics", "glossary"].map((n) => ({ tab: must<HTMLButtonElement>(doc, `kgtab-${n}`), panel: must(doc, `kgpanel-${n}`) }));
+  const annotateBtn = must<HTMLButtonElement>(doc, "annotateBtn");
+  const questionsBtn = must<HTMLButtonElement>(doc, "questionsBtn");
+  const readingLinks = must<HTMLInputElement>(doc, "readingLinks");
+  const panelTabs = ["details", "topics", "glossary", "questions"].map((n) => ({ tab: must<HTMLButtonElement>(doc, `kgtab-${n}`), panel: must(doc, `kgpanel-${n}`) }));
 
   let storePromise: Promise<SessionStore> | null = null;
   const getStore = () => (storePromise ??= createSessionStore().catch((e) => ((storePromise = null), Promise.reject(e))));
 
   // --- state ---
   let record: OntologyRecord | null = null;
+  let study: StudySet | null = null;
+  /** Topics picked in the Topics tab for Annotate and Suggest questions. */
+  const picked = new Set<string>();
   let problem = "";
   let view: ViewKind = "ontology";
   const filters: Filters = defaultFilters();
@@ -259,12 +266,13 @@ export function initGraphSection(doc: Document): void {
     zoomIn.disabled = zoomIndex === ZOOM_STEPS.length - 1;
     renderPanel(model.nodes.map((n) => n.id));
     renderNotice(model.nodes.length);
+    renderStudyControls();
   }
 
   function renderNotice(visibleCount: number) {
     actionBtn.hidden = true;
     const run = optionsBus.lastRun();
-    const running = run !== null && (run.phase === "ontology" || run.phase === "path");
+    const running = run !== null && ["ontology", "path", "annotate", "questions"].includes(run.phase);
     if (running && run.sessionId === optionsBus.active()) {
       noticeText.textContent = runStatusText(run);
       return;
@@ -278,7 +286,9 @@ export function initGraphSection(doc: Document): void {
     } else if (visibleCount === 0) {
       noticeText.textContent = "No topics match the current filters.";
     } else {
-      noticeText.textContent = run && run.sessionId === optionsBus.active() && run.phase === "failed" ? run.message : "";
+      // The outcome of the last run for this session (failure, cancel, or what Annotate and Suggest questions did), with its notes.
+      const mine = run && run.sessionId === optionsBus.active() && ["done", "failed", "cancelled"].includes(run.phase);
+      noticeText.textContent = mine ? [run.message, ...run.notes].filter(Boolean).join(" ") : "";
     }
   }
 
@@ -293,7 +303,7 @@ export function initGraphSection(doc: Document): void {
 
   function renderPanel(visibleIds: string[]) {
     if (!record) return;
-    const [details, topics, glossary] = panelTabs.map((p) => p.panel) as [HTMLElement, HTMLElement, HTMLElement];
+    const [details, topics, glossary, questionsPanel] = panelTabs.map((p) => p.panel) as [HTMLElement, HTMLElement, HTMLElement, HTMLElement];
 
     details.replaceChildren();
     const d = selectedId ? topicDetails(record, selectedId) : null;
@@ -307,6 +317,13 @@ export function initGraphSection(doc: Document): void {
       tags.append(el("span", `kg-tag${status ? ` kg-tag-${status}` : ""}`, d.statusText));
       if (d.addedByPath) tags.append(el("span", "kg-tag", "Added by the learning path"));
       details.append(tags, el("p", "kg-definition", d.definition || "No definition."));
+      const topicDetailsList = record.topics.find((t) => t.id === d.id)?.details ?? [];
+      if (topicDetailsList.length) {
+        details.append(el("h4", "kg-subhead", "General knowledge"));
+        const dl = el("ul", "kg-details");
+        for (const line of topicDetailsList) dl.append(el("li", undefined, line));
+        details.append(dl);
+      }
       details.append(el("h4", "kg-subhead", `Relations (${d.relations.length})`));
       if (d.relations.length === 0) details.append(el("p", "field-hint", "No relations."));
       const ul = el("ul", "kg-relations");
@@ -322,6 +339,12 @@ export function initGraphSection(doc: Document): void {
         ul.append(li);
       }
       details.append(ul);
+      const own = (study?.questions ?? []).filter((q) => q.topicId === d.id);
+      const ownLinks = (study?.links ?? []).filter((l) => l.topicId === d.id);
+      if (own.length || ownLinks.length) {
+        details.append(el("h4", "kg-subhead", `Study questions (${own.length})`));
+        details.append(questionList(own, ownLinks));
+      }
     }
 
     const byId = new Map(record.topics.map((t) => [t.id, t]));
@@ -329,7 +352,18 @@ export function initGraphSection(doc: Document): void {
     const list = el("ul", "kg-topic-list");
     for (const id of sortNodes(visibleIds.map((x) => byId.get(x)!).filter(Boolean)).map((t) => t.id)) {
       const t = byId.get(id)!;
-      const li = el("li");
+      const li = el("li", "kg-topic-row");
+      const pick = el("input");
+      pick.type = "checkbox";
+      pick.className = "kg-pick";
+      pick.checked = picked.has(id);
+      pick.setAttribute("aria-label", `Pick ${t.label} for Annotate and Suggest questions`);
+      pick.addEventListener("change", () => {
+        if (pick.checked) picked.add(id);
+        else picked.delete(id);
+        renderStudyControls();
+      });
+      li.append(pick);
       const b = el("button", "kg-topic-btn", t.label);
       b.type = "button";
       b.setAttribute("aria-pressed", String(id === selectedId));
@@ -344,18 +378,92 @@ export function initGraphSection(doc: Document): void {
       li.append(b);
       list.append(li);
     }
+    topics.append(el("p", "field-hint", "Tick topics to pick them for Annotate and Suggest questions."));
     topics.append(visibleIds.length ? list : el("p", "field-hint", "No topics in this view."));
 
     glossary.replaceChildren();
     const gl = el("dl", "kg-glossary");
     for (const t of sortNodes(record.topics)) gl.append(el("dt", undefined, t.label), el("dd", undefined, t.definition || "No definition."));
     glossary.append(record.topics.length ? gl : el("p", "field-hint", "No topics yet."));
+
+    questionsPanel.replaceChildren();
+    const all = study?.questions ?? [];
+    if (all.length === 0) {
+      questionsPanel.append(el("p", "field-hint", "No study questions yet. Pick topics in the Topics tab (or select one in the graph) and press Suggest questions."));
+    } else {
+      for (const t of sortNodes(record.topics)) {
+        const qs = all.filter((q) => q.topicId === t.id);
+        if (qs.length === 0) continue;
+        questionsPanel.append(el("h4", "kg-subhead", t.label));
+        questionsPanel.append(questionList(qs, (study?.links ?? []).filter((l) => l.topicId === t.id)));
+      }
+    }
+  }
+
+  /** Questions with a folded answer hint, then reading links. Text from the model is plain text; links are https only. */
+  function questionList(qs: StudyQuestion[], links: ReadingLink[]): HTMLElement {
+    const wrap = el("div", "kg-questions");
+    const ol = el("ol", "kg-question-list");
+    for (const q of qs) {
+      const li = el("li", undefined, q.question);
+      if (q.answerHint) {
+        const hint = el("details", "kg-hint");
+        hint.append(el("summary", undefined, "Hint"), el("p", undefined, q.answerHint));
+        li.append(hint);
+      }
+      ol.append(li);
+    }
+    if (qs.length) wrap.append(ol);
+    if (links.length) {
+      const ul = el("ul", "kg-links");
+      for (const l of links) {
+        if (!/^https:\/\//.test(l.url)) continue;
+        const a = el("a", undefined, l.title);
+        a.href = l.url;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        const li = el("li");
+        li.append(a);
+        ul.append(li);
+      }
+      wrap.append(el("span", "kg-caption", "Reading"), ul);
+    }
+    return wrap;
+  }
+
+  function studyTargets(kind: "annotate" | "questions"): string[] | string {
+    const pickedNow = [...picked].filter((id) => record?.topics.some((t) => t.id === id));
+    if (kind === "annotate") return pickedNow;
+    const ids = pickedNow.length ? pickedNow : selectedId ? [selectedId] : [];
+    if (ids.length === 0) return "Pick topics in the Topics tab, or select one in the graph, then press Suggest questions.";
+    if (ids.length > MAX_QUESTION_TOPICS) return `Pick at most ${MAX_QUESTION_TOPICS} topics for study questions.`;
+    return ids;
+  }
+
+  function renderStudyControls() {
+    const run = optionsBus.lastRun();
+    const busy = run !== null && ["ontology", "path", "annotate", "questions"].includes(run.phase);
+    annotateBtn.disabled = busy || !record;
+    questionsBtn.disabled = busy || !record;
+    annotateBtn.textContent = picked.size ? `Annotate (${picked.size})` : "Annotate all";
+    questionsBtn.textContent = picked.size ? `Suggest questions (${picked.size})` : "Suggest questions";
+  }
+
+  async function startStudy(kind: "annotate" | "questions") {
+    const targets = studyTargets(kind);
+    if (typeof targets === "string") {
+      noticeText.textContent = targets;
+      return;
+    }
+    noticeText.textContent = "Starting…";
+    await optionsBus.runStudy(kind, { topicIds: targets, withLinks: kind === "questions" && readingLinks.checked });
   }
 
   // --- loading the active session ---
   async function load() {
     const id = optionsBus.active();
     record = null;
+    study = null;
     problem = "";
     usageEl.textContent = "";
     if (!id) {
@@ -366,9 +474,10 @@ export function initGraphSection(doc: Document): void {
     empty.hidden = true;
     try {
       const store = await getStore();
-      const [saved, sessions, usage] = await Promise.all([store.loadOntology(id), store.listSessions(), store.loadUsage(id)]);
+      const [saved, sessions, usage, savedStudy] = await Promise.all([store.loadOntology(id), store.listSessions(), store.loadUsage(id), store.loadStudy(id)]);
       if (optionsBus.active() !== id) return; // another session was picked meanwhile
       usageEl.textContent = usageLine(usage);
+      study = savedStudy;
       titleEl.textContent = sessions.find((s) => s.sessionId === id)?.title || "Session";
       card.hidden = false;
       if (saved && saved.ok) {
@@ -381,6 +490,7 @@ export function initGraphSection(doc: Document): void {
       problem = saved ? `The saved ontology is invalid and was not changed: ${saved.reason}` : "";
       panelTabs.forEach(({ panel }) => panel.replaceChildren());
       noticeText.textContent = problem || "This session has no ontology yet.";
+      renderStudyControls();
       if (!saved) {
         actionBtn.textContent = "Analyze";
         actionBtn.dataset.run = "ontology";
@@ -400,6 +510,7 @@ export function initGraphSection(doc: Document): void {
     selectedId = null;
     anchorId = null;
     cursorId = null;
+    picked.clear();
     zoomIndex = ZOOM_STEPS.indexOf(1);
     void load();
   }
@@ -446,6 +557,9 @@ export function initGraphSection(doc: Document): void {
     void optionsBus.run(from);
   });
 
+  annotateBtn.addEventListener("click", () => void startStudy("annotate"));
+  questionsBtn.addEventListener("click", () => void startStudy("questions"));
+  optionsBus.onRun(() => renderStudyControls());
   optionsBus.onActive(() => onActiveChanged());
   optionsBus.onResults((id) => {
     if (id === optionsBus.active()) void load();

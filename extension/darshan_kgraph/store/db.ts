@@ -11,6 +11,7 @@ export const TURNS_BY_SESSION = "bySession";
 export const SESSION_META_PREFIX = "session:";
 export const ONTOLOGY_KEY_PREFIX = "darshan_kgraph_ontology:";
 export const USAGE_KEY_PREFIX = "darshan_kgraph_usage:";
+export const STUDY_KEY_PREFIX = "darshan_kgraph_study:";
 
 export function openSessionsDb(factory: IDBFactory = indexedDB): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {

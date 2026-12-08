@@ -26,13 +26,18 @@ export function formatUsage(usage: StepUsage | undefined): string {
 export function runStatusText(state: RunState): string {
   if (state.phase === "ontology") return "Step 1 of 2: building the ontology…";
   if (state.phase === "path") return "Step 2 of 2: building the learning path…";
+  if (state.phase === "annotate") return "Adding general-knowledge details…";
+  if (state.phase === "questions") return "Writing study questions…";
   if (state.phase === "done") return state.message || "Done.";
   if (state.phase === "failed" || state.phase === "cancelled") return state.message;
   return "";
 }
 
 /** The token line of the Graph header: what the saved runs reported, never an estimate. */
-export function usageLine(usage: { ontology?: StepUsage; path?: StepUsage } | null): string {
-  if (!usage || (!usage.ontology && !usage.path)) return "Tokens: no run recorded for this session yet.";
-  return `Tokens. Ontology: ${formatUsage(usage.ontology)}. Learning path: ${formatUsage(usage.path)}.`;
+export function usageLine(usage: { ontology?: StepUsage; path?: StepUsage; annotate?: StepUsage; questions?: StepUsage } | null): string {
+  if (!usage || (!usage.ontology && !usage.path && !usage.annotate && !usage.questions)) return "Tokens: no run recorded for this session yet.";
+  const parts = [`Ontology: ${formatUsage(usage.ontology)}`, `Learning path: ${formatUsage(usage.path)}`];
+  if (usage.annotate) parts.push(`Annotate: ${formatUsage(usage.annotate)}`);
+  if (usage.questions) parts.push(`Questions: ${formatUsage(usage.questions)}`);
+  return `Tokens. ${parts.join(". ")}.`;
 }

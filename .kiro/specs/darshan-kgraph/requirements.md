@@ -107,7 +107,11 @@ The extension already has these settings on its options page (Language model, We
 
 ### 7. Optional features
 
-1. **Annotate** (up to three general-knowledge details per topic) and **Suggest questions** (study questions for the selected topics, with optional reading links) MAY be included in 3.0.0 as a later pull request. If included, they SHALL use the core modules and the rules in `docs/kgraph.mdx`, and reading links SHALL stay off by default.
+1. **Annotate** (up to three general-knowledge details per topic) and **Suggest questions** (study questions for the selected topics, with optional reading links) SHALL be included in 3.0.0. They SHALL use the core modules and the rules in `docs/kgraph.mdx`, and reading links SHALL stay off by default.
+   - Annotate works on the picked topics, or all topics when none is picked. Details are stored on the topic in the record (`details`, at most three sentences of at most 240 characters) and an empty list never erases them on merge.
+   - Suggest questions works on 1 to 8 picked topics, or the selected topic. At most three questions per topic, each with an optional answer hint. Questions for the picked topics replace earlier ones for those topics only. The study set is stored under `darshan_kgraph_study:<sessionId>` and deleted with the session.
+   - Reading links send only the topic names to the Web search provider from Settings, after a one-time confirmation per search provider. At most two `https` links per topic are kept.
+   - Both send the model only the picked topics, in TOON (requirement 11.8), and follow the run rules of requirement 4 (one run at a time, saved under their own session, dropped after delete, cancel writes nothing, tokens per step).
 2. RelateDB and `darshan_kgraph_query` are NOT part of Phase 1. They are specified in Phase 2 (requirements 10 to 13).
 
 ### 8. Code structure and reuse

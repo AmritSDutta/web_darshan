@@ -1,4 +1,4 @@
-import { MAX_RELATIONS, MAX_TOPICS } from "./limits.ts";
+import { MAX_DETAIL_CHARS, MAX_DETAILS_PER_TOPIC, MAX_RELATIONS, MAX_TOPICS } from "./limits.ts";
 import { RELATION_TYPES, TOPIC_STATUSES, type OntologyRecord, type Origin, type Relation, type Topic } from "./types.ts";
 
 export type ValidationResult = { ok: true; record: OntologyRecord } | { ok: false; reason: string };
@@ -43,6 +43,12 @@ export function validateRecord(input: unknown): ValidationResult {
       return fail(`Topic ${raw.id} has an invalid status.`);
     }
     if (raw.onPath !== undefined && typeof raw.onPath !== "boolean") return fail(`Topic ${raw.id} has an invalid onPath flag.`);
+    if (
+      raw.details !== undefined &&
+      (!Array.isArray(raw.details) || raw.details.length > MAX_DETAILS_PER_TOPIC || !raw.details.every((d) => typeof d === "string" && d.length <= MAX_DETAIL_CHARS))
+    ) {
+      return fail(`Topic ${raw.id} has invalid details.`);
+    }
     ids.add(raw.id);
     topics.push({
       id: raw.id,
@@ -51,6 +57,7 @@ export function validateRecord(input: unknown): ValidationResult {
       origin: raw.origin,
       ...(raw.status !== undefined ? { status: raw.status as Topic["status"] } : {}),
       ...(raw.onPath !== undefined ? { onPath: raw.onPath } : {}),
+      ...(Array.isArray(raw.details) && raw.details.length ? { details: [...(raw.details as string[])] } : {}),
     });
   }
 
@@ -128,6 +135,8 @@ export function mergeRecords(base: OntologyRecord, incoming: OntologyRecord): On
       origin: old.origin === "session" || t.origin === "session" ? "session" : "general",
       ...(t.status !== undefined ? { status: t.status } : {}),
       ...(t.onPath !== undefined ? { onPath: t.onPath } : {}),
+      // New details replace old ones; an empty list never erases them.
+      ...(t.details && t.details.length ? { details: [...t.details] } : {}),
     });
   }
   const relations = new Map(base.relations.map((r) => [r.id, { ...r }]));
