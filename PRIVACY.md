@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Effective:** December 4, 2026 · **Contact:** <https://github.com/AmritSDutta/webmcp_darshan/issues>
+**Effective:** December 8, 2026 · **Contact:** <https://github.com/AmritSDutta/webmcp_darshan/issues>
 
 This file is the public copy of [`extension/privacy.html`](extension/privacy.html), which ships with the extension. Keep the two in step.
 
@@ -8,7 +8,8 @@ This file is the public copy of [`extension/privacy.html`](extension/privacy.htm
 
 - WebMCP Darshan has no servers. The Maintainer collects, receives and stores nothing about you.
 - What you type, and the page content and tool results the Extension reads, go from your browser to the AI and web services that you choose. Those services act under their own rules, on your own accounts and keys.
-- Your settings and encrypted keys stay on your device. Uninstalling the Extension removes them.
+- Your settings, encrypted keys, saved conversations, session ontologies and the archive of deleted sessions stay on your device. Uninstalling the Extension removes them.
+- **Sensitive sites.** Do not use WebMCP Darshan on sensitive sites, such as online banking, payment, brokerage or other financial sites, or sensitive government, federal or sovereign sites (for example tax, identity, health-record, defence or classified portals). Content from a page you use it on can be sent to the AI and web services you selected. On such sites, close the side panel or press Pause for the tab.
 - This policy is part of the [Terms of Service](TERMS.md). By installing or using the Extension you agree to both.
 
 ## 1. Who and what this covers
@@ -101,7 +102,7 @@ When data reaches a provider, that provider is responsible for it under its own 
 
 ## 8. Sensitive pages and personal data
 
-A page you use the Extension on can hold personal or confidential information, for example when you are logged in. Whatever you ask about, or let a tool read, can be sent to the providers you selected. You decide where to use the Extension. Use **Pause** on a tab to stop the Extension reading it, and do not use it on pages or with data that you do not have the right to share with your providers. If you process other people's personal data, you are responsible for the duties that apply to you under the Digital Personal Data Protection Act, 2023 (India) and any other law that applies, as set out in the [Terms of Service](TERMS.md).
+A page you use the Extension on can hold personal or confidential information, for example when you are logged in. Whatever you ask about, or let a tool read, can be sent to the providers you selected. You decide where to use the Extension. Do not use WebMCP Darshan on sensitive sites, such as online banking, payment, brokerage or other financial sites, or sensitive government, federal or sovereign sites (for example tax, identity, health-record, defence or classified portals). Content from a page you use it on can be sent to the AI and web services you selected. On such sites, close the side panel or press Pause for the tab. Use **Pause** on a tab to stop the Extension reading it, and do not use it on pages or with data that you do not have the right to share with your providers. If you process other people's personal data, you are responsible for the duties that apply to you under the Digital Personal Data Protection Act, 2023 (India) and any other law that applies, as set out in the [Terms of Service](TERMS.md).
 
 ## 9. Limited Use (Chrome Web Store)
 

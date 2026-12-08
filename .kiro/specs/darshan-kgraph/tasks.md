@@ -99,6 +99,9 @@ The Models section already exists (Settings tab with Test buttons), so it is reu
 - [x] 13.4 Archive-unavailable notice; tests including 200-node timing and a read-only source check.
 
 ## PR 14: Release docs and checks
-- [ ] 14.1 Docs pages, README, navigation, store disclosure text in `chrome-web-store-submission.mdx`.
-- [ ] 14.2 Final review of privacy and terms; permissions unchanged except the CSP note.
-- [ ] 14.3 Tag `v3.0.0` after merging into the release branch (release workflow packages the zip).
+- [x] 14.1 Docs pages, README (3.0.0 features, docs link, layout), docs index, Chrome Web Store copy (features, storage and data use, CSP note).
+- [x] 14.2 Final review of privacy and terms: effective date December 8, 2026 in all four files; "In short" lists what stays on the device; permissions unchanged (only the CSP adds `'wasm-unsafe-eval'`).
+- [x] 14.2a Sensitive-sites statement (no banking or other financial sites, no sensitive government, federal or sovereign sites) in README, `PRIVACY.md`, `privacy.html`, `TERMS.md`, `terms.html`, the options page notice, the side panel footer, the docs index and the store description. Checked by `tests/release.test.mjs`.
+- [ ] 14.3 **Manual (maintainer):** merge `release/3.0.0` into `main`, then tag and push `v3.0.0` on the merge commit (`git tag v3.0.0 && git push origin v3.0.0`). The release workflow checks the version, runs the tests, builds the zip and attaches it to the GitHub Release. Not done by the agent.
+- [ ] 14.4 **Manual (maintainer):** in Chrome, check the OPFS archive (task 12.1): delete a session that has an ontology, confirm it appears on the Archive tab, Download, Import the file back, and open it in the Session view.
+- [ ] 14.5 **Manual (maintainer):** upload the zip to the Chrome Web Store with the copy in `docs/chrome-web-store-submission.mdx`. The manifest `description` is 142 characters; the store allows 132, so shorten it before uploading.
