@@ -2,6 +2,7 @@
 // on top words) and returns the best matches with a small part of their graphs, as TOON for the model.
 import { jaccard, queryWords, sharedWords, type SessionProfile } from "./profile.ts";
 import { encodeToon } from "./toon.ts";
+import { rootOf, sameSession, type SessionRef } from "./root.ts";
 import type { OntologyRecord } from "./types.ts";
 
 export const PAST_DEFAULT_THRESHOLD = 0.5;
@@ -22,6 +23,7 @@ export interface Candidate {
 
 export interface PastMatch {
   sessionId: string;
+  rootAddress: string;
   title: string;
   source: PastSource;
   score: number;
@@ -30,9 +32,10 @@ export interface PastMatch {
   record: OntologyRecord | null;
 }
 
-export function rankCandidates(words: string[], candidates: Candidate[], threshold: number, excludeId: string | null): { candidate: Candidate; score: number; shared: string[] }[] {
+/** `exclude` is the current session: a candidate is the same session only when its session id and root address both match. */
+export function rankCandidates(words: string[], candidates: Candidate[], threshold: number, exclude: SessionRef | null): { candidate: Candidate; score: number; shared: string[] }[] {
   return candidates
-    .filter((c) => c.profile.sessionId !== excludeId)
+    .filter((c) => !exclude || !sameSession(c.profile, exclude))
     .map((c) => ({ candidate: c, score: jaccard(words, c.profile.topWords), shared: sharedWords(words, c.profile.topWords) }))
     .filter((m) => m.score > 0 && m.score >= threshold)
     .sort((a, b) => b.score - a.score || b.candidate.profile.writtenAt - a.candidate.profile.writtenAt)
@@ -40,7 +43,7 @@ export function rankCandidates(words: string[], candidates: Candidate[], thresho
 }
 
 export async function searchPastSessions(input: {
-  currentId: string | null;
+  current: SessionRef | null;
   /** The current session's profile words (saved, or computed from its saved ontology). */
   currentWords: string[];
   query?: string;
@@ -51,12 +54,12 @@ export async function searchPastSessions(input: {
 }): Promise<{ matches: PastMatch[]; words: string[]; note?: string }> {
   const words = queryWords(input.currentWords, input.query);
   const pool = input.includeArchived ? [...input.live, ...input.archived] : input.live;
-  const ranked = rankCandidates(words, pool, input.threshold, input.currentId);
+  const ranked = rankCandidates(words, pool, input.threshold, input.current);
   const matches: PastMatch[] = [];
   for (const m of ranked) {
     const record = await m.candidate.loadRecord().catch(() => null);
     const p = m.candidate.profile;
-    matches.push({ sessionId: p.sessionId, title: p.title, source: m.candidate.source, score: m.score, sharedWords: m.shared, writtenAt: p.writtenAt, record });
+    matches.push({ sessionId: p.sessionId, rootAddress: rootOf(p), title: p.title, source: m.candidate.source, score: m.score, sharedWords: m.shared, writtenAt: p.writtenAt, record });
   }
   return { matches, words, ...(input.includeArchived ? {} : { note: OFF_NOTE }) };
 }
@@ -67,6 +70,7 @@ function matchData(m: PastMatch, topics: number, relations: number) {
   const name = (id: string) => label.get(id) ?? id;
   return {
     title: m.title || "(no title)",
+    site: m.rootAddress || null,
     source: m.source,
     score: Math.round(m.score * 100) / 100,
     sharedWords: m.sharedWords,

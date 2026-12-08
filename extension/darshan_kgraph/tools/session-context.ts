@@ -13,10 +13,10 @@ import type { ArchiveClient } from "../archive/client.ts";
 export async function archivedCandidates(archive: Pick<ArchiveClient, "list" | "loadRecord">): Promise<Candidate[]> {
   const rows = await archive.list();
   return rows.map((r) => ({
-    profile: { version: 1 as const, sessionId: r.sessionId, title: r.title, writtenAt: r.writtenAt, topWords: r.topWords },
+    profile: { version: 1 as const, sessionId: r.sessionId, ...(r.rootAddress ? { rootAddress: r.rootAddress } : {}), title: r.title, writtenAt: r.writtenAt, topWords: r.topWords },
     source: "archived" as const,
     loadRecord: async () => {
-      const loaded = await archive.loadRecord(r.sessionId);
+      const loaded = await archive.loadRecord(r.sessionId, r.rootAddress);
       return loaded?.ok ? loaded.record : null;
     },
   }));
@@ -81,8 +81,8 @@ export function createKgraphSidebar({ getStore, currentSessionId, loader, pastSe
       const id = currentSessionId();
       if (!id) return { sessionId: null, profile: null, record: null };
       const store = await getStore();
-      const [profile, saved] = await Promise.all([store.loadProfile(id), store.loadOntology(id)]);
-      return { sessionId: id, profile, record: saved?.ok ? saved.record : null };
+      const [profile, saved, session] = await Promise.all([store.loadProfile(id), store.loadOntology(id), store.readSession(id)]);
+      return { sessionId: id, rootAddress: session?.summary?.rootAddress ?? "", profile, record: saved?.ok ? saved.record : null };
     },
     live: async () => liveCandidates(await getStore()),
     ...(archived ? { archived } : {}),

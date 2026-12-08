@@ -7,6 +7,8 @@ import { warnIfStale } from "./build-check.ts";
 import { loadPastSettings, savePastSettings, clampThreshold } from "./darshan_kgraph/past-settings.ts";
 import { clearWithArchive, loadRetentionDays, saveRetentionDays, clampRetention } from "./darshan_kgraph/archive/flow.ts";
 import { announceArchiveChange, pageArchive } from "./darshan_kgraph/archive/shared.ts";
+import { registerThisPage } from "./darshan_kgraph/page-root.ts";
+import { asPersona } from "./prompts/index.ts";
 import { createSessionStore } from "./darshan_kgraph/store/session-store.ts";
 import {
   loadSettings,
@@ -235,6 +237,9 @@ form.onsubmit = async (event: SubmitEvent) => {
 };
 
 // --- Saved conversations ---
+const personaRadios = Array.from(document.querySelectorAll<HTMLInputElement>('input[name="persona"]'));
+for (const radio of personaRadios) radio.checked = radio.value === asPersona(settings.persona);
+const selectedPersona = () => asPersona(personaRadios.find((r) => r.checked)?.value);
 const saveConversationsBox = $id("saveConversations") as HTMLInputElement;
 saveConversationsBox.checked = settings.saveConversations !== false;
 const ontologyContextBox = $id("kgraphOntologyContext") as HTMLInputElement;
@@ -272,7 +277,7 @@ let additionalTimer: ReturnType<typeof setTimeout> | undefined;
 additionalForm.onsubmit = async (event: SubmitEvent) => {
   event.preventDefault();
   clearTimeout(additionalTimer);
-  await saveSettings({ highlightMode: selectedHighlightMode(), saveConversations: saveConversationsBox.checked, kgraphOntologyContext: ontologyContextBox.checked });
+  await saveSettings({ highlightMode: selectedHighlightMode(), saveConversations: saveConversationsBox.checked, kgraphOntologyContext: ontologyContextBox.checked, persona: selectedPersona() });
   await savePastSettings({ enabled: pastEnabledBox.checked, threshold: clampThreshold(pastThresholdInput.value) });
   await saveRetentionDays(clampRetention(retentionInput.value));
   retentionInput.value = String(clampRetention(retentionInput.value));
@@ -343,6 +348,7 @@ if (testConnectionBtn) {
           apiKey: keyMap[p] || "",
           baseUrl: urlMap[p] || "",
           model: modelMap[p] || "",
+          persona: settings.persona,
         });
         testConnectionStatus.className = "test-status-box passed";
         testConnectionStatus.textContent = `✓ Connected in ${res.latencyMs}ms: "${res.reply}"`;
@@ -368,6 +374,8 @@ if (testConnectionBtn) {
   };
 }
 
+// The options page is an extension page: it never counts as the page the user is on.
+registerThisPage();
 initSessionsSection(document);
 initGraphSection(document);
 initArchiveSection(document);

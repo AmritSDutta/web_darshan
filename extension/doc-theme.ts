@@ -1,3 +1,4 @@
+import { registerThisPage } from "./darshan_kgraph/page-root.ts";
 // Applies the extension's user-selected theme and listens for live changes
 async function initTheme(): Promise<void> {
   try {
@@ -22,3 +23,6 @@ if (typeof chrome !== "undefined" && chrome.storage?.onChanged) {
 }
 
 void initTheme();
+
+// Privacy and terms pages are extension pages: they never count as the page the user is on.
+if (typeof chrome !== "undefined" && typeof chrome.tabs !== "undefined") registerThisPage();

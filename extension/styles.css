@@ -1528,7 +1528,7 @@ body.options-body[data-active-tab] .container { padding: 12px 28px 24px; }
 @media (min-width: 1000px) {
   #page-sessions:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 480px); column-gap: 1.5rem; align-items: start; }
   #page-sessions > h2, #page-sessions > p { grid-column: 1 / -1; }
-  #page-sessions > .session-list { grid-column: 1; }
+  #page-sessions > .session-groups { grid-column: 1; }
   #page-sessions > #sessionActions { grid-column: 2; position: sticky; top: 12px; margin-top: 0; padding: 1rem 1.1rem; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: var(--card-border-glow, none); }
 }
 
@@ -1727,3 +1727,7 @@ body.options-body[data-active-tab] .container { padding: 12px 28px 24px; }
 .sv-count { fill: var(--text); font-size: 12px; }
 .sv-edge { stroke: var(--muted); }
 .sv-root .sv-score { font-size: 10px; opacity: 1; }
+
+/* Sessions tab: sessions of the current site first, then the others. */
+.session-groups { display: flex; flex-direction: column; gap: 0.5rem; }
+.session-group-title { margin: 0.6rem 0 0.1rem; font-size: 0.85rem; color: var(--muted); font-weight: 700; word-break: break-all; }

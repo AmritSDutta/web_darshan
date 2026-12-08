@@ -5,7 +5,7 @@ import * as store from "./store.ts";
 export type ArchiveOp =
   | { op: "count" }
   | { op: "list" }
-  | { op: "loadRecord"; sessionId: string }
+  | { op: "loadRecord"; sessionId: string; rootAddress?: string }
   | { op: "write"; entries: store.ArchiveEntry[] }
   | { op: "prune"; cutoff: number }
   | { op: "export"; now: number }
@@ -49,7 +49,7 @@ export function createArchiveService({ open, scratch }: ServiceDeps) {
       case "list":
         return store.listSessions(d);
       case "loadRecord":
-        return store.loadRecord(d, req.sessionId);
+        return store.loadRecord(d, req.sessionId, req.rootAddress ?? "");
       case "write":
         for (const e of req.entries) store.writeSession(d, e);
         return req.entries.length;

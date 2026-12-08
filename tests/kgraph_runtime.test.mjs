@@ -85,7 +85,7 @@ const signal = () => new AbortController().signal;
 
 // 5. The runtime drives the ontology step end to end.
 {
-  const prompt = readFileSync("extension/darshan_kgraph/prompts/ontology.md", "utf8");
+  const prompt = readFileSync("extension/prompts/ontology.md", "utf8");
   const model = JSON.stringify({ mainTopic: "Photosynthesis", topics: [{ label: "Photosynthesis", definition: "d", origin: "session" }], relations: [] });
   const f = fakeFetch(() => reply({ candidates: [{ content: { parts: [{ text: model }] } }] }));
   const rt = createKgraphRuntime(base, { fetch: f, now: () => 42 });

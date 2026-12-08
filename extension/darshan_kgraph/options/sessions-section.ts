@@ -1,13 +1,15 @@
 // The Sessions tab: list saved sessions, pick one, build its ontology and learning path.
-import { PROMPTS } from "../prompts.ts";
+import { kgraphPrompts } from "../prompts.ts";
 import { createKgraphRuntime, assertLanguageModelReady, providerLabel } from "../runtime-factory.ts";
 import { activeWebIntegration } from "../../web/registry.ts";
+import { sameSession } from "../core/root.ts";
 import { deleteWithArchive } from "../archive/flow.ts";
 import { announceArchiveChange, pageArchive } from "../archive/shared.ts";
 import { createSessionStore, type SessionStore, type SessionSummary } from "../store/session-store.ts";
 import { loadSettings } from "../../storage.ts";
 import { consentMessage, loadConfirmed, needsConsent, saveConfirmed, searchConsentMessage, withConsent } from "./consent.ts";
-import { renderUsage, runStatusText, sessionRow } from "./format.ts";
+import { groupSessions, renderUsage, runStatusText, sessionRow } from "./format.ts";
+import { readPageRoot, TAB_HISTORY_KEY, EXTENSION_TABS_KEY } from "../page-root.ts";
 import { exportFileName, MAX_IMPORT_BYTES, parseRecordFile, planImport, recordToJson } from "../store/record-file.ts";
 import { optionsBus } from "./bus.ts";
 import { RunController, type RunState } from "./run-controller.ts";
@@ -22,7 +24,7 @@ function must<T extends HTMLElement>(doc: Document, id: string): T {
 }
 
 export function initSessionsSection(doc: Document): void {
-  const list = must<HTMLUListElement>(doc, "sessionList");
+  const list = must<HTMLElement>(doc, "sessionList");
   const empty = must(doc, "sessionsEmpty");
   const actions = must(doc, "sessionActions");
   const title = must(doc, "sessionSelectedTitle");
@@ -49,10 +51,13 @@ export function initSessionsSection(doc: Document): void {
       saveRun: async (id, patch) => (await getStore()).saveRun(id, patch),
     },
     createRuntime: async () => createKgraphRuntime(await loadSettings()),
-    prompts: PROMPTS,
+    // Rendered when a run starts: the persona from Settings and the current month.
+    prompts: async () => kgraphPrompts((await loadSettings()).persona),
   });
 
   let sessions: SessionSummary[] = [];
+  /** Root address of the web page the user is on ("" when none); decides the first group. */
+  let pageRoot = "";
   let ready = new Set<string>();
   let selectedId: string | null = null;
   let storedUsage: Awaited<ReturnType<SessionStore["loadUsage"]>> = null;
@@ -66,39 +71,75 @@ export function initSessionsSection(doc: Document): void {
 
   const channel = typeof BroadcastChannel === "function" ? new BroadcastChannel(SESSIONS_CHANNEL) : null;
 
+  function sessionItem(summary: SessionSummary, showRoot: boolean): HTMLLIElement {
+    const row = sessionRow(summary, ready.has(summary.sessionId), undefined, showRoot);
+    const li = doc.createElement("li");
+    li.className = "session-item";
+    li.tabIndex = 0;
+    li.setAttribute("role", "option");
+    li.setAttribute("aria-selected", String(row.sessionId === selectedId));
+    const name = doc.createElement("span");
+    name.textContent = row.title; // plain text: titles come from the conversation
+    const meta = doc.createElement("span");
+    meta.className = "session-meta";
+    meta.textContent = row.meta;
+    li.append(name, meta);
+    if (row.ready) {
+      const badge = doc.createElement("span");
+      badge.className = "session-badge";
+      badge.textContent = "Ontology ready";
+      li.append(badge);
+    }
+    const pick = () => void select(row.sessionId);
+    li.addEventListener("click", pick);
+    li.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        pick();
+      }
+    });
+    return li;
+  }
+
+  function group(id: string, title: string | null, items: SessionSummary[], showRoot: boolean, emptyText: string): HTMLElement[] {
+    const ul = doc.createElement("ul");
+    ul.className = "session-list";
+    ul.setAttribute("role", "listbox");
+    const out: HTMLElement[] = [];
+    if (title) {
+      const h = doc.createElement("h3");
+      h.className = "session-group-title";
+      h.id = `session-group-${id}`;
+      h.textContent = title; // plain text: the root address comes from a page
+      ul.setAttribute("aria-labelledby", h.id);
+      out.push(h);
+    } else {
+      ul.setAttribute("aria-label", "Saved sessions");
+    }
+    for (const s of items) ul.append(sessionItem(s, showRoot));
+    if (items.length === 0 && emptyText) {
+      const p = doc.createElement("p");
+      p.className = "field-hint";
+      p.textContent = emptyText;
+      out.push(p);
+    } else out.push(ul);
+    return out;
+  }
+
+  /** Sessions on the page the user is on come first, then all the others (built from IndexedDB only). */
   function renderList() {
     list.replaceChildren();
     empty.hidden = sessions.length > 0;
-    for (const summary of sessions) {
-      const row = sessionRow(summary, ready.has(summary.sessionId));
-      const li = doc.createElement("li");
-      li.className = "session-item";
-      li.tabIndex = 0;
-      li.setAttribute("role", "option");
-      li.setAttribute("aria-selected", String(row.sessionId === selectedId));
-      const name = doc.createElement("span");
-      name.textContent = row.title; // plain text: titles come from the conversation
-      const meta = doc.createElement("span");
-      meta.className = "session-meta";
-      meta.textContent = row.meta;
-      li.append(name, meta);
-      if (row.ready) {
-        const badge = doc.createElement("span");
-        badge.className = "session-badge";
-        badge.textContent = "Ontology ready";
-        li.append(badge);
-      }
-      const pick = () => void select(row.sessionId);
-      li.addEventListener("click", pick);
-      li.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          pick();
-        }
-      });
-      list.append(li);
+    if (sessions.length === 0) return;
+    const { here, others } = groupSessions(sessions, pageRoot);
+    if (here === null) {
+      list.append(...group("all", null, others, true, ""));
+      return;
     }
+    list.append(...group("here", `Sessions on ${pageRoot}`, here, false, "No saved sessions on this site yet."));
+    if (others.length) list.append(...group("others", "Other sessions", others, true, ""));
   }
+
 
   function runForSelected(state: RunState): boolean {
     return state.sessionId !== null && state.sessionId === selectedId;
@@ -295,8 +336,9 @@ export function initSessionsSection(doc: Document): void {
       return;
     }
     const target = sessions.find((s) => s.sessionId === id);
-    if (parsed.record.sessionId !== id) {
-      const source = sessions.find((s) => s.sessionId === parsed.record.sessionId);
+    const targetRoot = target?.rootAddress ?? "";
+    if (parsed.record.sessionId !== id || (parsed.record.rootAddress ?? "") !== targetRoot) {
+      const source = sessions.find((s) => sameSession(s, parsed.record));
       const from = source ? `the session "${source.title || "(no title)"}"` : "another session";
       if (!window.confirm(`This file was exported from ${from}. Import it into the selected session "${target?.title || "(no title)"}"? Nothing already saved there is removed.`)) {
         say("Import cancelled.");
@@ -310,7 +352,7 @@ export function initSessionsSection(doc: Document): void {
         say(`Not imported: the saved ontology of this session is invalid and is left as it is (${existing.reason}).`);
         return;
       }
-      const plan = planImport(parsed.record, id, existing?.ok ? existing.record : null);
+      const plan = planImport(parsed.record, id, existing?.ok ? existing.record : null, targetRoot);
       if (!plan.ok) {
         say(`Not imported: ${plan.reason}`);
         return;
@@ -326,6 +368,17 @@ export function initSessionsSection(doc: Document): void {
       say(`Could not import: ${error instanceof Error ? error.message : "storage error"}`);
     }
   });
+
+  async function refreshPageRoot() {
+    const next = await readPageRoot(chrome.storage.session).catch(() => "");
+    if (next === pageRoot) return;
+    pageRoot = next;
+    renderList();
+  }
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "session" && (TAB_HISTORY_KEY in changes || EXTENSION_TABS_KEY in changes)) void refreshPageRoot();
+  });
+  void refreshPageRoot();
 
   // Keep the list current: when the page is shown again, when another page saves a turn, and at the end of a run.
   doc.addEventListener("visibilitychange", () => {

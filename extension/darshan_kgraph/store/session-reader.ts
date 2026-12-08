@@ -29,7 +29,8 @@ export function createReaderApi(db: IDBDatabase): ReaderApi {
       if (!metaRow && turns.length === 0) return null;
       // A session being deleted is gone for runs; only the delete flow still reads it.
       if (metaRow?.value.deleted && !options.includeDeleted) return null;
-      return { summary: metaRow?.value ?? null, sources: { sessionId, messages: turnsToMessages(turns) } };
+      const rootAddress = metaRow?.value.rootAddress ?? "";
+      return { summary: metaRow?.value ?? null, sources: { sessionId, ...(rootAddress ? { rootAddress } : {}), messages: turnsToMessages(turns) } };
     },
   };
 }

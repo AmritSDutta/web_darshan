@@ -56,6 +56,8 @@ export interface ExtensionSettings {
   saveConversations: boolean;
   /** Append the "Session Ontology Context" block to the system prompt when the chat session has an ontology. */
   kgraphOntologyContext: boolean;
+  /** Who the prompts are written for: technologist (default), general or student. */
+  persona: "technologist" | "general" | "student";
 }
 
 export interface ChatReply {

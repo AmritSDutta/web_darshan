@@ -40,13 +40,14 @@ const DEFAULTS: ExtensionSettings = {
   highlightMode: "local",
   saveConversations: true,
   kgraphOntologyContext: true,
+  persona: "technologist",
 };
 
 export const THEMES = [
   { id: "aurora", label: "🌈 Aurora" },
   { id: "ocean", label: "🌊 Ocean" },
   { id: "sunset", label: "🌸 Sunset" },
-  { id: "haunted", label: "🌫️ Haunted" },
+  { id: "haunted", label: "👻 Haunted" },
   { id: "light", label: "☀️ Light" },
   { id: "dark", label: "🖤 Classic" },
 ] as const;

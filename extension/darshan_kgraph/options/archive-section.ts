@@ -11,9 +11,7 @@ function must<T extends HTMLElement>(doc: Document, id: string): T {
 
 const OUTCOME_TEXT: Record<ImportOutcome, string> = {
   added: "added",
-  merged: "merged",
-  unchanged: "unchanged",
-  kept: "kept (the merge would not be valid)",
+  kept: "kept (the archive already holds this session; the imported copy was discarded)",
 };
 
 /** Decodes a picked file as UTF-8, refusing invalid bytes. */
@@ -63,7 +61,7 @@ export function initArchiveSection(doc: Document): void {
       list.replaceChildren(
         ...sessions.map((s) => {
           const li = el("li", "archive-item");
-          li.append(el("span", "archive-title", s.title || "(no title)"), el("span", "session-meta", `${s.topicCount} topics, archived ${new Date(s.archivedAt).toLocaleString()}`));
+          li.append(el("span", "archive-title", s.title || "(no title)"), el("span", "session-meta", `${s.rootAddress ? `${s.rootAddress}, ` : ""}${s.topicCount} topics, archived ${new Date(s.archivedAt).toLocaleString()}`));
           return li;
         }),
       );
@@ -141,7 +139,7 @@ export function initArchiveSection(doc: Document): void {
     try {
       const report = await archive.importScript(text, Date.now());
       importStatus.textContent = `Imported ${report.sessions.length} ${report.sessions.length === 1 ? "session" : "sessions"}.`;
-      for (const r of report.sessions) results.append(el("li", undefined, `${r.title || r.sessionId}: ${OUTCOME_TEXT[r.outcome]}`));
+      for (const r of report.sessions) results.append(el("li", undefined, `${r.title || r.sessionId}${r.rootAddress ? ` (${r.rootAddress})` : ""}: ${OUTCOME_TEXT[r.outcome]}`));
       announceArchiveChange();
     } catch (error) {
       importStatus.textContent = `Not imported, nothing was changed: ${error instanceof Error ? error.message : "error"}`;

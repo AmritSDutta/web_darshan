@@ -27,7 +27,14 @@ export interface RunControllerDeps {
   store: Pick<SessionStore, "readSession" | "loadOntology" | "saveRun"> & Partial<Pick<SessionStore, "loadStudy">>;
   /** Builds the runtime from the saved settings. Throws KgraphStepError that names a missing setting. */
   createRuntime: () => Promise<KgraphRuntime>;
-  prompts: { ontology: string; learningPath: string; questions?: string };
+  /** The prompts, or a function that renders them when a run starts (persona and month are read then). */
+  prompts: RunPrompts | (() => RunPrompts | Promise<RunPrompts>);
+}
+
+export interface RunPrompts {
+  ontology: string;
+  learningPath: string;
+  questions?: string;
 }
 
 export interface StudyOptions {
@@ -91,6 +98,7 @@ export class RunController {
       const session = await this.deps.store.readSession(sessionId);
       if (!session) return this.set({ ...IDLE, ...keep, phase: "failed", failedStep: null, message: "Session not found." });
       const runtime = await this.deps.createRuntime();
+      const prompts = await this.prompts();
       const saved = await this.deps.store.loadOntology(sessionId);
       if (saved && !saved.ok) {
         return this.set({ ...IDLE, ...keep, phase: "failed", failedStep: from, message: `The saved ontology is invalid and was not changed: ${saved.reason}` });
@@ -102,7 +110,7 @@ export class RunController {
       const writeProfile = (latest: OntologyRecord) => this.saveProfile(sessionId, session.summary?.title ?? "", latest, session.sources.messages, runtime.now());
 
       if (from === "ontology") {
-        const step = await runOntologyStep({ sources: session.sources, existing: record, runtime, prompts: this.deps.prompts, signal: abort.signal });
+        const step = await runOntologyStep({ sources: session.sources, existing: record, runtime, prompts, signal: abort.signal });
         if (step.status === "short") return this.set({ ...IDLE, ...keep, phase: "done", message: step.message });
         keep.notes.push(...step.notes);
         keep.usage.ontology = step.usage;
@@ -119,7 +127,7 @@ export class RunController {
 
       try {
         abort.signal.throwIfAborted();
-        const path = await runPathStep({ record: record!, runtime, prompts: this.deps.prompts, signal: abort.signal, readChat, sources: session.sources });
+        const path = await runPathStep({ record: record!, runtime, prompts, signal: abort.signal, readChat, sources: session.sources });
         keep.notes.push(...path.notes);
         keep.usage.path = path.usage;
         const stored = await this.deps.store.saveRun(sessionId, { record: path.record, usage: { path: path.usage } });
@@ -162,13 +170,14 @@ export class RunController {
       if (!saved) throw new KgraphStepError("There is no ontology for this session yet. Analyze the session first.");
       if (!saved.ok) return this.set({ ...IDLE, ...keep, phase: "failed", message: `The saved ontology is invalid and was not changed: ${saved.reason}` });
       const runtime = await this.deps.createRuntime();
+      const prompts = await this.prompts();
       const existing = (await this.deps.store.loadStudy?.(sessionId)) ?? null;
       const step = await runQuestionsStep({
         record: saved.record,
         topicIds: options.topicIds,
         existing,
         runtime,
-        prompts: { questions: this.deps.prompts.questions ?? "" },
+        prompts: { questions: prompts.questions ?? "" },
         signal: abort.signal,
         // Reading links are always on; they need a web search provider in Settings.
         withLinks: true,
@@ -184,6 +193,11 @@ export class RunController {
     } finally {
       this.abort = null;
     }
+  }
+
+  private async prompts(): Promise<RunPrompts> {
+    const p = this.deps.prompts;
+    return typeof p === "function" ? await p() : p;
   }
 
   private set(next: RunState): RunState {

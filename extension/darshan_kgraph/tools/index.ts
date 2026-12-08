@@ -11,6 +11,7 @@ import type { ToolAnnotations, WebMcpTool } from "../../types.ts";
 import { pastSearchToon, searchPastSessions, type Candidate } from "../core/past-search.ts";
 import { topWords, words, type SessionProfile } from "../core/profile.ts";
 import type { PastSettings } from "../past-settings.ts";
+import { PROMPT_PARTS } from "../../prompts/index.ts";
 
 export const QUERY_TOOL = "darshan_kgraph_query";
 export const SUMMARY_TOOL = "darshan_kgraph_ontology_summary";
@@ -108,7 +109,7 @@ export function rowsToToon(columns: string[], rows: Record<string, unknown>[]): 
 
 export interface PastSearchDeps {
   /** The current session's id, profile and saved ontology. */
-  current: () => Promise<{ sessionId: string | null; profile: SessionProfile | null; record: OntologyRecord | null }>;
+  current: () => Promise<{ sessionId: string | null; rootAddress?: string; profile: SessionProfile | null; record: OntologyRecord | null }>;
   live: () => Promise<Candidate[]>;
   /** Archived sessions (deleted sessions kept in the archive). Absent until the archive exists. */
   archived?: () => Promise<Candidate[]>;
@@ -131,7 +132,7 @@ export async function executePastSearch(args: unknown, deps: PastSearchDeps): Pr
     return encodeToon({ result: "this session has no profile yet; build its ontology on the Sessions tab, or pass a query" });
   }
   const [live, archived] = await Promise.all([deps.live(), settings.enabled && deps.archived ? deps.archived().catch(() => []) : Promise.resolve([])]);
-  const result = await searchPastSessions({ currentId: current.sessionId, currentWords: own, query, live, archived, includeArchived: settings.enabled, threshold: settings.threshold });
+  const result = await searchPastSessions({ current: current.sessionId ? { sessionId: current.sessionId, rootAddress: current.rootAddress ?? "" } : null, currentWords: own, query, live, archived, includeArchived: settings.enabled, threshold: settings.threshold });
   return pastSearchToon(result, settings.threshold);
 }
 
@@ -162,10 +163,11 @@ export async function executeKgraphTool(name: string, args: unknown, deps: Kgrap
   }
 }
 
-export const ONTOLOGY_DIRECTIVE =
-  "Teaching directive: before moving to new material, test the learner on the Missed prior topics; use the Cover next topics for closing questions or next steps.";
-
-/** The "Session Ontology Context" block appended to the system prompt, in TOON. */
+/** The "Session Ontology Context" block appended to the chat system prompt (extension/prompts/parts/ontology-context.md), in TOON. */
 export function ontologyContextBlock(record: OntologyRecord): string[] {
-  return ["Session Ontology Context (TOON, from the saved ontology of this chat session):", encodeToon({ ontologySummary: summaryData(record) }), ONTOLOGY_DIRECTIVE];
+  const summary = encodeToon({ ontologySummary: summaryData(record) });
+  return PROMPT_PARTS.ontologyContext
+    .trim()
+    .split("\n")
+    .map((line) => (line.trim() === "{summary}" ? summary : line));
 }

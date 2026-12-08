@@ -799,7 +799,8 @@ async function promptAI(): Promise<void> {
     if (res?.usage) {
       trace.push({ tokenUsage: res.usage });
     }
-    if (res?.text) void turnRecorder.record(text, res.text);
+    // The page's address goes with the turn; only its root address (scheme, host, port) is saved.
+    if (res?.text) void turnRecorder.record(text, res.text, tab?.url);
   } finally {
     hideThinking();
     refreshProviderUi();

@@ -12,7 +12,7 @@ import { MAX_TOPICS } from "../extension/darshan_kgraph/core/limits.ts";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 console.log("Running darshan_kgraph learning path tests...\n");
 
-const PROMPTS = { learningPath: readFileSync(join(ROOT, "extension/darshan_kgraph/prompts/learning-path.md"), "utf8") };
+const PROMPTS = { learningPath: readFileSync(join(ROOT, "extension/prompts/learning-path.md"), "utf8") };
 const topic = (label, origin = "session", extra = {}) => ({ id: label.toLowerCase().replace(/ /g, "-"), label, definition: `${label} def`, origin, ...extra });
 const baseRecord = () => ({
   version: 1, sessionId: "s1", mainTopic: "photosynthesis",

@@ -1,6 +1,7 @@
 // Session profiles: the top words of a session, compared with Jaccard similarity on word sets.
 // No vectors, no embedding model and no embedding request of any kind.
 import { fold, wellFormed } from "./text.ts";
+import { isRootAddress } from "./root.ts";
 import type { OntologyRecord, SessionMessage } from "./types.ts";
 
 export const PROFILE_WORDS = 25;
@@ -10,6 +11,8 @@ export const LABEL_WEIGHT = 3;
 export interface SessionProfile {
   version: 1;
   sessionId: string;
+  /** Root address of the session's page (same value as on its record). Absent when the page had none. */
+  rootAddress?: string;
   title: string;
   writtenAt: number;
   /** Top words, most frequent first. */
@@ -59,8 +62,10 @@ export function topWords(record: OntologyRecord | null, messages: SessionMessage
     .map(([w]) => w);
 }
 
-export function buildProfile(input: { sessionId: string; title: string; record: OntologyRecord | null; messages: SessionMessage[]; now: number }): SessionProfile {
-  return { version: 1, sessionId: input.sessionId, title: wellFormed(input.title), writtenAt: input.now, topWords: topWords(input.record, input.messages).map(wellFormed) };
+export function buildProfile(input: { sessionId: string; rootAddress?: string; title: string; record: OntologyRecord | null; messages: SessionMessage[]; now: number }): SessionProfile {
+  // The profile takes the record's root address, so the two copies are always equal.
+  const rootAddress = input.record?.rootAddress ?? input.rootAddress ?? "";
+  return { version: 1, sessionId: input.sessionId, ...(rootAddress ? { rootAddress } : {}), title: wellFormed(input.title), writtenAt: input.now, topWords: topWords(input.record, input.messages).map(wellFormed) };
 }
 
 /** Jaccard similarity of two word sets: shared words over all words. 0 when both are empty. */
@@ -89,10 +94,12 @@ export function queryWords(profileWords: readonly string[], query?: string): str
 export function validateProfile(x: unknown, sessionId?: string): SessionProfile | null {
   if (typeof x !== "object" || x === null) return null;
   const p = x as Record<string, unknown>;
-  const allowed = new Set(["version", "sessionId", "title", "writtenAt", "topWords"]);
+  const allowed = new Set(["version", "sessionId", "rootAddress", "title", "writtenAt", "topWords"]);
   if (Object.keys(p).some((k) => !allowed.has(k))) return null;
   if (p.version !== 1 || typeof p.sessionId !== "string" || !p.sessionId || (sessionId !== undefined && p.sessionId !== sessionId)) return null;
+  if (p.rootAddress !== undefined && !isRootAddress(p.rootAddress)) return null;
   if (typeof p.title !== "string" || typeof p.writtenAt !== "number" || !Number.isFinite(p.writtenAt)) return null;
   if (!Array.isArray(p.topWords) || p.topWords.length > PROFILE_WORDS || !p.topWords.every((w) => typeof w === "string" && w.length <= 80)) return null;
-  return { version: 1, sessionId: wellFormed(p.sessionId), title: wellFormed(p.title), writtenAt: p.writtenAt, topWords: (p.topWords as string[]).map(wellFormed) };
+  const rootAddress = typeof p.rootAddress === "string" ? p.rootAddress : "";
+  return { version: 1, sessionId: wellFormed(p.sessionId), ...(rootAddress ? { rootAddress } : {}), title: wellFormed(p.title), writtenAt: p.writtenAt, topWords: (p.topWords as string[]).map(wellFormed) };
 }

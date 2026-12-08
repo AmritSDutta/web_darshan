@@ -9,10 +9,21 @@ export interface SessionRow {
   ready: boolean;
 }
 
-export function sessionRow(summary: SessionSummary, ready: boolean, locale?: string): SessionRow {
+export function sessionRow(summary: SessionSummary, ready: boolean, locale?: string, showRoot = true): SessionRow {
   const turns = `${summary.turnCount} ${summary.turnCount === 1 ? "turn" : "turns"}`;
   const when = new Date(summary.updatedAt).toLocaleString(locale);
-  return { sessionId: summary.sessionId, title: summary.title || "(no title)", meta: `${turns}, updated ${when}`, ready };
+  const root = showRoot && summary.rootAddress ? `${summary.rootAddress}, ` : "";
+  return { sessionId: summary.sessionId, title: summary.title || "(no title)", meta: `${root}${turns}, updated ${when}`, ready };
+}
+
+/**
+ * The Sessions tab's groups: first the sessions saved on the page the user is on (same root address), then all
+ * the others, including those with no root address. With no current root address there is one group.
+ * Order inside each group is kept (newest first).
+ */
+export function groupSessions<T extends { rootAddress?: string }>(sessions: T[], currentRoot: string): { here: T[] | null; others: T[] } {
+  if (!currentRoot) return { here: null, others: sessions };
+  return { here: sessions.filter((s) => (s.rootAddress ?? "") === currentRoot), others: sessions.filter((s) => (s.rootAddress ?? "") !== currentRoot) };
 }
 
 /** "3 calls, 120 in / 45 out" or "2 calls, not reported". Never an estimate. */

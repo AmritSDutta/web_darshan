@@ -1,4 +1,5 @@
-import { toOpenAITools, toGeminiDeclarations, capTools, systemInstruction } from "./schema.ts";
+import { toOpenAITools, toGeminiDeclarations, capTools, systemInstruction, withToolDate } from "./schema.ts";
+import { renderPrompt } from "./prompts/index.ts";
 import type { ChatHistoryEntry, ChatReply, ExtensionSettings, SendPromptArgs, TokenUsage, WebMcpTool } from "./types.ts";
 import { assertSecureBaseUrl } from "./utils.ts";
 
@@ -84,7 +85,7 @@ async function geminiChat({ settings, message, history, tools, executeTool, log,
     { role: "user", parts: [{ text: message }] },
   ];
   const bodyBase: Record<string, unknown> = {
-    systemInstruction: { parts: [{ text: systemInstruction(systemExtra) }] },
+    systemInstruction: { parts: [{ text: systemInstruction(systemExtra, settings.persona) }] },
     tools: [{ functionDeclarations: toGeminiDeclarations(tools) }],
   };
 
@@ -155,6 +156,7 @@ async function openaiCompatibleChat({
   executeTool,
   log,
   systemExtra = [],
+  persona,
 }: {
   baseUrl: string;
   apiKey: string;
@@ -165,11 +167,12 @@ async function openaiCompatibleChat({
   executeTool: SendPromptArgs["executeTool"];
   log: SendPromptArgs["log"];
   systemExtra?: string[];
+  persona?: unknown;
 }) {
   assertSecureBaseUrl(baseUrl);
   const url = `${baseUrl.replace(/\/$/, "")}/chat/completions`;
   const messages: Array<Record<string, unknown>> = [
-    { role: "system", content: systemInstruction(systemExtra) },
+    { role: "system", content: systemInstruction(systemExtra, persona) },
     ...history.map((entry) => ({ ...entry })),
     { role: "user", content: message },
   ];
@@ -284,11 +287,10 @@ export async function suggestPrompt({ settings, tools }: { settings: ExtensionSe
           role: "user",
           parts: [
             {
-              text: [
-                "Generate one natural user query that would use a range of the tools below, ideally chaining them.",
-                "Output the query text only.",
-                JSON.stringify(safeTools.map(({ name, description, inputSchema }) => ({ name, description, inputSchema }))),
-              ].join("\n"),
+              text: renderPrompt("suggestQuery", {
+                persona: settings.persona,
+                values: { tools: JSON.stringify(safeTools.map(({ name, description, inputSchema }) => ({ name, description, inputSchema }))) },
+              }),
             },
           ],
         },
@@ -298,8 +300,10 @@ export async function suggestPrompt({ settings, tools }: { settings: ExtensionSe
   return data.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("")?.trim() || "";
 }
 
-export async function sendPrompt({ settings, message, history, tools, executeTool, log, systemExtra }: SendPromptArgs): Promise<ChatReply> {
+export async function sendPrompt({ settings, message, history, tools: rawTools, executeTool, log, systemExtra }: SendPromptArgs): Promise<ChatReply> {
   const provider = settings.provider;
+  // The tool text sent with each request carries the month-resolution date.
+  const tools = withToolDate(rawTools);
   if (provider === "gemini") {
     return geminiChat({ settings, message, history, tools, executeTool, log, systemExtra });
   }
@@ -314,6 +318,7 @@ export async function sendPrompt({ settings, message, history, tools, executeToo
       executeTool,
       log,
       systemExtra,
+      persona: settings.persona,
     });
   }
   if (provider === "custom") {
@@ -327,6 +332,7 @@ export async function sendPrompt({ settings, message, history, tools, executeToo
       executeTool,
       log,
       systemExtra,
+      persona: settings.persona,
     });
   }
   throw new Error(`Unknown provider: ${provider}`);
