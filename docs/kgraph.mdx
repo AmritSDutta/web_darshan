@@ -145,6 +145,14 @@ The saved record stays the source of truth. The mirror is rebuilt when the sessi
 
 With "Add the session ontology to the chat's instructions" on (Additional Settings, on by default), the summary is also added to the chat's instructions as a "Session Ontology Context" block, with a directive to test Missed prior topics before new material and to use Cover next topics for closing questions.
 
+## Session profiles and past-session search
+
+At the end of each Update (and also when the learning path step fails after the ontology was rebuilt), the session gets a **profile**: its title, the time and its 25 most frequent words. Words are folded (lower case, no accents), stop words, numbers and words under three letters are dropped. Topic labels count three times; definitions and the newest 40,000 characters of the conversation count once. A profile has no vector and no embedding field, and a stored profile with one is refused.
+
+The side panel's model gets a third read-only tool, `darshan_kgraph_search_past_sessions`, while there is another saved session to compare with. It compares this session's profile (or one computed from its saved ontology) with the profiles of the other sessions using **Jaccard similarity** on the word sets: shared words divided by all words. A session matches when its score is at least the threshold (default 0.5). An optional `query` puts its words before this session's own. At most 5 matches are returned, as TOON, each with its title, live or archived, score, shared words, date, main topic, learning path, up to 15 topics and up to 12 relations, cut to about 12 KB. No conversation text is returned.
+
+Saved (live) sessions are always searched; a session with an ontology but no profile yet (for example after an import) gets one computed from its ontology. **Archived** sessions are searched only when **Session search** is on (Settings, Additional Settings, Session search options; off by default); when it is off the result carries `note: user prefers not to use old conversations`. The options are saved as `darshan_kgraph_past_enabled` and `darshan_kgraph_past_threshold`. There is no cosine method, no method selector and no embedding model setting.
+
 ## TOON for model input
 
 Structured data that darshan_kgraph gives a language model is TOON (Token-Oriented Object Notation), which uses fewer tokens than JSON for lists of records. Arrays declare their length, and arrays of flat records become tables: a header `name[N]{a,b}:` and then one comma-separated row per line. Values are quoted only when they contain a comma, a colon, quotes or a newline, or would read as a number, boolean or null.
@@ -157,4 +165,4 @@ ontologySummary:
     Chlorophyll,Glucose
 ```
 
-TOON is used for tool results, the Session Ontology Context, the ontology given to the learning path step, the known topics given to the ontology step and the topics given to Annotate and Suggest questions. Tool errors stay `{ error }`, and the conversation stays plain text between `<<<` and `>>>`.
+TOON is used for tool results, the Session Ontology Context, the ontology given to the learning path step, the known topics given to the ontology step, the topics given to Annotate and Suggest questions, and past-session search results. Tool errors stay `{ error }`, and the conversation stays plain text between `<<<` and `>>>`.

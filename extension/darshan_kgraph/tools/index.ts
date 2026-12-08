@@ -7,17 +7,40 @@ import type { OntologyRecord } from "../core/types.ts";
 import { MirrorError, type OntologyMirror } from "../relate/mirror.ts";
 import { findWriteClause } from "../relate/readonly.ts";
 import { MIRROR_SCHEMA } from "../relate/schema.ts";
-import type { WebMcpTool } from "../../types.ts";
+import type { ToolAnnotations, WebMcpTool } from "../../types.ts";
+import { pastSearchToon, searchPastSessions, type Candidate } from "../core/past-search.ts";
+import { topWords, words, type SessionProfile } from "../core/profile.ts";
+import type { PastSettings } from "../past-settings.ts";
 
 export const QUERY_TOOL = "darshan_kgraph_query";
 export const SUMMARY_TOOL = "darshan_kgraph_ontology_summary";
+export const PAST_TOOL = "darshan_kgraph_search_past_sessions";
 export const NO_ONTOLOGY = "no ontology for this session";
 
 export const QUERY_LIMITS = Object.freeze({ maxQuery: 2000, maxRows: 100, maxChars: 12000 });
 
-const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
+const READ_ONLY: ToolAnnotations = { readOnlyHint: true };
 
-export function getKgraphTools(): WebMcpTool[] {
+export const PAST_TOOL_DEF: WebMcpTool = {
+  name: PAST_TOOL,
+  description:
+    "Find earlier chat sessions on similar topics, by comparing the top words of this session with those of other saved sessions " +
+    "(Jaccard similarity, no embeddings). Returns up to 5 matches as TOON, each with its title, score, shared words, date, learning path " +
+    "and part of its ontology. Pass an optional query to put its words first. Use it when the learner refers to something discussed before.",
+  inputSchema: {
+    type: "object",
+    properties: { query: { type: "string", description: "Optional words to search for, put before this session's own words.", maxLength: 300 } },
+    additionalProperties: false,
+  },
+  annotations: READ_ONLY,
+};
+
+/** The tools for the current chat session: the two ontology tools when it has an ontology, past-session search when other sessions exist. */
+export function getKgraphTools({ hasOntology = true, hasPast = false }: { hasOntology?: boolean; hasPast?: boolean } = {}): WebMcpTool[] {
+  return [...(hasOntology ? ontologyTools() : []), ...(hasPast ? [PAST_TOOL_DEF] : [])];
+}
+
+function ontologyTools(): WebMcpTool[] {
   return [
     {
       name: SUMMARY_TOOL,
@@ -49,7 +72,7 @@ export function getKgraphTools(): WebMcpTool[] {
 }
 
 export function isKgraphTool(name: string): boolean {
-  return name === QUERY_TOOL || name === SUMMARY_TOOL;
+  return name === QUERY_TOOL || name === SUMMARY_TOOL || name === PAST_TOOL;
 }
 
 export interface KgraphSession {
@@ -83,13 +106,37 @@ export function rowsToToon(columns: string[], rows: Record<string, unknown>[]): 
   return text;
 }
 
+export interface PastSearchDeps {
+  /** The current session's id, profile and saved ontology. */
+  current: () => Promise<{ sessionId: string | null; profile: SessionProfile | null; record: OntologyRecord | null }>;
+  live: () => Promise<Candidate[]>;
+  /** Archived sessions (deleted sessions kept in the archive). Absent until the archive exists. */
+  archived?: () => Promise<Candidate[]>;
+  settings: () => Promise<PastSettings>;
+}
+
 export interface KgraphToolDeps {
   /** The current chat session and its saved ontology, read when the tool runs. */
   getSession: () => Promise<KgraphSession | null>;
   mirror: Pick<OntologyMirror, "ensure" | "query">;
+  past?: PastSearchDeps;
+}
+
+export async function executePastSearch(args: unknown, deps: PastSearchDeps): Promise<string | { error: string }> {
+  const a = (typeof args === "object" && args !== null ? args : {}) as Record<string, unknown>;
+  const query = typeof a.query === "string" ? a.query.slice(0, 300) : "";
+  const [current, settings] = await Promise.all([deps.current(), deps.settings()]);
+  const own = current.profile?.topWords ?? (current.record ? topWords(current.record, []) : []);
+  if (own.length === 0 && !words(query).length) {
+    return encodeToon({ result: "this session has no profile yet; build its ontology on the Sessions tab, or pass a query" });
+  }
+  const [live, archived] = await Promise.all([deps.live(), settings.enabled && deps.archived ? deps.archived().catch(() => []) : Promise.resolve([])]);
+  const result = await searchPastSessions({ currentId: current.sessionId, currentWords: own, query, live, archived, includeArchived: settings.enabled, threshold: settings.threshold });
+  return pastSearchToon(result, settings.threshold);
 }
 
 export async function executeKgraphTool(name: string, args: unknown, deps: KgraphToolDeps): Promise<string | { error: string }> {
+  if (name === PAST_TOOL) return deps.past ? executePastSearch(args, deps.past) : { error: "Past-session search is not available." };
   const session = await deps.getSession();
   if (!session?.record || session.record.topics.length === 0) return encodeToon({ result: NO_ONTOLOGY });
   const record = session.record;

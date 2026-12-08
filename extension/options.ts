@@ -2,6 +2,7 @@ import { initGraphSection } from "./darshan_kgraph/options/graph-section.ts";
 import { initSessionsSection } from "./darshan_kgraph/options/sessions-section.ts";
 import { initPageTabs } from "./darshan_kgraph/options/page-tabs.ts";
 import { warnIfStale } from "./build-check.ts";
+import { loadPastSettings, savePastSettings, clampThreshold } from "./darshan_kgraph/past-settings.ts";
 import { createSessionStore } from "./darshan_kgraph/store/session-store.ts";
 import {
   loadSettings,
@@ -233,6 +234,12 @@ form.onsubmit = async (event: SubmitEvent) => {
 const saveConversationsBox = $id("saveConversations") as HTMLInputElement;
 saveConversationsBox.checked = settings.saveConversations !== false;
 const ontologyContextBox = $id("kgraphOntologyContext") as HTMLInputElement;
+const pastEnabledBox = $id("pastSearchEnabled") as HTMLInputElement;
+const pastThresholdInput = $id("pastSearchThreshold") as HTMLInputElement;
+void loadPastSettings().then((p) => {
+  pastEnabledBox.checked = p.enabled;
+  pastThresholdInput.value = String(p.threshold);
+});
 ontologyContextBox.checked = settings.kgraphOntologyContext !== false;
 const clearConversationsStatus = $id("clearConversationsStatus") as HTMLElement;
 $id("clearConversationsBtn").onclick = async () => {
@@ -258,6 +265,8 @@ additionalForm.onsubmit = async (event: SubmitEvent) => {
   event.preventDefault();
   clearTimeout(additionalTimer);
   await saveSettings({ highlightMode: selectedHighlightMode(), saveConversations: saveConversationsBox.checked, kgraphOntologyContext: ontologyContextBox.checked });
+  await savePastSettings({ enabled: pastEnabledBox.checked, threshold: clampThreshold(pastThresholdInput.value) });
+  pastThresholdInput.value = String(clampThreshold(pastThresholdInput.value));
   additionalSaveStatus.textContent = "Saved.";
   additionalTimer = setTimeout(() => {
     additionalSaveStatus.textContent = "";

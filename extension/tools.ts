@@ -12,7 +12,7 @@ import { getMathTools, isMathTool, executeMathTool } from "./math/index.ts";
 
 const asBuiltin = (tool: WebMcpTool): WebMcpTool => ({ ...tool, source: "builtin" });
 
-export function buildAgentTools({ pageTools = [], settings = {} as ExtensionSettings, canReadPage = false, hasOntology = false }: { pageTools?: WebMcpTool[]; settings?: ExtensionSettings; canReadPage?: boolean; hasOntology?: boolean } = {}): WebMcpTool[] {
+export function buildAgentTools({ pageTools = [], settings = {} as ExtensionSettings, canReadPage = false, hasOntology = false, hasPast = false }: { pageTools?: WebMcpTool[]; settings?: ExtensionSettings; canReadPage?: boolean; hasOntology?: boolean; hasPast?: boolean } = {}): WebMcpTool[] {
   const page: WebMcpTool[] = (pageTools || []).map((t) => ({ ...t, source: "page" as const }));
   const builtIns = [
     ...(canReadPage ? [PAGE_READ_TOOL] : []),
@@ -22,8 +22,8 @@ export function buildAgentTools({ pageTools = [], settings = {} as ExtensionSett
     ...getMathTools(),
     ...getWebTools(settings),
     ...getDecisionTools(settings),
-    // Offered only when the current chat session has a saved ontology.
-    ...(hasOntology ? getKgraphTools() : []),
+    // Ontology tools only when the chat session has a saved ontology; past-session search only when other sessions exist.
+    ...getKgraphTools({ hasOntology, hasPast }),
   ].map(asBuiltin);
   return capTools([...page, ...builtIns]);
 }

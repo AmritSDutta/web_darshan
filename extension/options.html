@@ -252,6 +252,18 @@
             </label>
             <p class="field-hint">When the current chat session has an ontology (built on the Sessions tab), the side panel adds its summary to the model's instructions and offers two read-only tools to query it. Nothing extra is sent beyond that summary.</p>
           </fieldset>
+          <fieldset class="radio-group">
+            <legend>Session search options</legend>
+            <label class="check">
+              <input type="checkbox" id="pastSearchEnabled" />
+              Session search: also search archived sessions
+            </label>
+            <label>
+              Similarity threshold (0 to 1)
+              <input type="number" id="pastSearchThreshold" min="0" max="1" step="0.05" />
+            </label>
+            <p class="field-hint">The side panel can look for earlier sessions on similar topics by comparing their top words (Jaccard similarity, no embeddings). Saved sessions are always searched; archived (deleted) sessions only when this is on. A session matches when its score is at least the threshold.</p>
+          </fieldset>
           <div class="button-row options-actions">
             <button type="submit">Save</button>
             <span id="additionalSaveStatus"></span>

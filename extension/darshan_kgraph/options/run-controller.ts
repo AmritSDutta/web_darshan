@@ -5,6 +5,8 @@ import { runOntologyStep } from "../core/ontology.ts";
 import { runPathStep } from "../core/path.ts";
 import { runAnnotateStep } from "../core/annotate.ts";
 import { runQuestionsStep } from "../core/questions.ts";
+import { buildProfile } from "../core/profile.ts";
+import type { OntologyRecord, SessionMessage } from "../core/types.ts";
 import type { KgraphRuntime } from "../core/runtime.ts";
 import type { StepUsage } from "../core/usage.ts";
 import type { SessionStore } from "../store/session-store.ts";
@@ -97,6 +99,10 @@ export class RunController {
         return this.set({ ...IDLE, ...keep, phase: "failed", failedStep: from, message: `The saved ontology is invalid and was not changed: ${saved.reason}` });
       }
       let record = saved?.ok ? saved.record : null;
+      let ontologySaved = false;
+      // The session profile is written at the end of each build, and also when the learning path step fails
+      // after the ontology was rebuilt.
+      const writeProfile = (latest: OntologyRecord) => this.saveProfile(sessionId, session.summary?.title ?? "", latest, session.sources.messages, runtime.now());
 
       if (from === "ontology") {
         const step = await runOntologyStep({ sources: session.sources, existing: record, runtime, prompts: this.deps.prompts, signal: abort.signal });
@@ -108,6 +114,7 @@ export class RunController {
           return this.set({ ...IDLE, ...keep, phase: "done", message: "The session was deleted while the run was in progress, so the result was dropped." });
         }
         record = step.record;
+        ontologySaved = true;
         this.set({ ...IDLE, ...keep, phase: "path" });
       } else if (!record) {
         throw new KgraphStepError("There is no ontology for this session yet. Analyze the session first.");
@@ -119,9 +126,11 @@ export class RunController {
         keep.notes.push(...path.notes);
         keep.usage.path = path.usage;
         const stored = await this.deps.store.saveRun(sessionId, { record: path.record, usage: { path: path.usage } });
+        if (stored) await writeProfile(path.record);
         return this.set({ ...IDLE, ...keep, phase: "done", message: stored ? "" : "The session was deleted while the run was in progress, so the result was dropped." });
       } catch (error) {
         if (abort.signal.aborted || isAbort(error)) throw error;
+        if (ontologySaved) await writeProfile(record!);
         return this.set({ ...IDLE, ...keep, phase: "failed", failedStep: "path", message: describe(error) });
       }
     } catch (error) {
@@ -129,6 +138,15 @@ export class RunController {
       return this.set({ ...IDLE, ...keep, phase: "failed", failedStep: this.state.phase === "path" ? "path" : "ontology", message: describe(error) });
     } finally {
       this.abort = null;
+    }
+  }
+
+  /** Saves the profile; a failure here never fails the run (the next build writes it again). */
+  private async saveProfile(sessionId: string, title: string, record: OntologyRecord, messages: SessionMessage[], now: number): Promise<void> {
+    try {
+      await this.deps.store.saveRun(sessionId, { profile: buildProfile({ sessionId, title, record, messages, now }) });
+    } catch {
+      /* the profile is derived data */
     }
   }
 
