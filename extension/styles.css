@@ -1599,9 +1599,9 @@ body.options-body[data-active-tab] .container { padding: 12px 28px 24px; }
 .kg-panel { display: flex; flex-direction: column; height: clamp(440px, calc(100vh - 300px), 900px); border: 1px solid var(--line); border-radius: 14px; background: var(--panel); box-shadow: var(--card-border-glow, none); overflow: hidden; }
 @media (max-width: 960px) { .kg-panel { height: auto; max-height: 70vh; } }
 .kg-tabs { display: flex; gap: 0.25rem; padding: 0.4rem 0.6rem 0; border-bottom: 1px solid var(--line); background: var(--panel-subtle); }
-.kg-root .kg-tab { background: transparent; border: none; border-bottom: 2px solid transparent; border-radius: 0; padding: 0.45rem 0.75rem; cursor: pointer; font: inherit; font-size: 0.85rem; font-weight: 600; color: var(--muted); box-shadow: none; }
-.kg-root .kg-tab:hover:not(:disabled) { color: var(--text); filter: none; box-shadow: none; }
-.kg-root .kg-tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+.kg-root .kg-tab, .archive-tabs .kg-tab { background: transparent; border: none; border-bottom: 2px solid transparent; border-radius: 0; padding: 0.45rem 0.75rem; cursor: pointer; font: inherit; font-size: 0.85rem; font-weight: 600; color: var(--muted); box-shadow: none; }
+.kg-root .kg-tab:hover:not(:disabled), .archive-tabs .kg-tab:hover:not(:disabled) { color: var(--text); filter: none; box-shadow: none; }
+.kg-root .kg-tab[aria-selected="true"], .archive-tabs .kg-tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
 .kg-tabpanel { padding: 0.8rem 1rem 1rem; overflow: auto; flex: 1; font-size: 0.86rem; line-height: 1.5; }
 .kg-tabpanel[hidden] { display: none; }
 .kg-detail-title { margin: 0 0 0.5rem; font-size: 1.05rem; }
@@ -1690,12 +1690,24 @@ body.options-body[data-active-tab] .container { padding: 12px 28px 24px; }
 
 /* Graph tab: Annotate and Suggest questions. */
 .kg-root .kg-study-btn { height: 28px; padding: 0 0.8rem; border-radius: 999px; font-size: 0.8rem; }
+.kg-tok-in, .kg-tok-out { font-weight: 800; }
+.kg-tok-in { color: var(--accent); }
+.kg-tok-out { color: var(--badge-ro-text); }
+.kg-tok-label { font-weight: 700; }
 .kg-topic-row { display: flex; align-items: center; gap: 0.4rem; }
 .kg-root .kg-pick { width: auto; flex: none; margin: 0; accent-color: var(--accent); }
-.kg-details { margin: 0 0 0.9rem; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 0.3rem; }
 .kg-questions { display: flex; flex-direction: column; gap: 0.4rem; margin-bottom: 0.9rem; }
 .kg-question-list { margin: 0; padding-left: 1.3rem; display: flex; flex-direction: column; gap: 0.5rem; }
 .kg-hint summary { cursor: pointer; font-size: 0.75rem; color: var(--muted); }
 .kg-hint p { margin: 0.2rem 0 0; font-size: 0.8rem; color: var(--muted); }
 .kg-links { margin: 0; padding-left: 1.1rem; font-size: 0.82rem; }
 .kg-links a { color: var(--text); text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 2px; }
+
+/* Options page: Archive tab. */
+.archive-count { font-weight: 600; }
+.archive-tabs { margin-top: 0.5rem; }
+.archive-panel { padding: 0.75rem 0; }
+.archive-panel[hidden] { display: none; }
+.archive-list, .archive-results { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.archive-item { display: flex; flex-direction: column; gap: 0.1rem; padding: 0.45rem 0.7rem; border: 1px dashed var(--line); border-radius: 8px; }
+.archive-danger { margin-top: 1.25rem; }

@@ -82,14 +82,15 @@ The Models section already exists (Settings tab with Test buttons), so it is reu
 - [x] 11.4 **Session search options** (on/off, off by default; threshold) under `darshan_kgraph_past_`.
 - [x] 11.5 Tests: matching, cap, off note, query first, no embedding fields anywhere.
 
-## PR 12: Phase 2c, archive, export and import (req 12)
-- [ ] 12.1 Spike: confirm OPFS access in a dedicated worker started from the options page; record the Chrome version in the spec notes.
-- [ ] 12.2 `archive-worker.ts` and `archive-client.ts`: lifecycle, lock retry, timeouts.
-- [ ] 12.3 Delete flow order, archive write, notices, empty-folder cleanup. Plug the archive into past-session search (`archived` in `createKgraphSidebar`).
-- [ ] 12.4 Retention setting tied to "Clear memory".
-- [ ] 12.5 Cypher export, validated import with journal and rollback, per-session result list.
-- [ ] 12.6 **RelateDB** area with Export and Import tabs.
-- [ ] 12.7 Tests with a fake worker: rejection cases, journal recovery, round trip.
+## PR 12: Phase 2c, archive, export and import (req 12), with the study and token trim
+- [x] 12.0 New spec `.kiro/specs/darshan-kgraph-study-trim/requirements.md`: compact token line with coloured arrows, Annotate removed, reading links always on.
+- [ ] 12.1 Spike: confirm OPFS access in a dedicated worker started from the options page and the side panel. Not possible in the build sandbox (no browser); the code follows the engine's documented OPFS rules and is tested on the in-memory engine. To check in Chrome after merging.
+- [x] 12.2 `archive/worker.ts`, `archive/service.ts` and `archive/client.ts`: lifecycle, lock retry, timeouts.
+- [x] 12.3 Delete flow order, archive write, notices, empty-folder cleanup. Plug the archive into past-session search.
+- [x] 12.4 Retention setting tied to "Clear saved conversations".
+- [x] 12.5 Cypher export, validated import with journal and rollback, per-session result list.
+- [x] 12.6 **Archive** tab with Export and Import tabs, list and Delete archive.
+- [x] 12.7 Tests on the real engine (in memory) and a fake worker: rejection cases, journal recovery, round trip, flows.
 
 ## PR 13: Phase 3, Session view (req 14)
 - [ ] 13.1 All-sessions graph from live and archived sessions, Jaccard links, threshold slider, 200 cap.

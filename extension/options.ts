@@ -1,8 +1,11 @@
 import { initGraphSection } from "./darshan_kgraph/options/graph-section.ts";
+import { initArchiveSection } from "./darshan_kgraph/options/archive-section.ts";
 import { initSessionsSection } from "./darshan_kgraph/options/sessions-section.ts";
 import { initPageTabs } from "./darshan_kgraph/options/page-tabs.ts";
 import { warnIfStale } from "./build-check.ts";
 import { loadPastSettings, savePastSettings, clampThreshold } from "./darshan_kgraph/past-settings.ts";
+import { clearWithArchive, loadRetentionDays, saveRetentionDays, clampRetention } from "./darshan_kgraph/archive/flow.ts";
+import { announceArchiveChange, pageArchive } from "./darshan_kgraph/archive/shared.ts";
 import { createSessionStore } from "./darshan_kgraph/store/session-store.ts";
 import {
   loadSettings,
@@ -236,6 +239,8 @@ saveConversationsBox.checked = settings.saveConversations !== false;
 const ontologyContextBox = $id("kgraphOntologyContext") as HTMLInputElement;
 const pastEnabledBox = $id("pastSearchEnabled") as HTMLInputElement;
 const pastThresholdInput = $id("pastSearchThreshold") as HTMLInputElement;
+const retentionInput = $id("archiveRetentionDays") as HTMLInputElement;
+void loadRetentionDays().then((d) => (retentionInput.value = String(d)));
 void loadPastSettings().then((p) => {
   pastEnabledBox.checked = p.enabled;
   pastThresholdInput.value = String(p.threshold);
@@ -243,15 +248,17 @@ void loadPastSettings().then((p) => {
 ontologyContextBox.checked = settings.kgraphOntologyContext !== false;
 const clearConversationsStatus = $id("clearConversationsStatus") as HTMLElement;
 $id("clearConversationsBtn").onclick = async () => {
-  if (!window.confirm("Delete all saved conversations on this device? This cannot be undone.")) return;
+  if (!window.confirm("Delete all saved conversations on this device? Sessions with an ontology are kept in the archive, and archived sessions older than the retention period are removed. This cannot be undone.")) return;
+  clearConversationsStatus.textContent = "Clearing…";
   try {
     const store = await createSessionStore();
     try {
-      await store.clearAll();
+      const result = await clearWithArchive({ store, archive: pageArchive(), retentionDays: await loadRetentionDays() });
+      clearConversationsStatus.textContent = result.notice;
+      announceArchiveChange();
     } finally {
       store.close();
     }
-    clearConversationsStatus.textContent = "Cleared.";
   } catch (error) {
     clearConversationsStatus.textContent = `Could not clear: ${error instanceof Error ? error.message : "storage error"}`;
   }
@@ -266,6 +273,8 @@ additionalForm.onsubmit = async (event: SubmitEvent) => {
   clearTimeout(additionalTimer);
   await saveSettings({ highlightMode: selectedHighlightMode(), saveConversations: saveConversationsBox.checked, kgraphOntologyContext: ontologyContextBox.checked });
   await savePastSettings({ enabled: pastEnabledBox.checked, threshold: clampThreshold(pastThresholdInput.value) });
+  await saveRetentionDays(clampRetention(retentionInput.value));
+  retentionInput.value = String(clampRetention(retentionInput.value));
   pastThresholdInput.value = String(clampThreshold(pastThresholdInput.value));
   additionalSaveStatus.textContent = "Saved.";
   additionalTimer = setTimeout(() => {
@@ -360,5 +369,6 @@ if (testConnectionBtn) {
 
 initSessionsSection(document);
 initGraphSection(document);
+initArchiveSection(document);
 initPageTabs(document);
 void warnIfStale(document, "options.html");

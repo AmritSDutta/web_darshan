@@ -2,7 +2,7 @@
 // change, and how the Graph tab asks the Sessions tab to run a step.
 import type { RunState, RunStepName, StudyOptions } from "./run-controller.ts";
 
-export type StudyRunner = (kind: "annotate" | "questions", options: StudyOptions) => Promise<void>;
+export type StudyRunner = (kind: "questions", options: StudyOptions) => Promise<void>;
 
 type Listener<T> = (value: T) => void;
 
@@ -18,7 +18,7 @@ export interface OptionsBus {
   setRunner(fn: (from: RunStepName) => Promise<void>): void;
   run(from: RunStepName): Promise<void>;
   setStudyRunner(fn: StudyRunner): void;
-  runStudy(kind: "annotate" | "questions", options: StudyOptions): Promise<void>;
+  runStudy(kind: "questions", options: StudyOptions): Promise<void>;
 }
 
 export function createBus(): OptionsBus {

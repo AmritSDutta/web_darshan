@@ -26,18 +26,74 @@ export function formatUsage(usage: StepUsage | undefined): string {
 export function runStatusText(state: RunState): string {
   if (state.phase === "ontology") return "Step 1 of 2: building the ontology…";
   if (state.phase === "path") return "Step 2 of 2: building the learning path…";
-  if (state.phase === "annotate") return "Adding general-knowledge details…";
   if (state.phase === "questions") return "Writing study questions…";
   if (state.phase === "done") return state.message || "Done.";
   if (state.phase === "failed" || state.phase === "cancelled") return state.message;
   return "";
 }
 
-/** The token line of the Graph header: what the saved runs reported, never an estimate. */
-export function usageLine(usage: { ontology?: StepUsage; path?: StepUsage; annotate?: StepUsage; questions?: StepUsage } | null): string {
-  if (!usage || (!usage.ontology && !usage.path && !usage.annotate && !usage.questions)) return "Tokens: no run recorded for this session yet.";
-  const parts = [`Ontology: ${formatUsage(usage.ontology)}`, `Learning path: ${formatUsage(usage.path)}`];
-  if (usage.annotate) parts.push(`Annotate: ${formatUsage(usage.annotate)}`);
-  if (usage.questions) parts.push(`Questions: ${formatUsage(usage.questions)}`);
-  return `Tokens. ${parts.join(". ")}.`;
+export interface UsageStepView {
+  step: string;
+  calls: number;
+  /** null when the provider reported no usage. */
+  input: number | null;
+  output: number | null;
+}
+
+const USAGE_STEPS = [
+  ["ontology", "Ontology"],
+  ["path", "Learning path"],
+  ["questions", "Questions"],
+] as const;
+
+export const NO_RUN_TEXT = "Tokens: no run recorded for this session yet.";
+
+/** The steps shown in the usage line. Annotate usage from earlier builds is not shown. */
+export function usageSteps(usage: Partial<Record<"ontology" | "path" | "questions", StepUsage>> | null): UsageStepView[] {
+  const out: UsageStepView[] = [];
+  for (const [key, step] of USAGE_STEPS) {
+    const u = usage?.[key];
+    if (!u || u.calls === 0) continue;
+    out.push({ step, calls: u.calls, input: u.tokens ? u.tokens.input : null, output: u.tokens ? u.tokens.output : null });
+  }
+  return out;
+}
+
+const calls = (n: number) => `${n} ${n === 1 ? "call" : "calls"}`;
+
+/** Plain-text form: "Tokens · Ontology 1 call ↑864 ↓2348 · …". The DOM form colours the arrows. */
+export function usageLine(usage: Partial<Record<"ontology" | "path" | "questions", StepUsage>> | null): string {
+  const steps = usageSteps(usage);
+  if (steps.length === 0) return NO_RUN_TEXT;
+  return ["Tokens", ...steps.map((s) => (s.input === null ? `${s.step} ${calls(s.calls)}, not reported` : `${s.step} ${calls(s.calls)} ↑${s.input} ↓${s.output}`))].join(" · ");
+}
+
+/** Draws the usage line into `el`: arrows are coloured, named for screen readers, and numbers are plain text. */
+export function renderUsage(el: HTMLElement, usage: Partial<Record<"ontology" | "path" | "questions", StepUsage>> | null): void {
+  const doc = el.ownerDocument;
+  el.replaceChildren();
+  const steps = usageSteps(usage);
+  if (steps.length === 0) {
+    el.textContent = NO_RUN_TEXT;
+    return;
+  }
+  const span = (cls: string, text: string, label?: string) => {
+    const s = doc.createElement("span");
+    s.className = cls;
+    s.textContent = text;
+    if (label) {
+      s.setAttribute("role", "img");
+      s.setAttribute("aria-label", label);
+      s.title = label;
+    }
+    return s;
+  };
+  el.append(span("kg-tok-label", "Tokens"));
+  for (const s of steps) {
+    el.append(span("kg-tok-sep", " · "));
+    const item = span("kg-tok-step", `${s.step} ${calls(s.calls)}`);
+    if (s.input === null) item.append(doc.createTextNode(", not reported"));
+    else item.append(doc.createTextNode(" "), span("kg-tok-in", "↑", "input tokens"), doc.createTextNode(String(s.input)), doc.createTextNode(" "), span("kg-tok-out", "↓", "output tokens"), doc.createTextNode(String(s.output)));
+    el.append(item);
+  }
 }

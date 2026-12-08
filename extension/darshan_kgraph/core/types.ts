@@ -53,7 +53,7 @@ export interface Topic {
   status?: TopicStatus;
   /** True when the learning path step added this topic to the ontology. */
   onPath?: boolean;
-  /** Up to three general-knowledge details added by Annotate. */
+  /** Up to three general-knowledge details written by Annotate in earlier 3.0.0 builds. Still accepted; no longer produced or shown. */
   details?: string[];
 }
 

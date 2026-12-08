@@ -2,10 +2,12 @@
 import { PROMPTS } from "../prompts.ts";
 import { createKgraphRuntime, assertLanguageModelReady, providerLabel } from "../runtime-factory.ts";
 import { activeWebIntegration } from "../../web/registry.ts";
+import { deleteWithArchive } from "../archive/flow.ts";
+import { announceArchiveChange, pageArchive } from "../archive/shared.ts";
 import { createSessionStore, type SessionStore, type SessionSummary } from "../store/session-store.ts";
 import { loadSettings } from "../../storage.ts";
 import { consentMessage, loadConfirmed, needsConsent, saveConfirmed, searchConsentMessage, withConsent } from "./consent.ts";
-import { runStatusText, sessionRow, usageLine as formatUsageLine } from "./format.ts";
+import { renderUsage, runStatusText, sessionRow } from "./format.ts";
 import { exportFileName, MAX_IMPORT_BYTES, parseRecordFile, planImport, recordToJson } from "../store/record-file.ts";
 import { optionsBus } from "./bus.ts";
 import { RunController, type RunState } from "./run-controller.ts";
@@ -131,7 +133,8 @@ export function initSessionsSection(doc: Document): void {
       li.textContent = note;
       notes.append(li);
     }
-    usageLine.textContent = selectedId ? formatUsageLine(storedUsage) : "";
+    if (selectedId) renderUsage(usageLine, storedUsage);
+    else usageLine.textContent = "";
   }
 
   async function refresh() {
@@ -213,7 +216,7 @@ export function initSessionsSection(doc: Document): void {
   optionsBus.setStudyRunner(async (kind, options) => {
     const id = selectedId;
     if (!id) return;
-    if (!(await confirmProviders(kind === "questions" && options.withLinks === true))) return;
+    if (!(await confirmProviders(true))) return;
     await controller.startStudy(id, kind, options);
     await refresh();
     optionsBus.notifyResults(id);
@@ -222,13 +225,18 @@ export function initSessionsSection(doc: Document): void {
   retryBtn.addEventListener("click", () => void run(controller.getState().failedStep === "path" ? "path" : "ontology"));
   cancelBtn.addEventListener("click", () => controller.cancel());
   deleteBtn.addEventListener("click", async () => {
-    if (!selectedId || !window.confirm("Delete this session, its ontology and learning path? This cannot be undone.")) return;
+    if (!selectedId || !window.confirm("Delete this session? Its conversation is removed. If it has an ontology, the ontology is kept in the archive (Archive tab) and can be searched later; it cannot be restored as a session.")) return;
     const id = selectedId;
     if (controller.isRunning() && controller.getState().sessionId === id) controller.cancel();
+    deleteBtn.disabled = true;
+    status.textContent = "Deleting…";
+    let result;
     try {
-      await (await getStore()).deleteSession(id);
+      result = await deleteWithArchive(id, { store: await getStore(), archive: pageArchive() });
       channel?.postMessage("changed");
+      if (result.archived) announceArchiveChange();
     } catch (error) {
+      deleteBtn.disabled = false;
       status.textContent = `Could not delete: ${error instanceof Error ? error.message : "storage error"}`;
       return;
     }
@@ -237,6 +245,7 @@ export function initSessionsSection(doc: Document): void {
     savedProblem = "";
     optionsBus.setActive(null);
     await refresh();
+    say(result.notice);
   });
 
   exportBtn.addEventListener("click", async () => {

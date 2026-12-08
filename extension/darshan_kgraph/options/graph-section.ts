@@ -6,7 +6,7 @@ import { EDGE_STYLES, STATUS_INFO } from "../view/styles.ts";
 import type { Filters, GraphRenderer, Scene, ViewKind } from "../view/types.ts";
 import { nextTabIndex } from "./page-tabs.ts";
 import { optionsBus } from "./bus.ts";
-import { runStatusText, usageLine } from "./format.ts";
+import { renderUsage, runStatusText } from "./format.ts";
 import { createSessionStore, type SessionStore } from "../store/session-store.ts";
 import { RELATION_TYPES, TOPIC_STATUSES, type OntologyRecord, type ReadingLink, type RelationType, type StudyQuestion, type StudySet, type TopicStatus } from "../core/types.ts";
 import { MAX_QUESTION_TOPICS } from "../core/limits.ts";
@@ -44,9 +44,7 @@ export function initGraphSection(doc: Document): void {
   const zoomIn = must<HTMLButtonElement>(doc, "graphZoomIn");
   const zoomReset = must<HTMLButtonElement>(doc, "graphZoomReset");
   const viewRadios = [...doc.querySelectorAll<HTMLInputElement>('input[name="graphView"]')];
-  const annotateBtn = must<HTMLButtonElement>(doc, "annotateBtn");
   const questionsBtn = must<HTMLButtonElement>(doc, "questionsBtn");
-  const readingLinks = must<HTMLInputElement>(doc, "readingLinks");
   const panelTabs = ["details", "topics", "glossary", "questions"].map((n) => ({ tab: must<HTMLButtonElement>(doc, `kgtab-${n}`), panel: must(doc, `kgpanel-${n}`) }));
 
   let storePromise: Promise<SessionStore> | null = null;
@@ -55,7 +53,7 @@ export function initGraphSection(doc: Document): void {
   // --- state ---
   let record: OntologyRecord | null = null;
   let study: StudySet | null = null;
-  /** Topics picked in the Topics tab for Annotate and Suggest questions. */
+  /** Topics picked in the Topics tab for Suggest questions. */
   const picked = new Set<string>();
   let problem = "";
   let view: ViewKind = "ontology";
@@ -272,7 +270,7 @@ export function initGraphSection(doc: Document): void {
   function renderNotice(visibleCount: number) {
     actionBtn.hidden = true;
     const run = optionsBus.lastRun();
-    const running = run !== null && ["ontology", "path", "annotate", "questions"].includes(run.phase);
+    const running = run !== null && ["ontology", "path", "questions"].includes(run.phase);
     if (running && run.sessionId === optionsBus.active()) {
       noticeText.textContent = runStatusText(run);
       return;
@@ -286,7 +284,7 @@ export function initGraphSection(doc: Document): void {
     } else if (visibleCount === 0) {
       noticeText.textContent = "No topics match the current filters.";
     } else {
-      // The outcome of the last run for this session (failure, cancel, or what Annotate and Suggest questions did), with its notes.
+      // The outcome of the last run for this session (failure, cancel, or what Suggest questions did), with its notes.
       const mine = run && run.sessionId === optionsBus.active() && ["done", "failed", "cancelled"].includes(run.phase);
       noticeText.textContent = mine ? [run.message, ...run.notes].filter(Boolean).join(" ") : "";
     }
@@ -317,13 +315,6 @@ export function initGraphSection(doc: Document): void {
       tags.append(el("span", `kg-tag${status ? ` kg-tag-${status}` : ""}`, d.statusText));
       if (d.addedByPath) tags.append(el("span", "kg-tag", "Added by the learning path"));
       details.append(tags, el("p", "kg-definition", d.definition || "No definition."));
-      const topicDetailsList = record.topics.find((t) => t.id === d.id)?.details ?? [];
-      if (topicDetailsList.length) {
-        details.append(el("h4", "kg-subhead", "General knowledge"));
-        const dl = el("ul", "kg-details");
-        for (const line of topicDetailsList) dl.append(el("li", undefined, line));
-        details.append(dl);
-      }
       details.append(el("h4", "kg-subhead", `Relations (${d.relations.length})`));
       if (d.relations.length === 0) details.append(el("p", "field-hint", "No relations."));
       const ul = el("ul", "kg-relations");
@@ -357,7 +348,7 @@ export function initGraphSection(doc: Document): void {
       pick.type = "checkbox";
       pick.className = "kg-pick";
       pick.checked = picked.has(id);
-      pick.setAttribute("aria-label", `Pick ${t.label} for Annotate and Suggest questions`);
+      pick.setAttribute("aria-label", `Pick ${t.label} for Suggest questions`);
       pick.addEventListener("change", () => {
         if (pick.checked) picked.add(id);
         else picked.delete(id);
@@ -378,7 +369,7 @@ export function initGraphSection(doc: Document): void {
       li.append(b);
       list.append(li);
     }
-    topics.append(el("p", "field-hint", "Tick topics to pick them for Annotate and Suggest questions."));
+    topics.append(el("p", "field-hint", "Tick topics to pick them for Suggest questions."));
     topics.append(visibleIds.length ? list : el("p", "field-hint", "No topics in this view."));
 
     glossary.replaceChildren();
@@ -431,9 +422,8 @@ export function initGraphSection(doc: Document): void {
     return wrap;
   }
 
-  function studyTargets(kind: "annotate" | "questions"): string[] | string {
+  function studyTargets(): string[] | string {
     const pickedNow = [...picked].filter((id) => record?.topics.some((t) => t.id === id));
-    if (kind === "annotate") return pickedNow;
     const ids = pickedNow.length ? pickedNow : selectedId ? [selectedId] : [];
     if (ids.length === 0) return "Pick topics in the Topics tab, or select one in the graph, then press Suggest questions.";
     if (ids.length > MAX_QUESTION_TOPICS) return `Pick at most ${MAX_QUESTION_TOPICS} topics for study questions.`;
@@ -442,21 +432,19 @@ export function initGraphSection(doc: Document): void {
 
   function renderStudyControls() {
     const run = optionsBus.lastRun();
-    const busy = run !== null && ["ontology", "path", "annotate", "questions"].includes(run.phase);
-    annotateBtn.disabled = busy || !record;
+    const busy = run !== null && ["ontology", "path", "questions"].includes(run.phase);
     questionsBtn.disabled = busy || !record;
-    annotateBtn.textContent = picked.size ? `Annotate (${picked.size})` : "Annotate all";
     questionsBtn.textContent = picked.size ? `Suggest questions (${picked.size})` : "Suggest questions";
   }
 
-  async function startStudy(kind: "annotate" | "questions") {
-    const targets = studyTargets(kind);
+  async function startStudy() {
+    const targets = studyTargets();
     if (typeof targets === "string") {
       noticeText.textContent = targets;
       return;
     }
     noticeText.textContent = "Starting…";
-    await optionsBus.runStudy(kind, { topicIds: targets, withLinks: kind === "questions" && readingLinks.checked });
+    await optionsBus.runStudy("questions", { topicIds: targets });
   }
 
   // --- loading the active session ---
@@ -476,7 +464,7 @@ export function initGraphSection(doc: Document): void {
       const store = await getStore();
       const [saved, sessions, usage, savedStudy] = await Promise.all([store.loadOntology(id), store.listSessions(), store.loadUsage(id), store.loadStudy(id)]);
       if (optionsBus.active() !== id) return; // another session was picked meanwhile
-      usageEl.textContent = usageLine(usage);
+      renderUsage(usageEl, usage);
       study = savedStudy;
       titleEl.textContent = sessions.find((s) => s.sessionId === id)?.title || "Session";
       card.hidden = false;
@@ -557,8 +545,7 @@ export function initGraphSection(doc: Document): void {
     void optionsBus.run(from);
   });
 
-  annotateBtn.addEventListener("click", () => void startStudy("annotate"));
-  questionsBtn.addEventListener("click", () => void startStudy("questions"));
+  questionsBtn.addEventListener("click", () => void startStudy());
   optionsBus.onRun(() => renderStudyControls());
   optionsBus.onActive(() => onActiveChanged());
   optionsBus.onResults((id) => {

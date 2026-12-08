@@ -29,6 +29,8 @@ export interface SessionSummary {
   createdAt: number;
   updatedAt: number;
   turnCount: number;
+  /** Set while the session is being deleted (archive write in progress); late saves are dropped. */
+  deleted?: boolean;
 }
 
 export { SESSION_META_PREFIX };
@@ -60,6 +62,8 @@ export interface SessionStore extends ReaderApi, ResultsApi {
   appendTurn(input: { sessionId: string; userPrompt?: string; agentMessage?: string }): Promise<SessionTurn>;
   listSessions(): Promise<SessionSummary[]>;
   deleteSession(sessionId: string): Promise<void>;
+  /** First step of a delete: the session disappears from the list and late saves are dropped. */
+  markDeleted(sessionId: string): Promise<void>;
   clearAll(): Promise<void>;
   close(): void;
 }
@@ -104,7 +108,10 @@ export async function createSessionStore(factory?: IDBFactory, now: () => number
       const tx = db.transaction(META_STORE, "readonly");
       const range = IDBKeyRange.bound(SESSION_META_PREFIX, `${SESSION_META_PREFIX}\uffff`);
       const rows = (await reqDone(tx.objectStore(META_STORE).getAll(range))) as MetaRow[];
-      return rows.map((row) => row.value as SessionSummary).sort((a, b) => b.updatedAt - a.updatedAt);
+      return rows
+        .map((row) => row.value as SessionSummary)
+        .filter((s) => !s.deleted)
+        .sort((a, b) => b.updatedAt - a.updatedAt);
     },
 
     async deleteSession(sessionId) {
@@ -116,6 +123,15 @@ export async function createSessionStore(factory?: IDBFactory, now: () => number
       for (const key of turnKeys) turns.delete(key);
       meta.delete(SESSION_META_PREFIX + sessionId);
       for (const prefix of DERIVED_KEY_PREFIXES) meta.delete(prefix + sessionId);
+      await done;
+    },
+
+    async markDeleted(sessionId) {
+      const tx = db.transaction(META_STORE, "readwrite");
+      const done = txDone(tx);
+      const meta = tx.objectStore(META_STORE);
+      const row = (await reqDone(meta.get(SESSION_META_PREFIX + sessionId))) as MetaRow | undefined;
+      if (row) meta.put({ key: row.key, value: { ...(row.value as SessionSummary), deleted: true } } satisfies MetaRow);
       await done;
     },
 
