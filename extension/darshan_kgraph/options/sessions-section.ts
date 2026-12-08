@@ -52,7 +52,7 @@ export function initSessionsSection(doc: Document): void {
     },
     createRuntime: async () => createKgraphRuntime(await loadSettings()),
     // Rendered when a run starts: the persona from Settings and the current month.
-    prompts: async () => kgraphPrompts((await loadSettings()).persona),
+    prompts: async () => kgraphPrompts((await loadSettings({ decrypt: "none" })).persona),
   });
 
   let sessions: SessionSummary[] = [];

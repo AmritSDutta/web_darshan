@@ -58,11 +58,24 @@ async function setup() {
   console.log("  PASS: with the tickbox not selected nothing is deleted.");
 }
 
-// 2. Tickbox selected: conversations, archive and tab list gone; keys, vault key, settings and pause state kept.
+// 2. Tickbox selected without OPFS: conversations and tab list gone; OPFS archive, keys, vault key, settings and pause state kept.
+{
+  const t = await setup();
+  const r = await deleteAllMemory(t.deps(true));
+  assert.equal(r.done, true, r.notice);
+  assert.deepEqual(await t.store.listSessions(), [], "conversations are gone");
+  assert.equal(t.archive(), true, "OPFS archive is kept when not selected");
+  assert.ok(!(TAB_HISTORY_KEY in t.session.m) && !(EXTENSION_TABS_KEY in t.session.m), "the tab list is gone");
+  assert.match(r.notice, /The archive of deleted sessions \(OPFS\), API keys/);
+  t.store.close();
+  console.log("  PASS: with OPFS tickbox unselected, the OPFS archive is kept.");
+}
+
+// 2b. Tickbox selected with OPFS: conversations, archive and tab list gone; keys, vault key, settings and pause state kept.
 {
   const t = await setup();
   const settingsBefore = JSON.stringify(t.local.m);
-  const r = await deleteAllMemory(t.deps(true));
+  const r = await deleteAllMemory(t.deps(true, { includeArchive: true }));
   assert.equal(r.done, true, r.notice);
   assert.deepEqual(await t.store.listSessions(), [], "conversations are gone");
   assert.equal(await t.store.loadOntology("s1"), null, "and their ontologies");
@@ -91,7 +104,7 @@ async function setup() {
 // 3. A part that fails is named, and the notice does not say everything was deleted.
 {
   const t = await setup();
-  const r = await deleteAllMemory(t.deps(true, { deleteArchive: async () => { throw new Error("The archive is open in another tab."); } }));
+  const r = await deleteAllMemory(t.deps(true, { includeArchive: true, deleteArchive: async () => { throw new Error("The archive is open in another tab."); } }));
   assert.equal(r.done, false);
   assert.match(r.notice, /^Not everything was deleted\. Could not delete the archive of deleted sessions: The archive is open in another tab\./);
   assert.ok(!/^Deleted:/.test(r.notice));
@@ -116,12 +129,14 @@ async function setup() {
   });
   const by = Object.fromEntries(report.stores.map((s) => [s.id, s]));
   assert.ok(by.sessions.bytes > 0 && by.sessions.kind === "estimate");
-  assert.equal(by.vault.kind, "unavailable");
-  assert.equal(sizeText(by.vault), "not available", "never shown as zero");
-  assert.equal(by.local.kind, "exact");
+  assert.equal(by.vault, undefined, "vault key is not listed explicitly");
+  assert.equal(by.local, undefined, "chrome.storage.local is not listed explicitly");
+  assert.equal(by.miscellaneous.label, "Miscellaneous");
+  assert.equal(by.miscellaneous.kind, "exact");
+  assert.ok(by.miscellaneous.bytes > 0);
   assert.equal(by.session.kind, "exact");
   assert.deepEqual([by.archive.bytes, by.archive.kind], [3000, "estimate"], "without direct access, the browser's file-system figure is an estimate");
-  assert.equal(report.totalKind, "at least");
+  assert.equal(report.totalKind, "estimate");
   assert.equal(report.browserUsage, 12345);
   const none = await measureMemory({ idb: null, local: null, session: null, opfsRoot: async () => null, estimate: async () => null });
   assert.ok(none.stores.every((s) => sizeText(s) === "not available"));
@@ -130,10 +145,39 @@ async function setup() {
   console.log("  PASS: sizes are exact, estimated or not available, and measuring creates nothing.");
 }
 
+// 4b. Selective key decryption: only selected provider keys are decrypted.
+{
+  const { loadSettings, getConfiguredKeys } = await import("../extension/storage.ts");
+  const geminiEnc = await encryptString("sk-gemini-selected");
+  // Unselected keys use invalid ciphertext that would throw if decryptString were called on them.
+  const localStore = area({
+    provider: "gemini",
+    geminiApiKey: geminiEnc,
+    openaiApiKey: "enc:v1:invalid-should-not-decrypt",
+    tavilyApiKey: "enc:v1:invalid-should-not-decrypt",
+    jevApiKey: "enc:v1:invalid-should-not-decrypt",
+    webSearchEnabled: false,
+    webSearchProvider: "tavily",
+    decisionProvider: "none",
+  });
+  globalThis.chrome = { storage: { local: localStore } };
+  const selected = await loadSettings();
+  assert.equal(selected.geminiApiKey, "sk-gemini-selected");
+  assert.equal(selected.openaiApiKey, "");
+  assert.equal(selected.tavilyApiKey, "");
+  assert.equal(selected.jevApiKey, "");
+  const none = await loadSettings({ decrypt: "none" });
+  assert.equal(none.geminiApiKey, "");
+  const configured = await getConfiguredKeys();
+  assert.ok(configured.has("geminiApiKey") && configured.has("openaiApiKey") && configured.has("tavilyApiKey"));
+  console.log("  PASS: loadSettings only decrypts keys selected for use.");
+}
+
 // 5. Page and text.
 {
   const html = readFileSync("extension/options.html", "utf8");
   assert.deepEqual([...html.matchAll(/data-page-tab="([^"]+)"/g)].map((m) => m[1]), ["Settings", "Sessions", "Graph", "Session view", "Archive", "Memory"]);
+  assert.match(html, /<input type="checkbox" id="memoryIncludeOpfs" autocomplete="off" \/>/, "the OPFS tickbox is not selected by default");
   assert.match(html, /<input type="checkbox" id="memoryConfirm" autocomplete="off" \/>/, "the tickbox is not selected by default");
   assert.match(html, /<button type="button" id="memoryDeleteBtn" disabled>Delete all conversations and memory<\/button>/);
   for (const p of ["README.md", "docs/kgraph.mdx", "PRIVACY.md", "extension/privacy.html"]) {

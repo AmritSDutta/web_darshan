@@ -15,9 +15,11 @@ export function initMemorySection(doc: Document): void {
   const rows = must(doc, "memoryRows");
   const total = must(doc, "memoryTotal");
   const browser = must(doc, "memoryBrowser");
+  const includeOpfs = must<HTMLInputElement>(doc, "memoryIncludeOpfs");
   const confirm = must<HTMLInputElement>(doc, "memoryConfirm");
   const button = must<HTMLButtonElement>(doc, "memoryDeleteBtn");
   const notice = must(doc, "memoryNotice");
+  includeOpfs.checked = false;
   confirm.checked = false;
   button.disabled = true;
 
@@ -58,9 +60,11 @@ export function initMemorySection(doc: Document): void {
     notice.textContent = "Deleting…";
     const store = await createSessionStore();
     let result;
+    const includeArchive = includeOpfs.checked;
     try {
       result = await deleteAllMemory({
         confirmed: confirm.checked,
+        includeArchive,
         clearSessions: () => store.clearAll(),
         deleteArchive: () => pageArchive().deleteStore(),
         sessionArea: chrome.storage.session,
@@ -69,7 +73,7 @@ export function initMemorySection(doc: Document): void {
           const c = new BroadcastChannel(MEMORY_CHANNEL);
           c.postMessage("clear");
           c.close();
-          await new Promise((r) => setTimeout(r, 600));
+          if (includeArchive) await new Promise((r) => setTimeout(r, 600));
         },
       });
     } finally {
@@ -83,7 +87,8 @@ export function initMemorySection(doc: Document): void {
     } catch {
       /* other tabs refresh on focus */
     }
-    announceArchiveChange();
+    if (includeArchive) announceArchiveChange();
+    includeOpfs.checked = false;
     confirm.checked = false;
     button.disabled = true;
     notice.textContent = result.notice;
@@ -92,6 +97,7 @@ export function initMemorySection(doc: Document): void {
 
   new MutationObserver(() => {
     if (!panel.hidden) {
+      includeOpfs.checked = false;
       confirm.checked = false;
       button.disabled = true;
       void refresh();

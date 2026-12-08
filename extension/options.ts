@@ -12,12 +12,17 @@ import { registerThisPage } from "./darshan_kgraph/page-root.ts";
 import { asPersona } from "./prompts/index.ts";
 import { createSessionStore } from "./darshan_kgraph/store/session-store.ts";
 import {
+  getConfiguredKeys,
+  isSensitiveKey,
+  loadKey,
   loadSettings,
   saveSettings,
+  selectedKeyNames,
   PROVIDERS,
   GEMINI_TEXT_MODELS,
   GEMINI_DECISION_MODELS,
   JEV_MODELS,
+  type SensitiveKey,
 } from "./storage.ts";
 import { isTrustworthyUrl } from "./utils.ts";
 import { testProviderConnection, testWebConnection, testDecisionConnection } from "./connection-tester.ts";
@@ -50,6 +55,9 @@ function applyTheme(theme?: string) {
 }
 
 const settings: ExtensionSettings = await loadSettings();
+const configuredKeys = await getConfiguredKeys();
+const loadedOrEditedKeys = new Set<SensitiveKey>(selectedKeyNames(settings));
+const loadingKeys = new Set<SensitiveKey>();
 applyTheme(settings.theme);
 let statusTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -106,8 +114,19 @@ const fields = [
 ] as const;
 const baseUrlIds = ["openaiBaseUrl", "customBaseUrl"] as const;
 for (const id of fields) {
-  const el = $id(id);
-  if (el) el.value = String(settings[id] ?? "");
+  const el = $id(id) as HTMLInputElement | null;
+  if (!el) continue;
+  if (isSensitiveKey(id)) {
+    if (loadedOrEditedKeys.has(id)) {
+      el.value = String(settings[id] ?? "");
+    } else {
+      el.value = "";
+      if (configuredKeys.has(id)) el.placeholder = "Saved (select provider to load, or type to replace)";
+    }
+    el.addEventListener("input", () => loadedOrEditedKeys.add(id));
+  } else {
+    el.value = String(settings[id] ?? "");
+  }
 }
 
 ($id("suggestUserPrompt") as HTMLInputElement).checked = settings.suggestUserPrompt !== false;
@@ -169,30 +188,56 @@ function val(id: string): string {
   return ($id(id) as HTMLInputElement | HTMLSelectElement | null)?.value.trim() || "";
 }
 
+function hasKey(key: SensitiveKey): boolean {
+  return loadedOrEditedKeys.has(key) ? Boolean(val(key)) : configuredKeys.has(key);
+}
+
+function ensureSelectedKeysLoaded() {
+  const selected = selectedKeyNames({
+    provider: asProviderId(val("provider")),
+    webSearchEnabled: ($id("webSearchEnabled") as HTMLInputElement).checked,
+    webSearchProvider: asWebSearchProvider(val("webSearchProvider") || "none"),
+    decisionProvider: asDecisionProvider(val("decisionProvider") || "none"),
+  });
+  for (const key of selected) {
+    if (loadedOrEditedKeys.has(key) || !configuredKeys.has(key) || loadingKeys.has(key)) continue;
+    loadingKeys.add(key);
+    void loadKey(key)
+      .then((decrypted) => {
+        const el = $id(key) as HTMLInputElement | null;
+        if (el && !loadedOrEditedKeys.has(key)) el.value = decrypted;
+        loadedOrEditedKeys.add(key);
+        refreshVisibility();
+      })
+      .finally(() => loadingKeys.delete(key));
+  }
+}
+
 function refreshVisibility() {
+  ensureSelectedKeysLoaded();
   const llm = val("provider");
   for (const el of document.querySelectorAll<HTMLElement>("[data-llm-panel]")) {
     el.hidden = el.dataset.llmPanel !== llm;
   }
-  setBadge("badge-llm-gemini", Boolean(val("geminiApiKey")));
-  setBadge("badge-llm-openai", Boolean(val("openaiApiKey")));
+  setBadge("badge-llm-gemini", hasKey("geminiApiKey"));
+  setBadge("badge-llm-openai", hasKey("openaiApiKey"));
   setBadge("badge-llm-custom", Boolean(val("customBaseUrl")));
 
   const web = val("webSearchProvider");
   for (const el of document.querySelectorAll<HTMLElement>("[data-web-panel]")) {
     el.hidden = el.dataset.webPanel !== web;
   }
-  setBadge("badge-web-tavily", Boolean(val("tavilyApiKey")), true);
-  setBadge("badge-web-firecrawl", Boolean(val("firecrawlApiKey")));
-  setBadge("badge-web-tinyfish", Boolean(val("tinyfishApiKey")));
+  setBadge("badge-web-tavily", hasKey("tavilyApiKey"), true);
+  setBadge("badge-web-firecrawl", hasKey("firecrawlApiKey"));
+  setBadge("badge-web-tinyfish", hasKey("tinyfishApiKey"));
 
   const dec = val("decisionProvider");
   for (const el of document.querySelectorAll<HTMLElement>("[data-decision-panel]")) {
     el.hidden = el.dataset.decisionPanel !== dec;
   }
-  setBadge("badge-dec-jev", Boolean(val("jevApiKey")));
-  setBadge("badge-dec-gemini", Boolean(val("geminiApiKey")));
-  setBadge("badge-dec-openai", Boolean(val("openaiApiKey")));
+  setBadge("badge-dec-jev", hasKey("jevApiKey"));
+  setBadge("badge-dec-gemini", hasKey("geminiApiKey"));
+  setBadge("badge-dec-openai", hasKey("openaiApiKey"));
 }
 
 form.addEventListener("input", refreshVisibility);
@@ -227,8 +272,18 @@ form.onsubmit = async (event: SubmitEvent) => {
   for (const id of fields) {
     const el = $id(id);
     if (!el) continue;
-    if (id === "maxWebResults") patch.maxWebResults = Math.min(10, Math.max(1, Number(el.value) || 5));
-    else patch[id] = el.value.trim();
+    if (id === "maxWebResults") {
+      patch.maxWebResults = Math.min(10, Math.max(1, Number(el.value) || 5));
+    } else if (isSensitiveKey(id) && !loadedOrEditedKeys.has(id) && el.value.trim() === "") {
+      continue;
+    } else {
+      const trimmed = el.value.trim();
+      patch[id] = trimmed;
+      if (isSensitiveKey(id)) {
+        if (trimmed) configuredKeys.add(id);
+        else configuredKeys.delete(id);
+      }
+    }
   }
   await saveSettings(patch);
   saveStatus.textContent = "Saved.";

@@ -9,7 +9,7 @@ export const VAULT_DB_NAME = "webmcp_darshan_secure_vault";
 
 export type SizeKind = "exact" | "estimate" | "unavailable";
 export interface StoreSize {
-  id: "sessions" | "vault" | "local" | "session" | "archive";
+  id: "sessions" | "miscellaneous" | "session" | "archive";
   label: string;
   bytes: number | null;
   kind: SizeKind;
@@ -112,14 +112,7 @@ export async function measureMemory(deps: MeasureDeps): Promise<MemoryReport> {
   }
   const stores: StoreSize[] = [
     { id: "sessions", label: `Saved conversations and their ontologies (IndexedDB ${SESSIONS_DB_NAME})`, bytes: sessions, kind: sessions === null ? "unavailable" : "estimate", note: "from the stored rows; the browser adds its own overhead" },
-    {
-      id: "vault",
-      label: `Key that decrypts the API keys (IndexedDB ${VAULT_DB_NAME})`,
-      bytes: null,
-      kind: "unavailable",
-      note: "the browser does not report the size of one IndexedDB database, and this key cannot be read out; it is counted in the browser's estimate below",
-    },
-    { id: "local", label: "API keys (encrypted) and settings (chrome.storage.local)", bytes: local, kind: local === null ? "unavailable" : "exact" },
+    { id: "miscellaneous", label: "Miscellaneous", bytes: local, kind: local === null ? "unavailable" : "exact" },
     { id: "session", label: "Pause state and recently active tabs (chrome.storage.session)", bytes: session, kind: session === null ? "unavailable" : "exact" },
     { id: "archive", label: `Archive of deleted sessions (OPFS ${ARCHIVE_NAME})`, bytes: archive, kind: archive === null ? "unavailable" : archiveKind },
   ];
@@ -145,6 +138,8 @@ export function sizeText(s: Pick<StoreSize, "bytes" | "kind">): string {
 export interface DeleteDeps {
   /** The tickbox. Nothing is deleted unless it is selected. */
   confirmed: boolean;
+  /** Whether to also delete the OPFS archive of deleted sessions. */
+  includeArchive?: boolean;
   clearSessions: () => Promise<void>;
   /** Deletes the whole archive folder; no copy is kept. */
   deleteArchive: () => Promise<void>;
@@ -175,9 +170,13 @@ export async function deleteAllMemory(deps: DeleteDeps): Promise<DeleteResult> {
     }
   };
   await step("saved conversations with their ontologies, learning paths, token usage, study questions and profiles", deps.clearSessions);
-  await step("the archive of deleted sessions", deps.deleteArchive);
+  if (deps.includeArchive) {
+    await step("the archive of deleted sessions", deps.deleteArchive);
+  }
   await step("the list of recently active tabs", () => deps.sessionArea.remove([TAB_HISTORY_KEY, EXTENSION_TABS_KEY]));
-  const kept = "API keys, the key that decrypts them, every setting and the pause state of each tab were kept.";
+  const kept = deps.includeArchive
+    ? "API keys, the key that decrypts them, every setting and the pause state of each tab were kept."
+    : "The archive of deleted sessions (OPFS), API keys, the key that decrypts them, every setting and the pause state of each tab were kept.";
   const notice = failed.length
     ? `Not everything was deleted. ${failed.map((f) => `Could not delete ${f.part}: ${f.reason}.`).join(" ")}${deleted.length ? ` Deleted: ${deleted.join("; ")}.` : ""} ${kept}`
     : `Deleted: ${deleted.join("; ")}. The chat in an open side panel was cleared. ${kept}`;

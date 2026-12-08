@@ -42,7 +42,7 @@ async function updateBadge(tabId: number) {
   chrome.action.setBadgeText({ text: "", tabId });
   chrome.action.setBadgeBackgroundColor({ color: "#2563eb" });
   const { origins } = await getFrameOrigins(tab.id);
-  const { includeCrossOriginTools } = await loadSettings();
+  const { includeCrossOriginTools } = await loadSettings({ decrypt: "none" });
   const fromOrigins = includeCrossOriginTools ? origins : undefined;
   chrome.tabs
     .sendMessage(tabId, { action: "LIST_TOOLS", fromOrigins }, { frameId: 0 })
