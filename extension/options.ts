@@ -2,6 +2,7 @@ import { initGraphSection } from "./darshan_kgraph/options/graph-section.ts";
 import { initArchiveSection } from "./darshan_kgraph/options/archive-section.ts";
 import { initSessionViewSection } from "./darshan_kgraph/options/session-view-section.ts";
 import { initMemorySection } from "./darshan_kgraph/options/memory-section.ts";
+import { initHelpSection } from "./darshan_kgraph/options/help-section.ts";
 import { initSessionsSection } from "./darshan_kgraph/options/sessions-section.ts";
 import { initPageTabs, setPageTabDisabled } from "./darshan_kgraph/options/page-tabs.ts";
 import { optionsBus } from "./darshan_kgraph/options/bus.ts";
@@ -438,6 +439,7 @@ initGraphSection(document);
 initArchiveSection(document);
 initSessionViewSection(document);
 initMemorySection(document);
+initHelpSection(document);
 initPageTabs(document);
 const syncGraphTab = (id: string | null) =>
   setPageTabDisabled(document, "graph", !id, "Select a session on the Sessions tab first");

@@ -138,7 +138,7 @@ const record = (sid, n = 3, extra = {}) => ({ version: 1, sessionId: sid, topics
 {
   const html = readFileSync("extension/options.html", "utf8");
   const tabs = [...html.matchAll(/data-page-tab="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(tabs, ["Settings", "Sessions", "Graph", "Session view", "Archive", "Memory"]);
+  assert.deepEqual(tabs, ["Settings", "Sessions", "Graph", "Session view", "Archive", "Memory", "Help"]);
   const section = html.slice(html.indexOf('id="page-session-view"'), html.indexOf('id="page-archive"'));
   for (const id of ["svHost", "svDetails", "svThreshold", "svZoomIn", "svExpandBtn", "svOne", "svBack", "svOneHost", "sv1tab-details", "sv1tab-topics", "sv1tab-glossary"]) assert.ok(section.includes(`id="${id}"`), id);
   assert.match(section, /id="svThreshold"[^>]*min="0" max="1" step="0.05"/);

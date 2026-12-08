@@ -543,6 +543,20 @@
         </div>
       </section>
 
+      <!-- Help: short, searchable directions (topics in darshan_kgraph/options/help-content.ts); the full guide is UserManual.md -->
+      <section id="page-help" class="page-tabpanel" role="tabpanel" data-page-tab="Help" hidden>
+        <h2>Help</h2>
+        <form id="helpSearchForm" class="help-search" role="search">
+          <label for="helpSearch" class="visually-hidden">Search help</label>
+          <input type="search" id="helpSearch" placeholder="Search help, for example: key, pause, graph" autocomplete="off" />
+          <button type="submit" id="helpSearchBtn">Search</button>
+          <button type="button" id="helpClearBtn" class="secondary">Clear</button>
+        </form>
+        <p id="helpStatus" class="field-hint" role="status" aria-live="polite"></p>
+        <div id="helpTopics" class="help-topics"></div>
+        <p class="field-hint">Need more detail? Read the <a id="helpManualLink" target="_blank" rel="noopener noreferrer">User Manual</a>, a step-by-step guide written for everyone.</p>
+      </section>
+
       <footer class="settings-legal-notice">
         By using WebMCP Darshan, you accept the <a href="terms.html" target="_blank" rel="noopener noreferrer">Terms of Service</a> &amp; <a href="privacy.html" target="_blank" rel="noopener noreferrer">Privacy Policy</a>. Words sent to dictionary look-ups go to api.dictionaryapi.dev and expressions to api.mathjs.org. AI outputs and tool executions are probabilistic; users bear sole responsibility for approving page mutations. <strong>Do not use on banking or other financial sites, or on sensitive government, federal or sovereign sites.</strong>
       </footer>

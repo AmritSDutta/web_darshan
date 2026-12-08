@@ -5,6 +5,8 @@ WebMCP Darshan is a local Chrome extension for discovering and running `document
 > [!WARNING]
 > **Sensitive sites.** Do not use WebMCP Darshan on sensitive sites, such as online banking, payment, brokerage or other financial sites, or sensitive government, federal or sovereign sites (for example tax, identity, health-record, defence or classified portals). Content from a page you use it on can be sent to the AI and web services you selected. On such sites, close the side panel or press Pause for the tab.
 
+New to the extension? Read the [User Manual](UserManual.md), a plain-language guide for everyone. The options page also has a searchable **Help** tab.
+
 The repository also contains a small local playground site. The playground includes a WebMCP polyfill, so the extension can be tested without relying on browser-native WebMCP support.
 
 ## Features
@@ -43,6 +45,7 @@ The repository also contains a small local playground site. The playground inclu
   - **Site grouping**: each session remembers the root address of its page (for example `https://en.wikipedia.org`, never the full address); the Sessions tab lists the sessions of the site you are on first
   - **Memory** tab: shows how much each store holds (saved conversations, miscellaneous, `chrome.storage.session` and the archive) and the total; a size the browser does not report exactly is marked as an estimate, and one it cannot read is shown as not available. Its button **Delete all conversations and memory**, which works only after its tickbox is selected, deletes every saved conversation with its ontology, learning path, token usage, study questions and profile, the whole archive of deleted sessions (no copy is kept first, unlike "Clear saved conversations"), the list of recently active tabs and the chat in an open side panel. It keeps the API keys, the key that decrypts them, every setting and the pause state of each tab.
   - **Session view** tab: a graph of all live and archived sessions linked by word overlap, and a read-only screen for each one
+- **Help** tab (last on the options page): short how-to topics with a search box (case and accents ignored, every word must match, matches marked); the full guide is [`UserManual.md`](UserManual.md)
 - **Persona** (Settings, Additional Settings): Technologist (default), General or Student. Every prompt except the decision model's lives in `extension/prompts/`, starts with the persona's lines and carries the month and year, not the exact date
 - Local playground with sample tools such as `get_page_info`, `append_note`, `set_theme`, `increment_counter`, and `search_catalog`
 
