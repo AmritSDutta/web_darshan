@@ -1711,3 +1711,19 @@ body.options-body[data-active-tab] .container { padding: 12px 28px 24px; }
 .archive-list, .archive-results { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
 .archive-item { display: flex; flex-direction: column; gap: 0.1rem; padding: 0.45rem 0.7rem; border: 1px dashed var(--line); border-radius: 8px; }
 .archive-danger { margin-top: 1.25rem; }
+
+/* Options page: Session view. About three quarters graph, one quarter details; one column on narrow screens. */
+.sv-root .sv-main { grid-template-columns: minmax(0, 3fr) minmax(260px, 1fr); }
+@media (max-width: 960px) { .sv-root .sv-main { grid-template-columns: minmax(0, 1fr); } }
+.sv-root[hidden] { display: none; }
+.sv-slider { width: 180px; accent-color: var(--accent); }
+.sv-root .kg-control output { font-variant-numeric: tabular-nums; margin-left: 0.3rem; color: var(--text); }
+.sv-root .kg-head { align-items: center; }
+.sv-words { margin: 0 0 0.8rem; color: var(--muted); }
+/* Live solid, archived dashed: the difference does not rely on colour. */
+.sv-archived .sv-shape { stroke-dasharray: 5 4; }
+.sv-live .sv-shape { stroke-dasharray: none; }
+.sv-active-ring { stroke: var(--text); stroke-width: 2; }
+.sv-count { fill: var(--text); font-size: 12px; }
+.sv-edge { stroke: var(--muted); }
+.sv-root .sv-score { font-size: 10px; opacity: 1; }

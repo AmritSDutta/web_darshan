@@ -1,5 +1,6 @@
 import { initGraphSection } from "./darshan_kgraph/options/graph-section.ts";
 import { initArchiveSection } from "./darshan_kgraph/options/archive-section.ts";
+import { initSessionViewSection } from "./darshan_kgraph/options/session-view-section.ts";
 import { initSessionsSection } from "./darshan_kgraph/options/sessions-section.ts";
 import { initPageTabs } from "./darshan_kgraph/options/page-tabs.ts";
 import { warnIfStale } from "./build-check.ts";
@@ -370,5 +371,6 @@ if (testConnectionBtn) {
 initSessionsSection(document);
 initGraphSection(document);
 initArchiveSection(document);
+initSessionViewSection(document);
 initPageTabs(document);
 void warnIfStale(document, "options.html");

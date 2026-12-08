@@ -192,13 +192,13 @@ Phase 3 needs the session profiles and the archive from Phase 2, and uses no emb
 
 **Entry**
 
-1. The options page SHALL have a **Session view** entry that opens a large popup or a full-page section. It SHALL close with ✕ or Escape (when a popup).
+1. The options page SHALL have a **Session view** entry that opens a large popup or a full-page section. It SHALL close with ✕ or Escape (when a popup). In 3.0.0 it is a full-page tab, between Graph and Archive.
 
 **All-sessions screen**
 
 2. The layout SHALL be about three quarters graph on the left and one quarter details panel on the right, and one column on narrow screens.
 3. There SHALL be one node per session:
-   - live sessions from IndexedDB, including ones with an ontology but no profile yet (their profile is computed from the saved ontology for this view);
+   - live sessions from IndexedDB, including ones with an ontology but no profile yet (their profile is computed from the saved ontology for this view); live sessions with neither an ontology nor a profile are not shown, and the view says how many;
    - archived sessions from the archive, always shown here, whatever the Session search setting.
 4. Node size SHALL follow the session's topic count. Live sessions are solid, archived sessions are dashed, and the active session is marked.
 5. Two sessions SHALL be linked when the Jaccard similarity of their profiles is at least the **link threshold**. Each link SHALL be labelled with its score. There SHALL be no cosine option and no embedding data in this view.
