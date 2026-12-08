@@ -7,6 +7,8 @@ description: Overview of the dependency-free Chrome extension and playground for
 
 WebMCP Darshan is a dependency-free Chrome Manifest V3 extension designed to discover, inspect, and execute tools exposed via `document.modelContext` on active web pages. It bridges browser-embedded tools to modern Large Language Models (LLMs) through manual execution and multi-turn text conversations.
 
+> **Sensitive sites.** Do not use WebMCP Darshan on sensitive sites, such as online banking, payment, brokerage or other financial sites, or sensitive government, federal or sovereign sites (for example tax, identity, health-record, defence or classified portals). Content from a page you use it on can be sent to the AI and web services you selected. On such sites, close the side panel or press Pause for the tab.
+
 The repository includes a local playground environment with a WebMCP polyfill, allowing developers to test tool interactions without waiting for browser-native WebMCP rollouts.
 
 ## Key Capabilities
@@ -22,6 +24,7 @@ The repository includes a local playground environment with a WebMCP polyfill, a
 - **Built-in Page Reading, Web Search & Decision Models**: Includes `builtin_read_page` (via `chrome.scripting.executeScript`), single-provider web search (Tavily, Firecrawl, TinyFish) with an egress approval guard, and typed decision models (`builtin_decide` via Gemini or OpenAI, with a Jev adapter kept in code but hidden from the Options UI).
 - **Keyless Dictionary & Calculator**: `builtin_define_word` (via `api.dictionaryapi.dev`) and `builtin_calculate` (via `api.mathjs.org`) need no API key and are capped per turn.
 - **Safe Markdown Replies**: Renders assistant responses using `markdown-it`'s token stream (`html: false`, zero `innerHTML`) bundled via `esbuild`.
+- **Session Ontology, Learning Path and Archive (3.0.0)**: Saved conversations per session, an ontology and learning path built on the options page (Sessions and Graph tabs), study questions with reading links, read-only side panel tools over an in-memory RelateDB mirror, past-session search without embeddings, an archive of deleted sessions in OPFS, and a Session view of all sessions. See [Session Ontology](/kgraph).
 - **In-Page Visibility Banner & Pause/Resume**: Draws an isolated Shadow DOM banner (`extension/page-banner.ts`) on the active tab when visible, with a per-tab **⏸ / ▶** header toggle (`extension/pause.ts`) to pause page reading and page tools on demand.
 
 ## System Topology

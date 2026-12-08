@@ -1,6 +1,6 @@
 # Terms of Service
 
-**Effective:** December 4, 2026 · **Contact:** <https://github.com/AmritSDutta/webmcp_darshan/issues>
+**Effective:** December 8, 2026 · **Contact:** <https://github.com/AmritSDutta/webmcp_darshan/issues>
 
 This file is the public copy of [`extension/terms.html`](extension/terms.html), which ships with the extension. Keep the two in step.
 
@@ -9,6 +9,7 @@ This file is the public copy of [`extension/terms.html`](extension/terms.html), 
 - WebMCP Darshan has no servers. The Maintainer receives nothing you type, read or run. See the [Privacy Policy](PRIVACY.md).
 - Your prompts, page content and tool results go from your browser to the AI and web services that you choose, under your own accounts and keys.
 - AI output can be wrong, and the Extension can run tools that change web pages. You use it at your own risk and you answer for everything you approve.
+- **Sensitive sites.** Do not use WebMCP Darshan on sensitive sites, such as online banking, payment, brokerage or other financial sites, or sensitive government, federal or sovereign sites (for example tax, identity, health-record, defence or classified portals). Content from a page you use it on can be sent to the AI and web services you selected. On such sites, close the side panel or press Pause for the tab.
 - The Software is proprietary. It is licensed for your personal use only, not sold, and may not be copied, redistributed or repackaged.
 - By downloading, installing, loading unpacked, enabling or using it, you agree to these Terms. If you do not agree, do not use it, and remove it.
 
@@ -57,6 +58,7 @@ You act on your own behalf and at your own risk. Using the Software creates no a
 
 - **Keys and charges.** You bring your own API keys. You are solely responsible for every charge, token, quota, suspension or rate limit on your provider accounts, including those caused by loops, errors or another person using a key. Set spending limits with each provider, keep keys secret, and remove a key that you think is exposed.
 - **Your device.** Keys are encrypted at rest with AES-GCM-256 using a non-extractable key in your browser, but that protection depends on your operating system and browser profile. Do not store keys on shared, public or untrusted devices.
+- **Sensitive sites.** Do not use WebMCP Darshan on sensitive sites, such as online banking, payment, brokerage or other financial sites, or sensitive government, federal or sovereign sites (for example tax, identity, health-record, defence or classified portals). Content from a page you use it on can be sent to the AI and web services you selected. On such sites, close the side panel or press Pause for the tab. If you use it on such a site anyway, you do so entirely at your own risk.
 - **Content and law.** You are responsible for the content you process, for having the right to process it, for following the terms of every website and service you use with the Software (including the Chrome Web Store, Google, OpenAI and your search providers), and for following the laws that apply to you. Do not use the Software to break a law, a site's terms or another person's rights, or to harm anyone.
 - **Other people's personal data.** If you use the Software with personal data of other people, you decide why and how it is processed. You are solely responsible for every duty that applies to the person who decides that, including notice, consent, security and breach duties under the Digital Personal Data Protection Act, 2023 (India) and any other law that applies. The Maintainer does not process that data, is not your processor, and keeps no logs.
 
