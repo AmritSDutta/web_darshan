@@ -225,21 +225,25 @@
           <h2 id="additional-settings-title">Additional Settings</h2>
           <fieldset class="radio-group">
             <legend>Persona</legend>
-            <label class="check"><input type="radio" name="persona" value="technologist" /> Technologist</label>
-            <label class="check"><input type="radio" name="persona" value="general" /> General</label>
-            <label class="check"><input type="radio" name="persona" value="student" /> Student</label>
+            <div class="radio-row">
+              <label class="check"><input type="radio" name="persona" value="technologist" /> Technologist</label>
+              <label class="check"><input type="radio" name="persona" value="general" /> General</label>
+              <label class="check"><input type="radio" name="persona" value="student" /> Student</label>
+            </div>
             <p class="field-hint">Every prompt the extension sends (except the decision model's) starts with a couple of lines written for this reader. Technologist is the default.</p>
           </fieldset>
           <fieldset class="radio-group">
             <legend>Highlight related content on the page</legend>
-            <label class="check">
-              <input type="radio" name="highlightMode" value="local" />
-              Without AI
-            </label>
-            <label class="check">
-              <input type="radio" name="highlightMode" value="llm" />
-              With the AI model
-            </label>
+            <div class="radio-row">
+              <label class="check">
+                <input type="radio" name="highlightMode" value="local" />
+                Without AI
+              </label>
+              <label class="check">
+                <input type="radio" name="highlightMode" value="llm" />
+                With the AI model
+              </label>
+            </div>
             <p id="highlightModeHint" class="field-hint" aria-live="polite"></p>
           </fieldset>
           <fieldset class="radio-group">

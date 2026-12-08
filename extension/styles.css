@@ -1462,6 +1462,17 @@ body.doc-body {
   margin: 0.15rem 0 0;
 }
 
+.radio-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
+  align-items: center;
+}
+
+.radio-row label {
+  margin: 0;
+}
+
 .options-head {
   display: flex;
   align-items: center;
