@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { parseHTML } from "linkedom";
 
-import { buildModel, defaultFilters, hasPath, topicDetails, neighborIds } from "../extension/darshan_kgraph/view/model.ts";
+import { buildModel, defaultFilters, hasPath, topicDetails, neighborIds, pathNumbers, stepText } from "../extension/darshan_kgraph/view/model.ts";
 import { ringsLayout } from "../extension/darshan_kgraph/view/layouts/rings.ts";
 import { forceLayout } from "../extension/darshan_kgraph/view/layouts/force.ts";
 import { layouts, features, resolveId, resolveFeatures } from "../extension/darshan_kgraph/view/registry.ts";
@@ -256,13 +256,59 @@ const big = () => {
     assert.ok(ratio(t.text, t.panel) >= 4.5, `${name}: label text on the graph background`);
     assert.ok(ratio(t.muted, t.panel) >= 3, `${name}: relation lines on the graph background`);
     assert.ok(ratio(t.accent, t.panel) >= 3, `${name}: highlighted relations and plain topic outlines`);
-    for (const s of ["covered", "missed", "next"]) {
+    for (const s of ["covered", "missed", "next", "unknown"]) {
       const fill = mix(pal[s], t.panel, p);
       assert.ok(ratio(pal[s], fill) >= 4.5, `${name}: ${s} letter on its topic fill (${ratio(pal[s], fill).toFixed(2)})`);
       assert.ok(ratio(pal[s], t.panel) >= 3, `${name}: ${s} outline on the graph background`);
     }
   }
   console.log("  PASS: label, line and status-letter contrast in every theme.");
+}
+
+// 9. Unknown unknowns in the view, and 1..N numbers on the learning path.
+{
+  const r = record();
+  r.topics.push(topic("Light Saturation", "general", { status: "unknown_unknown", onPath: true, why: "Nobody mentions that light stops helping." }));
+  r.path.steps.push({ from: "glucose", to: "light-saturation" });
+  const f = defaultFilters();
+  assert.ok(f.statuses.includes("unknown_unknown"), "the status filter offers unknown unknowns");
+  f.statuses = ["unknown_unknown"];
+  assert.deepEqual(buildModel(r, "ontology", f).nodes.map((n) => n.id), ["light-saturation"]);
+  const d = topicDetails(r, "light-saturation");
+  assert.equal(d.why, "Nobody mentions that light stops helping.");
+  assert.equal(d.statusText, "Unknown unknown");
+
+  const numbers = pathNumbers(r);
+  for (const s of r.path.steps) assert.ok(numbers.get(s.from) < numbers.get(s.to), `${s.from} is numbered before ${s.to}`);
+  const shuffled = { ...r, path: { ...r.path, steps: [...r.path.steps].reverse() } };
+  assert.deepEqual([...pathNumbers(shuffled)], [...numbers], "numbering does not depend on the order of the saved steps");
+  assert.equal(numbers.get("atoms"), 1, "the missed prior topic is the suggested start");
+  const N = numbers.size;
+  assert.equal(stepText(1, N), `Step 1 of ${N} (Suggested start)`);
+  assert.equal(stepText(N, N), `Step ${N} of ${N} (Suggested end)`);
+  assert.equal(stepText(2, N), `Step 2 of ${N}`);
+  assert.match(topicDetails(r, "atoms").stepText, /Step 1 of \d+ \(Suggested start\)/);
+
+  const { document } = parseHTML("<!doctype html><div id='h'></div>");
+  const host = document.getElementById("h");
+  const model = buildModel(r, "path", defaultFilters());
+  assert.equal(model.stepCount, N);
+  const renderer = createSvgRenderer(host, { onSelect() {}, onAnchor() {}, onCursor() {} });
+  renderer.render({ model, positions: ringsLayout(model), view: "path", selectedId: null, anchorId: null, cursorId: null, features: { interactive: true, statusColours: true }, zoom: 1, restoreFocus: false });
+  const svg = host.querySelector("svg");
+  const uu = svg.querySelector('[data-id="light-saturation"]');
+  assert.ok(uu.getAttribute("class").includes("kg-tone-unknown_unknown"), "a distinct tone class (dashed outline in CSS)");
+  assert.equal(uu.querySelector(".kg-badge").textContent, "?", "the ? letter");
+  assert.deepEqual([...svg.querySelectorAll(".kg-step-num")].map((t) => Number(t.textContent)).sort((a, b) => a - b), Array.from({ length: N }, (_, k) => k + 1), "every node shows its 1..N number");
+  assert.match(svg.querySelector('[data-id="atoms"]').getAttribute("aria-label"), /Step 1 of \d+ \(Suggested start\)/);
+  const last = [...numbers].find(([, n]) => n === N)[0];
+  assert.match(svg.querySelector(`[data-id="${last}"]`).getAttribute("aria-label"), new RegExp(`Step ${N} of ${N} \\(Suggested end\\)`));
+  assert.ok(svg.querySelector(".kg-step-start") && svg.querySelector(".kg-step-end"));
+  renderer.render({ model: buildModel(r, "ontology", defaultFilters()), positions: ringsLayout(buildModel(r, "ontology", defaultFilters())), view: "ontology", selectedId: null, anchorId: null, cursorId: null, features: { interactive: true, statusColours: true }, zoom: 1, restoreFocus: false });
+  assert.equal(host.querySelectorAll(".kg-step-num").length, 0, "numbers only in the Learning path view");
+  const css = readFileSync("extension/styles.css", "utf8");
+  assert.match(css, /\.kg-tone-unknown_unknown \.kg-shape \{ stroke-dasharray/);
+  console.log("  PASS: unknown unknowns have a tone, ? letter, dashed outline, filter and why; path nodes show 1..N with start and end.");
 }
 
 console.log("\nALL GRAPH VIEW TESTS PASSED!");

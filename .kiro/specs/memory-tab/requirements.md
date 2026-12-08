@@ -18,5 +18,9 @@ Raised by the maintainer on 2026-12-09 (REVIEW-3-0-0, added requirement). Shippe
 7. **Text.** `README.md`, `docs/kgraph.mdx`, `PRIVACY.md` and `extension/privacy.html` name the Memory tab and the button and say what it keeps.
 8. **Check.** `tests/memory.test.mjs` (hermetic, fake IndexedDB and storage areas, the real vault code): without the tickbox nothing is deleted; with it the conversations, the archive and the tab list are gone, and the API keys (still decrypting), the vault key (row checked in IndexedDB), the settings and the pause state remain. It also checks a failed part, the size kinds and that measuring creates no database.
 
+## Changed after PR 17 (maintainer commit `8aeaca1`)
+- The vault row is gone; `chrome.storage.local` is listed as "Miscellaneous".
+- The archive is deleted only when a second tickbox, "Also delete the archive of deleted sessions (OPFS)", off by default, is selected; otherwise it is kept and the notice says so.
+
 ## Also in PR 17
 Side panel: the tool call and tool result bubbles are thinner (smaller type, regular weight, lighter border and padding).

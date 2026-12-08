@@ -9,6 +9,8 @@ export interface GNode {
   origin: Origin;
   status?: TopicStatus;
   onPath?: boolean;
+  /** Learning path view: 1..N position from the suggested start. */
+  step?: number;
 }
 
 export type EdgeType = RelationType | "LEADS_TO";
@@ -25,6 +27,8 @@ export interface GEdge {
 
 export interface GraphModel {
   nodes: GNode[];
+  /** Learning path view: the number of numbered steps (N). */
+  stepCount?: number;
   edges: GEdge[];
   mainTopic?: string;
 }

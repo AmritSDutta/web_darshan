@@ -7,7 +7,10 @@ import { runPathStep } from "../extension/darshan_kgraph/core/path.ts";
 import { summarizeOntology, NO_ONTOLOGY_TEXT } from "../extension/darshan_kgraph/core/summary.ts";
 import { validateRecord } from "../extension/darshan_kgraph/core/record.ts";
 import { KgraphStepError } from "../extension/darshan_kgraph/core/errors.ts";
-import { MAX_TOPICS } from "../extension/darshan_kgraph/core/limits.ts";
+import { MAX_TOPICS, MAX_UNKNOWN_UNKNOWNS, COHESION_CUTOFF } from "../extension/darshan_kgraph/core/limits.ts";
+import { orderPath } from "../extension/darshan_kgraph/core/order.ts";
+import { cohesionGate, keepsCandidate } from "../extension/darshan_kgraph/core/path.ts";
+import { createDecide } from "../extension/darshan_kgraph/runtime-factory.ts";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 console.log("Running darshan_kgraph learning path tests...\n");
@@ -124,6 +127,92 @@ const run = (rt, record, opts = {}) => runPathStep({ record, runtime: rt, prompt
   assert.match(text, /Key relations: Chlorophyll PART_OF Photosynthesis/);
   assert.equal(summarizeOntology(rec), text, "deterministic");
   console.log("  PASS: summary text.");
+}
+
+// 6. Unknown unknowns: status, why, cap of 3, joined only to a covered topic of the ontology.
+{
+  const uu = (label, why = `Because ${label} is never named.`) => ({ label, definition: `${label} def`, status: "unknown_unknown", why });
+  const rt = scripted({
+    statuses: [{ topic: "Photosynthesis", status: "covered" }, { topic: "Chlorophyll", status: "covered" }, { topic: "Glucose", status: "unknown_unknown" }],
+    newTopics: [uu("Light Saturation"), uu("Photorespiration"), uu("No Why", ""), uu("Stomatal Limits"), uu("Fourth Unknown"), uu("Joined To New"), { label: "Atoms", definition: "d", status: "missed_prior" }],
+    steps: [
+      { from: "Photosynthesis", to: "Light Saturation" },
+      { from: "Photosynthesis", to: "Photorespiration" },
+      { from: "Stomatal Limits", to: "Chlorophyll" },
+      { from: "Fourth Unknown", to: "Photosynthesis" },
+      { from: "Atoms", to: "Chlorophyll" },
+      { from: "Atoms", to: "Joined To New" },
+      { from: "Light Saturation", to: "Glucose" },
+    ],
+  });
+  const r = await run(rt, baseRecord());
+  const by = Object.fromEntries(r.record.topics.map((t) => [t.id, t]));
+  const unknowns = r.record.topics.filter((t) => t.status === "unknown_unknown");
+  assert.deepEqual(unknowns.map((t) => t.id).sort(), ["light-saturation", "photorespiration", "stomatal-limits"], `at most ${MAX_UNKNOWN_UNKNOWNS}; no "why", over the cap, or joined to a new topic are dropped`);
+  assert.equal(by["light-saturation"].why, "Because Light Saturation is never named.");
+  assert.equal(by["light-saturation"].origin, "general");
+  assert.equal(by["glucose"].status, undefined, "an existing topic cannot become an unknown unknown");
+  assert.ok(!r.record.path.steps.some((s) => s.from === "light-saturation" && s.to === "glucose"), "an unknown unknown is joined only to a covered topic");
+  assert.ok(r.notes.some((n) => /unknown unknown\(s\) were dropped/.test(n)));
+  assert.ok(validateRecord(r.record).ok);
+  assert.match(rt.calls[0].system, /propose 0 to 3/, "the prompt asks for 0 to 3, filled from the limit");
+  assert.match(rt.calls[0].system, /Zero is valid and preferred/);
+  assert.equal(rt.calls.length, 1, "no extra language model call");
+  const none = await run(scripted({ statuses: [{ topic: "Photosynthesis", status: "covered" }], steps: [] }), baseRecord());
+  assert.equal(none.record.topics.filter((t) => t.status === "unknown_unknown").length, 0, "zero unknown unknowns is valid");
+  console.log("  PASS: unknown unknowns: new only, one-sentence why, at most 3, joined to a covered topic, no extra call.");
+}
+
+// 7. Cohesion gate: decision model keeps cohesive ones, drops tangential or unsure ones with their steps, never fails the run.
+{
+  const proposal = {
+    statuses: [{ topic: "Photosynthesis", status: "covered" }],
+    newTopics: [{ label: "Light Saturation", definition: "d", status: "unknown_unknown", why: "w" }, { label: "Plate Tectonics", definition: "d", status: "unknown_unknown", why: "w" }, { label: "Photorespiration", definition: "d", status: "unknown_unknown", why: "w" }],
+    steps: [{ from: "Photosynthesis", to: "Light Saturation" }, { from: "Photosynthesis", to: "Plate Tectonics" }, { from: "Photosynthesis", to: "Photorespiration" }],
+  };
+  const asked = [];
+  const answers = { "Light Saturation": { answer: "cohesive", confidence: 0.9 }, "Plate Tectonics": { answer: "tangential", confidence: 0.95 }, Photorespiration: { answer: "cohesive", confidence: 0.5 } };
+  const rt = { ...scripted(proposal), decide: async (q) => { asked.push(q); const k = Object.keys(answers).find((x) => q.prompt.includes(`"${x}"`)); return { answer: answers[k], usage: { inputTokens: 2, outputTokens: 1 } }; } };
+  const r = await run(rt, baseRecord());
+  assert.deepEqual(r.record.topics.filter((t) => t.status === "unknown_unknown").map((t) => t.id), ["light-saturation"], `tangential and below ${COHESION_CUTOFF} are dropped`);
+  assert.ok(!r.record.path.steps.some((s) => s.to === "plate-tectonics" || s.to === "photorespiration"), "and their steps");
+  assert.deepEqual(asked[0].options, ["cohesive", "tangential"]);
+  assert.match(asked[0].prompt, /main topic|"Photosynthesis"/);
+  assert.match(asked[0].prompt, /covered topic "Photosynthesis"/);
+  assert.deepEqual(r.decisionUsage, { calls: 3, tokens: { input: 6, output: 3, total: 9 } }, "decision usage is recorded");
+  assert.equal(keepsCandidate({ answer: "Cohesive" }), true, "no confidence counts as sure");
+  assert.equal(keepsCandidate({ answer: "cohesive", confidence: COHESION_CUTOFF }), true);
+  assert.equal(keepsCandidate({ answer: "cohesive", confidence: 0.69 }), false);
+
+  const failing = { ...scripted(proposal), decide: async () => { throw new Error("decision down"); } };
+  const kept = await run(failing, baseRecord());
+  assert.equal(kept.record.topics.filter((t) => t.status === "unknown_unknown").length, 3, "a failing decision model keeps the candidates as proposed");
+  assert.ok(kept.notes.some((n) => /cohesion check .* failed \(decision down\)/.test(n)));
+  const noDecide = await run(scripted(proposal), baseRecord());
+  assert.equal(noDecide.record.topics.filter((t) => t.status === "unknown_unknown").length, 3, "without a decision model they are kept");
+  assert.equal(noDecide.decisionUsage, undefined);
+  const ac = new AbortController();
+  await assert.rejects(cohesionGate(proposal, baseRecord(), { decide: async () => { ac.abort(); throw new DOMException("aborted", "AbortError"); } }, ac.signal), (e) => e.name === "AbortError", "an abort is not swallowed");
+  assert.equal(createDecide({ decisionProvider: "none" }), undefined, "no decision model set up: no decide");
+  assert.equal(typeof createDecide({ decisionProvider: "gemini", geminiApiKey: "k" }), "function");
+  console.log("  PASS: cohesion gate drops tangential and unsure candidates with their steps, records usage, and falls back.");
+}
+
+// 8. Deterministic topological numbering.
+{
+  const statuses = { a: "covered", b: "missed_prior", c: "cover_next", d: "unknown_unknown", e: "covered", f: undefined };
+  const steps = [{ from: "b", to: "a" }, { from: "d", to: "a" }, { from: "a", to: "c" }, { from: "e", to: "c" }, { from: "f", to: "e" }];
+  const first = orderPath(steps, (id) => statuses[id]);
+  assert.deepEqual(first.nodes, ["b", "d", "a", "f", "e", "c"], "ready ties: missed_prior, unknown_unknown, covered, cover_next, then no status; then id");
+  for (let k = 0; k < 20; k++) {
+    const shuffled = [...steps].sort(() => Math.random() - 0.5);
+    assert.deepEqual(orderPath(shuffled, (id) => statuses[id]).nodes, first.nodes, "same order whatever the input order");
+  }
+  const pos = new Map(first.nodes.map((n, i) => [n, i]));
+  for (const s of steps) assert.ok(pos.get(s.from) < pos.get(s.to), `${s.from} before ${s.to}`);
+  assert.equal(orderPath([{ from: "x", to: "y" }, { from: "y", to: "x" }]), null, "a loop has no order");
+  assert.deepEqual(orderPath([{ from: "b", to: "z" }, { from: "a", to: "z" }]).nodes, ["a", "b", "z"], "same status: by id");
+  console.log("  PASS: Kahn order with status then id tie-breaks is deterministic and keeps every step from before to.");
 }
 
 console.log("\nALL KGRAPH PATH TESTS PASSED!");

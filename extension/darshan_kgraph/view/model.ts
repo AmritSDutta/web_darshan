@@ -1,6 +1,7 @@
 import { fold } from "../core/text.ts";
 import { RELATION_TYPES, TOPIC_STATUSES, type OntologyRecord, type Origin } from "../core/types.ts";
 import { STATUS_INFO } from "./styles.ts";
+import { orderPath } from "../core/order.ts";
 import type { Filters, GEdge, GNode, GraphModel, ViewKind } from "./types.ts";
 
 export function defaultFilters(): Filters {
@@ -45,6 +46,15 @@ export function buildModel(record: OntologyRecord, view: ViewKind, filters: Filt
       edges.push({ id: `${s.from}|LEADS_TO|${s.to}`, from: s.from, to: s.to, type: "LEADS_TO", origin: "path", evidence: "" });
     }
   }
+  if (view === "path") {
+    // Numbers come from the whole saved path, so a filter never renumbers the steps.
+    const numbers = pathNumbers(record);
+    for (const n of nodes) {
+      const k = numbers.get(n.id);
+      if (k) n.step = k;
+    }
+    return { nodes: sortNodes(nodes), edges, stepCount: numbers.size, ...(record.mainTopic && visible.has(record.mainTopic) ? { mainTopic: record.mainTopic } : {}) };
+  }
   return { nodes: sortNodes(nodes), edges, ...(record.mainTopic && visible.has(record.mainTopic) ? { mainTopic: record.mainTopic } : {}) };
 }
 
@@ -61,6 +71,10 @@ export function neighborIds(model: GraphModel, id: string): string[] {
 
 export interface TopicDetails {
   id: string;
+  /** For an unknown unknown: why the learner would not notice it. */
+  why: string;
+  /** Position on the learning path ("Step 2 of 5 ..."), or "" when not on it. */
+  stepText: string;
   label: string;
   originText: string;
   statusText: string;
@@ -79,8 +93,12 @@ export function topicDetails(record: OntologyRecord, id: string): TopicDetails |
     if (r.from === id) relations.push({ direction: "out", typeText: r.type, otherLabel: labels.get(r.to) ?? r.to, evidence: r.evidence });
     else if (r.to === id) relations.push({ direction: "in", typeText: r.type, otherLabel: labels.get(r.from) ?? r.from, evidence: r.evidence });
   }
+  const numbers = pathNumbers(record);
+  const n = numbers.get(t.id);
   return {
     id: t.id,
+    why: t.why ?? "",
+    stepText: n ? stepText(n, numbers.size) : "",
     label: t.label,
     originText: t.origin === "session" ? "Discussed in the session" : "General knowledge",
     statusText: t.status ? STATUS_INFO[t.status].label : "No status",
@@ -88,4 +106,20 @@ export function topicDetails(record: OntologyRecord, id: string): TopicDetails |
     definition: t.definition,
     relations,
   };
+}
+
+/**
+ * The 1..N position of each topic on the learning path, computed from the saved steps and statuses (so saved
+ * records need no migration). 1 is the suggested start and N the suggested end; for every step, from < to.
+ */
+export function pathNumbers(record: OntologyRecord): Map<string, number> {
+  const status = new Map(record.topics.map((t) => [t.id, t.status]));
+  const order = orderPath(record.path?.steps ?? [], (id) => status.get(id));
+  return new Map((order?.nodes ?? []).map((id, i) => [id, i + 1]));
+}
+
+/** "Step 3 of 7", with "(Suggested start)" or "(Suggested end)" at the two ends. */
+export function stepText(n: number, total: number): string {
+  const end = n === 1 ? " (Suggested start)" : n === total ? " (Suggested end)" : "";
+  return `Step ${n} of ${total}${end}`;
 }

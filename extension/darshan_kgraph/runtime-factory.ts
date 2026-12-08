@@ -8,6 +8,8 @@ import { PROVIDERS } from "../storage.ts";
 import type { ExtensionSettings } from "../types.ts";
 import { assertSecureBaseUrl } from "../utils.ts";
 import { activeWebIntegration } from "../web/registry.ts";
+import { decide as decideWith, decisionReady } from "../decision/index.ts";
+import type { TypedAnswer, TypedQuestion } from "./core/types.ts";
 import type { SearchHit } from "./core/types.ts";
 
 type Fetch = typeof fetch;
@@ -135,8 +137,24 @@ export function createSearch(settings: ExtensionSettings): ((query: string, sign
 }
 
 /**
+ * The decision model from the existing Decision model settings, or undefined when none is set up. Used only by
+ * the learning path's cohesion gate for unknown unknowns. Only the question (topic labels and one sentence) is
+ * sent, never the conversation.
+ */
+export function createDecide(settings: ExtensionSettings): ((q: TypedQuestion, signal: AbortSignal) => Promise<{ answer: TypedAnswer }>) | undefined {
+  if (settings.decisionProvider === "none" || !decisionReady(settings)) return undefined;
+  return async (q, signal) => {
+    signal.throwIfAborted();
+    const options = (q.options ?? []).map((value) => ({ value, description: value }));
+    const result = await decideWith({ settings, state: q.prompt, question: { type: "choice", instructions: "Pick the option that fits.", options } });
+    signal.throwIfAborted();
+    return { answer: { answer: String(result.value), ...(typeof result.confidence === "number" ? { confidence: result.confidence } : {}) } };
+  };
+}
+
+/**
  * The runtime for the current Language model settings. `search` comes from the Web search settings and is
- * used only for reading links. `decide` stays undefined: no step uses the decision model.
+ * used only for reading links. `decide` comes from the Decision model settings and is used only by the cohesion gate.
  */
 export function createKgraphRuntime(
   settings: ExtensionSettings,
@@ -145,7 +163,9 @@ export function createKgraphRuntime(
   assertLanguageModelReady(settings);
   const label = providerLabel(settings);
   const search = createSearch(settings);
+  const decide = createDecide(settings);
   return {
+    ...(decide ? { decide } : {}),
     now,
     makeId,
     ...(search ? { search } : {}),
