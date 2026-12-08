@@ -7,7 +7,7 @@ description: How the extension turns a saved conversation into an ontology and a
 
 The `darshan_kgraph` core turns one saved conversation (a **session**) into an **ontology**: topics and typed relations between them. A later step adds a **learning path**. The core lives in `extension/darshan_kgraph/core/`, imports nothing from the chat or provider code, and never reads keys, storage or the clock. The host passes a runtime.
 
-> The ontology step, the learning path step, the record format and the **Sessions** tab of the options page (list, Update, Cancel, Retry) are available. The graph arrives in a later pull request of the 3.0.0 line (see `.kiro/specs/darshan-kgraph/tasks.md`).
+> The ontology step, the learning path step, the record format, and the **Sessions** and **Graph** tabs of the options page are available. Export, import and the later phases arrive in further pull requests of the 3.0.0 line (see `.kiro/specs/darshan-kgraph/tasks.md`).
 
 ## The model proposes, code verifies
 
@@ -102,3 +102,16 @@ Open the options page (the gear in the side panel) and choose the **Sessions** t
 4. Each step shows its language model calls and tokens, or "not reported" when the provider sends no usage.
 
 The run lives in the options page, so keep it open. Closing it cancels the run. A result is saved under the session it was started for, even if you select another session meanwhile, and it is dropped if that session was deleted.
+
+## The Graph tab
+
+The **Graph** tab draws the session picked on the Sessions tab.
+
+- **Ontology view** (the default, also whenever the page opens or the session changes) shows every topic and relation. **Learning path view** shows the topics that have a status and the "leads to" steps, from prerequisite to dependent. With no learning path yet it offers **Generate learning path**; with no ontology yet it offers **Analyze**.
+- **Layout** (Rings, Force) and **Renderer** (SVG) come from registries, so a new layout or renderer appears without a change to the page. Both layouts are deterministic: the same record gives the same picture. The options **Interactive**, **Learning path colours** and **Show shortcuts**, the layout and the renderer are remembered in `chrome.storage.local` (`darshan_kgraph_view_layout`, `darshan_kgraph_view_renderer`, `darshan_kgraph_view_features`); an id that is no longer registered falls back to the default.
+- **Filters** hide topics by origin and status and relations by type. **Zoom** and **Expand** (Escape or Exit returns) keep the selection.
+- The side panel has **Details** (definition, status, whether the learning path added the topic, relations with their evidence), **Topics** and **Glossary**.
+
+Meaning never depends on colour alone. Session topics are circles and general knowledge topics are rounded squares; statuses carry a letter (C covered, M missed prior, N cover next); each relation type has its own line pattern, width and end marker, shown in the legend. Text from the conversation or the model is always drawn as plain text.
+
+Keyboard: Tab moves into the graph (one tab stop), the arrow keys move between topics, Enter focuses a topic's relations so the arrows move between related topics, Space selects and opens Details, and Escape clears the focus.

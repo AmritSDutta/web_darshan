@@ -9,7 +9,7 @@
     "dev": "node server.js",
     "build": "node scripts/build.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "node scripts/build.mjs && node --experimental-strip-types tests/security_remediation.test.mjs && node --experimental-strip-types tests/major_usecases.test.mjs && node --experimental-strip-types tests/v2_features.test.mjs && node --experimental-strip-types tests/highlight.test.mjs && node --experimental-strip-types tests/smoke.test.mjs && node --experimental-strip-types tests/session_store.test.mjs && node --experimental-strip-types tests/kgraph_core.test.mjs && node --experimental-strip-types tests/kgraph_path.test.mjs && node --experimental-strip-types tests/kgraph_runtime.test.mjs && node --experimental-strip-types tests/kgraph_run.test.mjs",
+    "test": "node scripts/build.mjs && node --experimental-strip-types tests/security_remediation.test.mjs && node --experimental-strip-types tests/major_usecases.test.mjs && node --experimental-strip-types tests/v2_features.test.mjs && node --experimental-strip-types tests/highlight.test.mjs && node --experimental-strip-types tests/smoke.test.mjs && node --experimental-strip-types tests/session_store.test.mjs && node --experimental-strip-types tests/kgraph_core.test.mjs && node --experimental-strip-types tests/kgraph_path.test.mjs && node --experimental-strip-types tests/kgraph_runtime.test.mjs && node --experimental-strip-types tests/kgraph_run.test.mjs && node --experimental-strip-types tests/kgraph_graph.test.mjs",
     "package": "node scripts/build.mjs && node scripts/package-extension.mjs",
     "docs:dev": "docs7 dev docs"
   },
@@ -21,6 +21,7 @@
     "chrome-types": "^0.1.467",
     "esbuild": "^0.25.0",
     "fake-indexeddb": "^6.2.9",
+    "linkedom": "^0.18.15",
     "typescript": "^5.9.3"
   }
 }
