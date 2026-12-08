@@ -519,6 +519,27 @@
           <span id="archiveDeleteStatus" aria-live="polite"></span>
         </div>
       </section>
+
+      <!-- Memory: how much the extension stores, and one guarded delete of every memory but the API keys and settings -->
+      <section id="page-memory" class="page-tabpanel" role="tabpanel" data-page-tab="Memory" hidden>
+        <h2>Memory</h2>
+        <p class="field-hint">What the extension keeps on this device. Nothing here leaves the device. Sizes are read when this tab opens and again after a delete.</p>
+        <table class="memory-table">
+          <thead><tr><th scope="col">Store</th><th scope="col">Size</th></tr></thead>
+          <tbody id="memoryRows"></tbody>
+          <tfoot><tr><th scope="row">Total</th><td id="memoryTotal"></td></tr></tfoot>
+        </table>
+        <p id="memoryBrowser" class="field-hint"></p>
+        <div class="settings-section memory-danger">
+          <h3>Delete all conversations and memory</h3>
+          <p class="field-hint">Deletes every saved conversation with its ontology, learning path, token usage, study questions and profile, the whole archive of deleted sessions (no copy is kept first, unlike "Clear saved conversations"), the list of recently active tabs, and the chat in an open side panel. It keeps the API keys, the key that decrypts them, every setting and the pause state of each tab. This cannot be undone.</p>
+          <label class="check"><input type="checkbox" id="memoryConfirm" autocomplete="off" /> I understand that this deletes all conversations and memory</label>
+          <div class="button-row">
+            <button type="button" id="memoryDeleteBtn" disabled>Delete all conversations and memory</button>
+          </div>
+          <p id="memoryNotice" role="status" aria-live="polite"></p>
+        </div>
+      </section>
     </div>
     <script type="module" src="dist/options.js"></script>
   </body>

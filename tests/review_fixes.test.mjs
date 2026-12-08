@@ -98,7 +98,7 @@ const record = (sid, topics) => ({ version: 1, sessionId: sid, topics, relations
     const t = readFileSync(p, "utf8");
     assert.ok(!t.includes("no conversation text is sent."), `${p}: the inexact claim is gone`);
     assert.match(t, /a session's title is the start of its first prompt/);
-    for (const row of ["A saved session's conversation", "The names of the topics you pick, as search queries", "A summary of the current chat session's ontology", "For up to 5 similar sessions"]) {
+    for (const row of ["A saved session's conversation", "A short search query for each picked topic the language model asks reading for", "A summary of the current chat session's ontology", "For up to 5 similar sessions"]) {
       assert.ok(t.includes(row), `${p}: "What leaves your device" lists: ${row}`);
     }
   }

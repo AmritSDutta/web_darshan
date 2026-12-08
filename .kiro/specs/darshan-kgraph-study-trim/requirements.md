@@ -17,7 +17,7 @@ Changes requested after using 3.0.0 builds of the Graph tab. Shipped in the same
 3. Annotate usage recorded by earlier builds is not shown in the usage line.
 
 ### 3. Reading links always on
-1. The "Reading links" switch is removed. Suggest questions always adds reading links when a web search provider is set up in Settings (Web search).
+1. The "Reading links" switch is removed. Suggest questions adds reading links when a web search provider is set up in Settings (Web search). *(Since PR 17: only for the topics the model asks reading for, after the questions; see `.kiro/specs/questions-search-on-request/bugfix.md`.)*
 2. Without a web search provider, questions are still written and a note says how to get reading links.
 3. Only the topic names are searched, after the one-time confirmation per search provider (unchanged). At most two `https` links per topic (unchanged).
 4. Privacy text says reading links are added whenever web search is set up.

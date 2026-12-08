@@ -109,7 +109,7 @@ The extension already has these settings on its options page (Language model, We
 
 1. **Suggest questions** (study questions for the selected topics, with reading links) SHALL be included in 3.0.0, using the core modules and the rules in `docs/kgraph.mdx`. **Annotate** was removed in 3.0.0 (see `.kiro/specs/darshan-kgraph-study-trim/requirements.md`); records that carry topic `details` from earlier builds still validate.
    - Suggest questions works on 1 to 8 picked topics, or the selected topic. At most three questions per topic, each with an optional answer hint. Questions for the picked topics replace earlier ones for those topics only. The study set is stored under `darshan_kgraph_study:<sessionId>` and deleted with the session.
-   - Reading links are always added when a web search provider is set up in Settings. Only the topic names are sent, after a one-time confirmation per search provider. At most two `https` links per topic are kept.
+   - Reading links are added when a web search provider is set up in Settings and the model asks for them: the questions are written first, and only the topics listed in the model's optional `search` answer are searched, once each, after a one-time confirmation per search provider. No web page text is given to the model. At most two `https` links per topic are kept (see `.kiro/specs/questions-search-on-request/bugfix.md`).
    - It sends the model only the picked topics, in TOON (requirement 11.8), and follows the run rules of requirement 4 (one run at a time, saved under its own session, dropped after delete, cancel writes nothing, tokens per step).
 2. RelateDB and `darshan_kgraph_query` are NOT part of Phase 1. They are specified in Phase 2 (requirements 10 to 13).
 

@@ -1736,3 +1736,41 @@ body.options-body[data-active-tab] .container { padding: 12px 28px 24px; }
 /* Sessions tab: sessions of the current site first, then the others. */
 .session-groups { display: flex; flex-direction: column; gap: 0.5rem; }
 .session-group-title { margin: 0.6rem 0 0.1rem; font-size: 0.85rem; color: var(--muted); font-weight: 700; word-break: break-all; }
+
+/* Options page: Memory tab. */
+.memory-table { width: 100%; max-width: 900px; border-collapse: collapse; font-size: 0.86rem; }
+.memory-table th, .memory-table td { text-align: left; padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+.memory-table td { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.memory-table tfoot th, .memory-table tfoot td { font-weight: 700; }
+.memory-danger { max-width: 900px; border: 1px solid var(--danger); border-radius: 10px; padding: 0.9rem 1rem; }
+
+/* Side panel: thinner tool call and tool result bubbles, so they sit lighter than the replies around them. */
+.chat-msg.tool-call-msg,
+.chat-msg.tool-result-msg {
+  padding: 0;
+  margin: 0;
+}
+.chat-tool-card {
+  border-width: 1px;
+  border-color: color-mix(in srgb, var(--line) 70%, transparent);
+  border-radius: 5px;
+  font-size: 0.68rem;
+  font-weight: 400;
+  box-shadow: none;
+}
+.chat-tool-card summary {
+  padding: 3px 7px;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  color: var(--muted);
+  background: transparent;
+}
+.chat-tool-card[open] summary {
+  color: var(--text);
+}
+.chat-tool-card .tool-payload {
+  padding: 6px 8px;
+  font-size: 0.65rem;
+  font-weight: 400;
+  line-height: 1.35;
+}
