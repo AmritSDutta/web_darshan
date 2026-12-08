@@ -1,4 +1,5 @@
 import { KgraphStepError } from "./errors.ts";
+import { extractJson } from "./json.ts";
 import {
   MAX_DEFINITION_CHARS,
   MAX_EVIDENCE_CHARS,
@@ -53,18 +54,6 @@ export function fillPrompt(template: string): string {
     .replaceAll("{{MAX_TOPICS}}", String(MAX_TOPICS))
     .replaceAll("{{MAX_RELATIONS}}", String(MAX_RELATIONS))
     .replaceAll("{{RELATION_TYPES}}", RELATION_TYPES.join(", "));
-}
-
-function extractJson(text: string): unknown {
-  const stripped = text.replace(/```(?:json)?/gi, "");
-  const start = stripped.indexOf("{");
-  const end = stripped.lastIndexOf("}");
-  if (start < 0 || end <= start) throw new KgraphStepError("The language model did not return a JSON object.");
-  try {
-    return JSON.parse(stripped.slice(start, end + 1));
-  } catch {
-    throw new KgraphStepError("The language model returned JSON that could not be read.");
-  }
 }
 
 const str = (x: unknown): string => (typeof x === "string" ? x : "");

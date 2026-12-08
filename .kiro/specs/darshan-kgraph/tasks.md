@@ -23,9 +23,9 @@ Every pull request targets `release/3.0.0` from its own branch, is reviewed afte
 - [x] 3.6 Tests with a scripted runtime: verification rules, limits, merge never removes, short session makes no call.
 
 ## PR 4: Core part 2, learning path and summary (req 4.3, 4.8)
-- [ ] 4.1 `core/path.ts` and its prompt: statuses, `onPath`, `path` block, optional chat read.
-- [ ] 4.2 `core/summary.ts`: summary text used by tools later.
-- [ ] 4.3 Tests: statuses, ordering of steps, add-and-modify-only rebuild.
+- [x] 4.1 `core/path.ts` and its prompt: statuses, `onPath`, `path` block, optional chat read.
+- [x] 4.2 `core/summary.ts`: summary text used by tools later.
+- [x] 4.3 Tests: statuses, ordering of steps, add-and-modify-only rebuild.
 
 ## PR 5: Models section (req 1, 2)
 - [ ] 5.1 `runtime-factory.ts` from settings, vault, providers, decision modules, web registry.

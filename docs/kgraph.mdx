@@ -7,7 +7,7 @@ description: How the extension turns a saved conversation into an ontology and a
 
 The `darshan_kgraph` core turns one saved conversation (a **session**) into an **ontology**: topics and typed relations between them. A later step adds a **learning path**. The core lives in `extension/darshan_kgraph/core/`, imports nothing from the chat or provider code, and never reads keys, storage or the clock. The host passes a runtime.
 
-> The ontology step and the record format are available now. The learning path step, the options page and the graph arrive in later releases of the 3.0.0 line (see `.kiro/specs/darshan-kgraph/tasks.md`).
+> The ontology step, the learning path step and the record format are available now. The options page and the graph arrive in later pull requests of the 3.0.0 line (see `.kiro/specs/darshan-kgraph/tasks.md`).
 
 ## The model proposes, code verifies
 
@@ -34,6 +34,21 @@ A longer conversation is cut, keeping the newest part, and the run notes say so.
 ## Rebuilds add and modify only
 
 A rebuild never removes a topic or relation. New items are added while there is room under the limits. An existing topic gets the new definition when one is given, stays a session topic once it was one, and keeps its status and path data. The saved main topic stays unless the model names a verified one.
+
+## The learning path step
+
+The second step reads the saved ontology (and the conversation only when the option "learning path also reads the chat" is on) and proposes statuses, a few new prerequisite or follow-up topics, and ordered steps. The code checks the proposal:
+
+- **Covered** is only for session topics. **Missed Prior** and **Cover Next** can go on any topic.
+- A new topic added by the path is a general topic with `onPath: true`, needs the status Missed Prior or Cover Next, counts against the topic limit, and stays only when a step uses it.
+- A step runs from a prerequisite to a dependent. Both ends need a status. A self-step, a repeat or a step that would make a loop is dropped, and at most 150 steps are kept.
+- Steps are stored in topological order (prerequisites first). Earlier steps and statuses are kept on a rebuild, so the step only adds and modifies.
+
+The step needs an ontology. With none, it stops with a message that says to analyze the session first.
+
+## The summary
+
+`summarizeOntology(record)` returns plain text built only from the record: main topic, discussed topics, covered, missed prior and next topics, general knowledge topics, the learning path and up to 12 key relations (session relations first). It sends nothing to a model.
 
 ## The record
 
@@ -75,4 +90,4 @@ Usage is summed per step only from what providers report. A step with no reporte
 
 ## Prompts
 
-Prompts are Markdown files in `extension/darshan_kgraph/prompts/`. The build bundles them as text and `prompts.ts` exports them. The conversation goes into the user prompt between `<<<` and `>>>` markers and the system prompt tells the model to treat it as data.
+Prompts (`ontology.md`, `learning-path.md`) are Markdown files in `extension/darshan_kgraph/prompts/`. The build bundles them as text and `prompts.ts` exports them. The conversation goes into the user prompt between `<<<` and `>>>` markers and the system prompt tells the model to treat it as data.

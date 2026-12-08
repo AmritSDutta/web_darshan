@@ -51,7 +51,7 @@ export interface Topic {
   origin: Origin;
   /** Set by the learning path step. */
   status?: TopicStatus;
-  /** True when the learning path step added or placed this topic on the path. */
+  /** True when the learning path step added this topic to the ontology. */
   onPath?: boolean;
 }
 
