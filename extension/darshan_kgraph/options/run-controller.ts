@@ -3,11 +3,13 @@
 import { KgraphStepError } from "../core/errors.ts";
 import { runOntologyStep } from "../core/ontology.ts";
 import { runPathStep } from "../core/path.ts";
+import { runAnnotateStep } from "../core/annotate.ts";
+import { runQuestionsStep } from "../core/questions.ts";
 import type { KgraphRuntime } from "../core/runtime.ts";
 import type { StepUsage } from "../core/usage.ts";
 import type { SessionStore } from "../store/session-store.ts";
 
-export type RunPhase = "idle" | "ontology" | "path" | "done" | "failed" | "cancelled";
+export type RunPhase = "idle" | "ontology" | "path" | "annotate" | "questions" | "done" | "failed" | "cancelled";
 export type RunStepName = "ontology" | "path";
 
 export interface RunState {
@@ -17,14 +19,21 @@ export interface RunState {
   failedStep: RunStepName | null;
   message: string;
   notes: string[];
-  usage: { ontology?: StepUsage; path?: StepUsage };
+  usage: { ontology?: StepUsage; path?: StepUsage; annotate?: StepUsage; questions?: StepUsage };
 }
 
 export interface RunControllerDeps {
-  store: Pick<SessionStore, "readSession" | "loadOntology" | "saveRun">;
+  store: Pick<SessionStore, "readSession" | "loadOntology" | "saveRun"> & Partial<Pick<SessionStore, "loadStudy">>;
   /** Builds the runtime from the saved settings. Throws KgraphStepError that names a missing setting. */
   createRuntime: () => Promise<KgraphRuntime>;
-  prompts: { ontology: string; learningPath: string };
+  prompts: { ontology: string; learningPath: string; annotate?: string; questions?: string };
+}
+
+export interface StudyOptions {
+  /** Topics to annotate (empty: all) or to write questions for (1 to 8). */
+  topicIds: string[];
+  /** Suggest questions only: add reading links from web search. */
+  withLinks?: boolean;
 }
 
 export interface StartOptions {
@@ -64,7 +73,7 @@ export class RunController {
   }
 
   isRunning(): boolean {
-    return this.state.phase === "ontology" || this.state.phase === "path";
+    return this.state.phase === "ontology" || this.state.phase === "path" || this.state.phase === "annotate" || this.state.phase === "questions";
   }
 
   cancel(): void {
@@ -118,6 +127,51 @@ export class RunController {
     } catch (error) {
       if (abort.signal.aborted || isAbort(error)) return this.set({ ...IDLE, ...keep, phase: "cancelled", message: "Cancelled. Nothing was written for the step that was running." });
       return this.set({ ...IDLE, ...keep, phase: "failed", failedStep: this.state.phase === "path" ? "path" : "ontology", message: describe(error) });
+    } finally {
+      this.abort = null;
+    }
+  }
+
+  /** Runs Annotate or Suggest questions on the saved ontology. Same rules: one run at a time, saved under its own session, cancel writes nothing. */
+  async startStudy(sessionId: string, kind: "annotate" | "questions", options: StudyOptions): Promise<RunState> {
+    if (this.isRunning()) return this.state;
+    const abort = new AbortController();
+    this.abort = abort;
+    const keep = { sessionId, notes: [] as string[], usage: {} as RunState["usage"] };
+    this.set({ ...IDLE, ...keep, phase: kind });
+    const dropped = "The session was deleted while the run was in progress, so the result was dropped.";
+    try {
+      const session = await this.deps.store.readSession(sessionId);
+      if (!session) return this.set({ ...IDLE, ...keep, phase: "failed", message: "Session not found." });
+      const saved = await this.deps.store.loadOntology(sessionId);
+      if (!saved) throw new KgraphStepError("There is no ontology for this session yet. Analyze the session first.");
+      if (!saved.ok) return this.set({ ...IDLE, ...keep, phase: "failed", message: `The saved ontology is invalid and was not changed: ${saved.reason}` });
+      const runtime = await this.deps.createRuntime();
+      if (kind === "annotate") {
+        const step = await runAnnotateStep({ record: saved.record, topicIds: options.topicIds, runtime, prompts: { annotate: this.deps.prompts.annotate ?? "" }, signal: abort.signal });
+        keep.notes.push(...step.notes);
+        keep.usage.annotate = step.usage;
+        const ok = await this.deps.store.saveRun(sessionId, { record: step.record, usage: { annotate: step.usage } });
+        return this.set({ ...IDLE, ...keep, phase: "done", message: ok ? `Added details to ${step.annotated} ${step.annotated === 1 ? "topic" : "topics"}.` : dropped });
+      }
+      const existing = (await this.deps.store.loadStudy?.(sessionId)) ?? null;
+      const step = await runQuestionsStep({
+        record: saved.record,
+        topicIds: options.topicIds,
+        existing,
+        runtime,
+        prompts: { questions: this.deps.prompts.questions ?? "" },
+        signal: abort.signal,
+        withLinks: options.withLinks === true,
+      });
+      keep.notes.push(...step.notes);
+      keep.usage.questions = step.usage;
+      const ok = await this.deps.store.saveRun(sessionId, { study: step.study, usage: { questions: step.usage } });
+      const count = step.study.questions.filter((q) => options.topicIds.includes(q.topicId)).length;
+      return this.set({ ...IDLE, ...keep, phase: "done", message: ok ? `Wrote ${count} study ${count === 1 ? "question" : "questions"}.` : dropped });
+    } catch (error) {
+      if (abort.signal.aborted || isAbort(error)) return this.set({ ...IDLE, ...keep, phase: "cancelled", message: "Cancelled. Nothing was written." });
+      return this.set({ ...IDLE, ...keep, phase: "failed", message: describe(error) });
     } finally {
       this.abort = null;
     }

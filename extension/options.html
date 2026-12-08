@@ -324,6 +324,14 @@
               <span id="kgcap-options" class="kg-caption">Options</span>
               <div id="graphFeatures" class="kg-chips"></div>
             </div>
+            <div class="kg-control" role="group" aria-labelledby="kgcap-study">
+              <span id="kgcap-study" class="kg-caption">Study</span>
+              <div class="kg-chips">
+                <button type="button" id="annotateBtn" class="kg-study-btn" title="Add up to three general-knowledge details to the picked topics (all topics when none is picked)">Annotate</button>
+                <button type="button" id="questionsBtn" class="kg-study-btn" title="Write study questions for the picked topics (up to 8), or for the selected topic">Suggest questions</button>
+                <label class="kg-chip" title="Search the web for the topic names to add reading links (off by default)"><input type="checkbox" id="readingLinks" /><span>Reading links</span></label>
+              </div>
+            </div>
           </div>
           <details class="kg-filters">
             <summary>Filters</summary>
@@ -351,10 +359,12 @@
                 <button type="button" id="kgtab-details" class="kg-tab" role="tab" aria-selected="true" aria-controls="kgpanel-details">Details</button>
                 <button type="button" id="kgtab-topics" class="kg-tab" role="tab" aria-selected="false" aria-controls="kgpanel-topics" tabindex="-1">Topics</button>
                 <button type="button" id="kgtab-glossary" class="kg-tab" role="tab" aria-selected="false" aria-controls="kgpanel-glossary" tabindex="-1">Glossary</button>
+                <button type="button" id="kgtab-questions" class="kg-tab" role="tab" aria-selected="false" aria-controls="kgpanel-questions" tabindex="-1">Questions</button>
               </div>
               <div id="kgpanel-details" class="kg-tabpanel" role="tabpanel" aria-labelledby="kgtab-details"></div>
               <div id="kgpanel-topics" class="kg-tabpanel" role="tabpanel" aria-labelledby="kgtab-topics" hidden></div>
               <div id="kgpanel-glossary" class="kg-tabpanel" role="tabpanel" aria-labelledby="kgtab-glossary" hidden></div>
+              <div id="kgpanel-questions" class="kg-tabpanel" role="tabpanel" aria-labelledby="kgtab-questions" hidden></div>
             </aside>
           </div>
           <div id="graphLegend" class="kg-legend" aria-label="Legend"></div>

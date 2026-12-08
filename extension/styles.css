@@ -1687,3 +1687,15 @@ body.options-body[data-active-tab] .container { padding: 12px 28px 24px; }
 
 /* Shown when the HTML is newer than the built scripts (see build-check.ts). */
 .stale-build-banner { margin: 0 0 0.75rem; padding: 0.6rem 0.9rem; border: 1px solid var(--danger); border-radius: 8px; background: color-mix(in srgb, var(--danger) 14%, var(--panel)); color: var(--text); font-size: 0.82rem; font-weight: 600; }
+
+/* Graph tab: Annotate and Suggest questions. */
+.kg-root .kg-study-btn { height: 28px; padding: 0 0.8rem; border-radius: 999px; font-size: 0.8rem; }
+.kg-topic-row { display: flex; align-items: center; gap: 0.4rem; }
+.kg-root .kg-pick { width: auto; flex: none; margin: 0; accent-color: var(--accent); }
+.kg-details { margin: 0 0 0.9rem; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 0.3rem; }
+.kg-questions { display: flex; flex-direction: column; gap: 0.4rem; margin-bottom: 0.9rem; }
+.kg-question-list { margin: 0; padding-left: 1.3rem; display: flex; flex-direction: column; gap: 0.5rem; }
+.kg-hint summary { cursor: pointer; font-size: 0.75rem; color: var(--muted); }
+.kg-hint p { margin: 0.2rem 0 0; font-size: 0.8rem; color: var(--muted); }
+.kg-links { margin: 0; padding-left: 1.1rem; font-size: 0.82rem; }
+.kg-links a { color: var(--text); text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 2px; }

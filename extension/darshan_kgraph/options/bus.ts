@@ -1,6 +1,8 @@
 // Small shared state between the tabs of the options page: which session is active, when results
 // change, and how the Graph tab asks the Sessions tab to run a step.
-import type { RunState, RunStepName } from "./run-controller.ts";
+import type { RunState, RunStepName, StudyOptions } from "./run-controller.ts";
+
+export type StudyRunner = (kind: "annotate" | "questions", options: StudyOptions) => Promise<void>;
 
 type Listener<T> = (value: T) => void;
 
@@ -15,12 +17,15 @@ export interface OptionsBus {
   lastRun(): RunState | null;
   setRunner(fn: (from: RunStepName) => Promise<void>): void;
   run(from: RunStepName): Promise<void>;
+  setStudyRunner(fn: StudyRunner): void;
+  runStudy(kind: "annotate" | "questions", options: StudyOptions): Promise<void>;
 }
 
 export function createBus(): OptionsBus {
   let activeId: string | null = null;
   let last: RunState | null = null;
   let runner: ((from: RunStepName) => Promise<void>) | null = null;
+  let studyRunner: StudyRunner | null = null;
   const active = new Set<Listener<string | null>>();
   const results = new Set<Listener<string>>();
   const runs = new Set<Listener<RunState>>();
@@ -47,6 +52,12 @@ export function createBus(): OptionsBus {
     },
     async run(from) {
       await runner?.(from);
+    },
+    setStudyRunner(fn) {
+      studyRunner = fn;
+    },
+    async runStudy(kind, options) {
+      await studyRunner?.(kind, options);
     },
   };
 }
