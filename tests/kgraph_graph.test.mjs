@@ -156,6 +156,12 @@ const big = () => {
   assert.equal(svg.querySelectorAll("circle.kg-shape").length, model.nodes.filter((n) => n.origin === "session").length, "session topics are circles");
   assert.equal(svg.querySelectorAll("rect.kg-shape").length, model.nodes.filter((n) => n.origin === "general").length, "general topics are squares");
   assert.deepEqual([...svg.querySelectorAll(".kg-badge")].map((b) => b.textContent).sort(), ["C", "C", "M", "N"], "status letters give a cue without colour");
+  assert.match(svg.getAttribute("style"), /width:100%;height:100%/, "at 100% the drawing fits its box");
+  assert.equal(svg.getAttribute("preserveAspectRatio"), "xMidYMid meet");
+  assert.ok(svg.querySelector(".kg-main-topic"), "the main topic is marked");
+  assert.ok(svg.querySelector(".kg-tone-covered") && svg.querySelector(".kg-tone-plain"), "theme tone classes, no inline colours");
+  assert.equal(svg.querySelectorAll("[fill^='var(']").length, 0);
+  assert.ok(svg.querySelectorAll(".kg-edge-lit").length > 0, "relations of the selected topic are highlighted");
   assert.equal(svg.querySelectorAll("path.kg-edge").length, model.edges.length);
   assert.match(nodes[0].getAttribute("aria-label"), /topic, .*relation/);
 
@@ -227,13 +233,23 @@ const big = () => {
     themes[m[1]] = vars;
   }
   assert.ok(Object.keys(themes).length >= 6, "all themes found");
-  const kg = css.match(/\.kg-root\s*\{([^}]*)\}/)[1];
-  const pal = Object.fromEntries([...kg.matchAll(/--kg-([\w-]+):\s*(#[0-9a-fA-F]{6})/g)].map((x) => [x[1], x[2]]));
-  for (const s of ["covered", "missed", "next"]) assert.ok(ratio(pal[s], pal.ink) >= 4.5, `status letter on ${s} fill`);
+  const block = (sel) => Object.fromEntries([...css.match(new RegExp(sel.replace(/[.[\]"=]/g, "\\$&") + "\\s*\\{([^}]*)\\}"))[1].matchAll(/--kg-([\w-]+):\s*(#[0-9a-fA-F]{6}|\d+%)/g)].map((x) => [x[1], x[2]]));
+  const darkPal = block(".kg-root");
+  const lightPal = { ...darkPal, ...block('[data-theme="light"] .kg-root') };
+  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  // color-mix(in srgb, a p%, b): straight interpolation of the sRGB channels.
+  const mix = (a, b, p) => "#" + hex(a).map((v, i) => Math.round(v * p + hex(b)[i] * (1 - p)).toString(16).padStart(2, "0")).join("");
   for (const [name, t] of Object.entries(themes)) {
+    const pal = name === "light" ? lightPal : darkPal;
+    const p = parseInt(pal["fill-mix"], 10) / 100;
     assert.ok(ratio(t.text, t.panel) >= 4.5, `${name}: label text on the graph background`);
     assert.ok(ratio(t.muted, t.panel) >= 3, `${name}: relation lines on the graph background`);
-    assert.ok(ratio(t.text, t["panel-subtle"]) >= 3, `${name}: topic outline on a topic without status`);
+    assert.ok(ratio(t.accent, t.panel) >= 3, `${name}: highlighted relations and plain topic outlines`);
+    for (const s of ["covered", "missed", "next"]) {
+      const fill = mix(pal[s], t.panel, p);
+      assert.ok(ratio(pal[s], fill) >= 4.5, `${name}: ${s} letter on its topic fill (${ratio(pal[s], fill).toFixed(2)})`);
+      assert.ok(ratio(pal[s], t.panel) >= 3, `${name}: ${s} outline on the graph background`);
+    }
   }
   console.log("  PASS: label, line and status-letter contrast in every theme.");
 }

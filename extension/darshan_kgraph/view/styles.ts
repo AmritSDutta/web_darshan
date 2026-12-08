@@ -1,10 +1,10 @@
 import type { TopicStatus } from "../core/types.ts";
 import type { EdgeType } from "./types.ts";
 
-export const STATUS_INFO: Record<TopicStatus, { label: string; badge: string; cssVar: string }> = {
-  covered: { label: "Covered", badge: "C", cssVar: "--kg-covered" },
-  missed_prior: { label: "Missed prior", badge: "M", cssVar: "--kg-missed" },
-  cover_next: { label: "Cover next", badge: "N", cssVar: "--kg-next" },
+export const STATUS_INFO: Record<TopicStatus, { label: string; badge: string }> = {
+  covered: { label: "Covered", badge: "C" },
+  missed_prior: { label: "Missed prior", badge: "M" },
+  cover_next: { label: "Cover next", badge: "N" },
 };
 
 export type MarkerKind = "arrow" | "triangle" | "diamond" | "none";

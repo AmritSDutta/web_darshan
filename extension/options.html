@@ -291,21 +291,35 @@
         <div id="graphCard" class="kg-root" hidden>
           <div class="kg-head">
             <h2 id="graphTitle"></h2>
-            <button type="button" id="graphExpandBtn" class="secondary small-btn" aria-pressed="false">Expand</button>
+            <button type="button" id="graphExpandBtn" class="kg-ghost-btn" aria-pressed="false">Expand</button>
           </div>
           <div class="kg-toolbar">
-            <fieldset class="kg-views">
-              <legend>Graph view</legend>
-              <label class="check"><input type="radio" name="graphView" value="ontology" checked /> Ontology view</label>
-              <label class="check"><input type="radio" name="graphView" value="path" /> Learning path view</label>
-            </fieldset>
-            <label>Layout <select id="graphLayout"></select></label>
-            <label>Renderer <select id="graphRenderer"></select></label>
-            <div id="graphFeatures" class="kg-features" role="group" aria-label="Graph options"></div>
-            <div class="kg-zoom" role="group" aria-label="Zoom">
-              <button type="button" id="graphZoomOut" class="secondary small-btn" aria-label="Zoom out">&minus;</button>
-              <button type="button" id="graphZoomReset" class="secondary small-btn" aria-label="Reset zoom">100%</button>
-              <button type="button" id="graphZoomIn" class="secondary small-btn" aria-label="Zoom in">+</button>
+            <div class="kg-control" role="radiogroup" aria-labelledby="kgcap-view">
+              <span id="kgcap-view" class="kg-caption">View</span>
+              <div class="kg-seg">
+                <label class="kg-seg-item"><input type="radio" name="graphView" value="ontology" checked /><span>Ontology</span></label>
+                <label class="kg-seg-item"><input type="radio" name="graphView" value="path" /><span>Learning path</span></label>
+              </div>
+            </div>
+            <div class="kg-control" role="radiogroup" aria-labelledby="kgcap-layout">
+              <span id="kgcap-layout" class="kg-caption">Layout</span>
+              <div id="graphLayout" class="kg-seg"></div>
+            </div>
+            <div class="kg-control" role="radiogroup" aria-labelledby="kgcap-renderer">
+              <span id="kgcap-renderer" class="kg-caption">Renderer</span>
+              <div id="graphRenderer" class="kg-seg"></div>
+            </div>
+            <div class="kg-control" role="group" aria-labelledby="kgcap-options">
+              <span id="kgcap-options" class="kg-caption">Options</span>
+              <div id="graphFeatures" class="kg-chips"></div>
+            </div>
+            <div class="kg-control" role="group" aria-labelledby="kgcap-zoom">
+              <span id="kgcap-zoom" class="kg-caption">Zoom</span>
+              <div class="kg-seg kg-seg-buttons">
+                <button type="button" id="graphZoomOut" class="kg-seg-btn" aria-label="Zoom out">&minus;</button>
+                <button type="button" id="graphZoomReset" class="kg-seg-btn" aria-label="Reset zoom">100%</button>
+                <button type="button" id="graphZoomIn" class="kg-seg-btn" aria-label="Zoom in">+</button>
+              </div>
             </div>
           </div>
           <details class="kg-filters">
@@ -315,7 +329,7 @@
           <p id="graphShortcuts" class="field-hint" hidden>Tab moves into the graph. Arrow keys move between topics, and between the related ones after Enter. Enter focuses a topic's relations. Space selects it and opens Details. Escape clears the focus.</p>
           <div id="graphNotice" class="kg-notice" role="status" aria-live="polite">
             <span id="graphNoticeText"></span>
-            <button type="button" id="graphActionBtn" class="small-btn" hidden></button>
+            <button type="button" id="graphActionBtn" hidden></button>
           </div>
           <div class="kg-main">
             <div id="graphHost" class="kg-host"></div>

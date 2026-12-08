@@ -20,12 +20,12 @@ body[data-theme="ocean"] {
   --accent: #0e7490;
 }
 body[data-theme="haunted"] {
-  --bg: #16171a;
-  --panel: #1e1f23;
-  --text: #e6e7ea;
-  --muted: #9a9ca3;
-  --line: #33353b;
-  --accent: #7a7f87;
+  --bg: #211d25;
+  --panel: #28242e;
+  --text: #f3eefc;
+  --muted: #b3abbf;
+  --line: #4a464f;
+  --accent: #9e61ff;
 }
 * { box-sizing: border-box; }
 body {

@@ -28,8 +28,8 @@ export function initGraphSection(doc: Document): void {
   const card = must(doc, "graphCard");
   const titleEl = must(doc, "graphTitle");
   const expandBtn = must<HTMLButtonElement>(doc, "graphExpandBtn");
-  const layoutSel = must<HTMLSelectElement>(doc, "graphLayout");
-  const rendererSel = must<HTMLSelectElement>(doc, "graphRenderer");
+  const layoutBox = must(doc, "graphLayout");
+  const rendererBox = must(doc, "graphRenderer");
   const featuresBox = must(doc, "graphFeatures");
   const filtersBox = must(doc, "graphFilters");
   const shortcuts = must(doc, "graphShortcuts");
@@ -75,14 +75,37 @@ export function initGraphSection(doc: Document): void {
   }
 
   // --- controls built from the registries ---
+  /** A segmented radio group built from a registry list. */
+  function segmented(box: HTMLElement, name: string, items: { id: string; label: string }[], chosen: string, onPick: (id: string) => void) {
+    box.replaceChildren(
+      ...items.map((item) => {
+        const label = el("label", "kg-seg-item");
+        const input = el("input");
+        input.type = "radio";
+        input.name = name;
+        input.value = item.id;
+        input.checked = item.id === chosen;
+        input.addEventListener("change", () => input.checked && onPick(item.id));
+        label.append(input, el("span", undefined, item.label));
+        return label;
+      }),
+    );
+  }
+
   function buildControls() {
-    layoutSel.replaceChildren(...layouts.list().map((l) => new Option(l.label, l.id)));
-    rendererSel.replaceChildren(...renderers.list().map((r) => new Option(r.label, r.id)));
-    layoutSel.value = layoutId;
-    rendererSel.value = rendererId;
+    segmented(layoutBox, "graphLayout", layouts.list(), layoutId, (id) => {
+      layoutId = resolveId(id, layouts.list(), DEFAULT_LAYOUT);
+      saveViewOptions();
+      draw();
+    });
+    segmented(rendererBox, "graphRenderer", renderers.list(), rendererId, (id) => {
+      rendererId = resolveId(id, renderers.list(), DEFAULT_RENDERER);
+      saveViewOptions();
+      draw();
+    });
     featuresBox.replaceChildren(
       ...features.list().map((f) => {
-        const label = el("label", "check");
+        const label = el("label", "kg-chip");
         const box = el("input");
         box.type = "checkbox";
         box.checked = featureFlags[f.id] === true;
@@ -92,7 +115,7 @@ export function initGraphSection(doc: Document): void {
           applyFeatureSideEffects();
           draw();
         });
-        label.append(box, doc.createTextNode(` ${f.label}`));
+        label.append(box, el("span", undefined, f.label));
         if (f.hint) label.title = f.hint;
         return label;
       }),
@@ -105,10 +128,15 @@ export function initGraphSection(doc: Document): void {
 
   function buildFilters() {
     const group = <T extends string>(title: string, items: { value: T; label: string }[], chosen: T[]) => {
-      const fs = el("fieldset", "kg-filter");
-      fs.append(el("legend", undefined, title));
+      const fs = el("div", "kg-filter");
+      fs.setAttribute("role", "group");
+      const caption = el("span", "kg-caption", title);
+      caption.id = `kgcap-filter-${title.toLowerCase().replace(/\W+/g, "-")}`;
+      fs.setAttribute("aria-labelledby", caption.id);
+      const chips = el("div", "kg-chips");
+      fs.append(caption, chips);
       for (const item of items) {
-        const label = el("label", "check");
+        const label = el("label", "kg-chip");
         const box = el("input");
         box.type = "checkbox";
         box.checked = chosen.includes(item.value);
@@ -118,8 +146,8 @@ export function initGraphSection(doc: Document): void {
           if (!box.checked && i >= 0) chosen.splice(i, 1);
           draw();
         });
-        label.append(box, doc.createTextNode(` ${item.label}`));
-        fs.append(label);
+        label.append(box, el("span", undefined, item.label));
+        chips.append(label);
       }
       return fs;
     };
@@ -139,8 +167,7 @@ export function initGraphSection(doc: Document): void {
     };
     const statuses = el("div", "kg-legend-group");
     for (const s of TOPIC_STATUSES) {
-      const sw = el("span", "kg-swatch");
-      sw.style.background = `var(${STATUS_INFO[s].cssVar})`;
+      const sw = el("span", `kg-swatch kg-swatch-circle kg-swatch-${s}`);
       sw.textContent = STATUS_INFO[s].badge;
       row(statuses, sw, STATUS_INFO[s].label);
     }
@@ -154,7 +181,7 @@ export function initGraphSection(doc: Document): void {
       svg.setAttribute("width", "44");
       svg.setAttribute("height", "12");
       svg.setAttribute("aria-hidden", "true");
-      svg.setAttribute("class", "kg-legend-line");
+      svg.setAttribute("class", `kg-legend-line${t === "LEADS_TO" ? " kg-legend-path" : ""}`);
       const line = doc.createElementNS(SVG_NS, "line");
       for (const [k, v] of Object.entries({ x1: 2, y1: 6, x2: t === "LEADS_TO" || style.marker === "arrow" ? 36 : 42, y2: 6, "stroke-width": style.width, stroke: "currentColor", ...(style.dash ? { "stroke-dasharray": style.dash } : {}) })) line.setAttribute(k, String(v));
       svg.append(line);
@@ -167,7 +194,12 @@ export function initGraphSection(doc: Document): void {
       }
       row(lines, svg, style.label);
     }
-    legend.append(statuses, shapes, lines);
+    const titled = (title: string, body: HTMLElement) => {
+      const wrap = el("div", "kg-legend-block");
+      wrap.append(el("span", "kg-caption", title), body);
+      return wrap;
+    };
+    legend.append(titled("Status", statuses), titled("Topic", shapes), titled("Relation", lines));
   }
 
   // --- drawing ---
@@ -266,18 +298,24 @@ export function initGraphSection(doc: Document): void {
     if (!d) {
       details.append(el("p", "field-hint", "Select a topic in the graph or in the Topics tab to see its details."));
     } else {
-      details.append(el("h3", undefined, d.label));
-      const dl = el("dl", "kg-facts");
-      for (const [k, v] of [["Origin", d.originText], ["Status", d.statusText], ["Added by the learning path", d.addedByPath ? "Yes" : "No"]] as const) {
-        dl.append(el("dt", undefined, k), el("dd", undefined, v));
-      }
-      details.append(dl, el("p", undefined, d.definition || "No definition."));
-      details.append(el("h4", undefined, "Relations"));
+      details.append(el("h3", "kg-detail-title", d.label));
+      const tags = el("div", "kg-tags");
+      tags.append(el("span", "kg-tag", d.originText));
+      const status = record.topics.find((t) => t.id === d.id)?.status;
+      tags.append(el("span", `kg-tag${status ? ` kg-tag-${status}` : ""}`, d.statusText));
+      if (d.addedByPath) tags.append(el("span", "kg-tag", "Added by the learning path"));
+      details.append(tags, el("p", "kg-definition", d.definition || "No definition."));
+      details.append(el("h4", "kg-subhead", `Relations (${d.relations.length})`));
       if (d.relations.length === 0) details.append(el("p", "field-hint", "No relations."));
       const ul = el("ul", "kg-relations");
       for (const rel of d.relations) {
-        const li = el("li");
-        li.append(el("strong", undefined, rel.direction === "out" ? `${rel.typeText} \u2192 ${rel.otherLabel}` : `${rel.otherLabel} \u2192 ${rel.typeText}`));
+        const li = el("li", "kg-relation");
+        const line = el("div", "kg-relation-line");
+        const verb = el("span", "kg-verb", EDGE_STYLES[rel.typeText as RelationType]?.label ?? rel.typeText);
+        // Read as a sentence: "<from> uses <to>".
+        if (rel.direction === "out") line.append(el("span", "kg-self", d.label), verb, el("strong", undefined, rel.otherLabel));
+        else line.append(el("strong", undefined, rel.otherLabel), verb, el("span", "kg-self", d.label));
+        li.append(line);
         if (rel.evidence) li.append(el("div", "kg-evidence", rel.evidence));
         ul.append(li);
       }
@@ -293,7 +331,8 @@ export function initGraphSection(doc: Document): void {
       const b = el("button", "kg-topic-btn", t.label);
       b.type = "button";
       b.setAttribute("aria-pressed", String(id === selectedId));
-      if (t.status) b.append(el("span", "kg-topic-status", ` ${STATUS_INFO[t.status].label}`));
+      b.prepend(el("span", `kg-dot kg-dot-${t.status ?? "none"}${t.origin === "general" ? " kg-dot-square" : ""}`));
+      if (t.status) b.append(el("span", "kg-topic-status", STATUS_INFO[t.status].label));
       b.addEventListener("click", () => {
         selectedId = id;
         cursorId = id;
@@ -370,16 +409,6 @@ export function initGraphSection(doc: Document): void {
       draw();
     });
   }
-  layoutSel.addEventListener("change", () => {
-    layoutId = resolveId(layoutSel.value, layouts.list(), DEFAULT_LAYOUT);
-    saveViewOptions();
-    draw();
-  });
-  rendererSel.addEventListener("change", () => {
-    rendererId = resolveId(rendererSel.value, renderers.list(), DEFAULT_RENDERER);
-    saveViewOptions();
-    draw();
-  });
   zoomIn.addEventListener("click", () => ((zoomIndex = Math.min(ZOOM_STEPS.length - 1, zoomIndex + 1)), draw()));
   zoomOut.addEventListener("click", () => ((zoomIndex = Math.max(0, zoomIndex - 1)), draw()));
   zoomReset.addEventListener("click", () => ((zoomIndex = ZOOM_STEPS.indexOf(1)), draw()));

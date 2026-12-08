@@ -105,7 +105,7 @@ The run lives in the options page, so keep it open. Closing it cancels the run. 
 
 ## The Graph tab
 
-The **Graph** tab draws the session picked on the Sessions tab.
+The **Graph** tab draws the session picked on the Sessions tab and uses the full width of the window. Its toolbar groups View, Layout, Renderer, Options and Zoom, each a caption over one row of controls. At 100% the whole graph fits its box; zooming in enlarges it and the box scrolls. Colours follow the selected theme (accent for highlighted relations and the learning path, the theme's panel and text colours), and the relations of the selected topic are highlighted.
 
 - **Ontology view** (the default, also whenever the page opens or the session changes) shows every topic and relation. **Learning path view** shows the topics that have a status and the "leads to" steps, from prerequisite to dependent. With no learning path yet it offers **Generate learning path**; with no ontology yet it offers **Analyze**.
 - **Layout** (Rings, Force) and **Renderer** (SVG) come from registries, so a new layout or renderer appears without a change to the page. Both layouts are deterministic: the same record gives the same picture. The options **Interactive**, **Learning path colours** and **Show shortcuts**, the layout and the renderer are remembered in `chrome.storage.local` (`darshan_kgraph_view_layout`, `darshan_kgraph_view_renderer`, `darshan_kgraph_view_features`); an id that is no longer registered falls back to the default.
