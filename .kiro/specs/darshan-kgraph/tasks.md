@@ -93,10 +93,10 @@ The Models section already exists (Settings tab with Test buttons), so it is reu
 - [x] 12.7 Tests on the real engine (in memory) and a fake worker: rejection cases, journal recovery, round trip, flows.
 
 ## PR 13: Phase 3, Session view (req 14)
-- [ ] 13.1 All-sessions graph from live and archived sessions, Jaccard links, threshold slider, 200 cap.
-- [ ] 13.2 Details panel, keyboard, solid versus dashed.
-- [ ] 13.3 Read-only session screen with validated record.
-- [ ] 13.4 Archive-unavailable notice; tests including 200 node timing.
+- [x] 13.1 All-sessions graph from live and archived sessions, Jaccard links with scores, threshold slider (not saved), 200 cap with a left-out note.
+- [x] 13.2 Details panel (linked sessions with score and shared words, Open session), keyboard, solid versus dashed, active ring.
+- [x] 13.3 Read-only session screen with validated record, Ontology / Learning path view, Details, Topics, Glossary, ← All sessions.
+- [x] 13.4 Archive-unavailable notice; tests including 200-node timing and a read-only source check.
 
 ## PR 14: Release docs and checks
 - [ ] 14.1 Docs pages, README, navigation, store disclosure text in `chrome-web-store-submission.mdx`.

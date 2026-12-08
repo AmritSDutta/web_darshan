@@ -1,0 +1,151 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
+import { parseHTML } from "linkedom";
+
+import { pickSessions, sessionLinks, toLayoutModel, sessionDetails, nodeRadius, MAX_VIEW_SESSIONS } from "../extension/darshan_kgraph/session-view/model.ts";
+import { loadViewData, loadSessionRecord } from "../extension/darshan_kgraph/session-view/data.ts";
+import { createSessionRenderer, sessionAriaLabel } from "../extension/darshan_kgraph/session-view/renderer.ts";
+import { ringsLayout } from "../extension/darshan_kgraph/view/layouts/rings.ts";
+import { forceLayout } from "../extension/darshan_kgraph/view/layouts/force.ts";
+import { keyIntent } from "../extension/darshan_kgraph/view/nav.ts";
+import { createSessionStore } from "../extension/darshan_kgraph/store/session-store.ts";
+
+globalThis.IDBKeyRange = IDBKeyRange;
+console.log("Running Session view tests...\n");
+
+const node = (id, extra = {}) => ({ sessionId: id, title: `Session ${id}`, source: "live", writtenAt: 1, topicCount: 5, topWords: ["a", "b", "c"], active: false, ...extra });
+const topic = (label, extra = {}) => ({ id: label.toLowerCase(), label, definition: `${label} def`, origin: "session", ...extra });
+const record = (sid, n = 3, extra = {}) => ({ version: 1, sessionId: sid, topics: Array.from({ length: n }, (_, i) => topic(`Concept${i}`)), relations: [], createdAt: 1, updatedAt: 2, ...extra });
+
+// 1. Picking, cap and order.
+{
+  const live = [node("l1", { writtenAt: 5 }), node("l2", { writtenAt: 9 }), node("act", { writtenAt: 1 })];
+  const archived = [node("a1", { source: "archived", writtenAt: 3 }), node("a2", { source: "archived", writtenAt: 7 })];
+  const { nodes, leftOut } = pickSessions(live, archived, "act");
+  assert.deepEqual(nodes.map((n) => n.sessionId), ["act", "l2", "l1", "a2", "a1"], "active first, then live, then newest archived");
+  assert.equal(nodes[0].active, true);
+  assert.equal(nodes.filter((n) => n.active).length, 1);
+  assert.equal(leftOut, 0);
+  const many = pickSessions(Array.from({ length: 150 }, (_, i) => node(`l${i}`, { writtenAt: i })), Array.from({ length: 80 }, (_, i) => node(`a${i}`, { source: "archived", writtenAt: i })), null);
+  assert.equal(many.nodes.length, MAX_VIEW_SESSIONS);
+  assert.equal(many.leftOut, 30);
+  assert.ok(many.nodes.slice(0, 150).every((n) => n.source === "live"), "live sessions come before archived ones");
+  assert.equal(many.nodes.at(-1).sessionId, "a30", "the newest archived ones are kept");
+  console.log("  PASS: at most 200 sessions: active first, then live, then the newest archived; left-out count.");
+}
+
+// 2. Links, details and size.
+{
+  const nodes = [node("x", { topWords: ["a", "b", "c", "d"] }), node("y", { topWords: ["a", "b", "c", "e"] }), node("z", { topWords: ["q"] })];
+  let links = sessionLinks(nodes, 0.5);
+  assert.deepEqual(links.map((l) => [l.from, l.to, l.score, l.shared]), [["x", "y", 0.6, ["a", "b", "c"]]]);
+  assert.equal(sessionLinks(nodes, 0.7).length, 0, "the slider threshold filters links");
+  assert.equal(sessionLinks(nodes, 0).length, 1, "a score of 0 never links");
+  links = sessionLinks(nodes, 0.5);
+  const d = sessionDetails("x", nodes, links);
+  assert.deepEqual(d.linked, [{ sessionId: "y", title: "Session y", score: 0.6, shared: ["a", "b", "c"] }]);
+  assert.equal(d.sourceText, "Live session");
+  assert.ok(!JSON.stringify(d).includes("embedding"), "no embedding fields in the details");
+  assert.equal(sessionDetails("nope", nodes, links), null);
+  assert.ok(nodeRadius(0) < nodeRadius(10) && nodeRadius(10) < nodeRadius(30));
+  assert.equal(nodeRadius(300), nodeRadius(30), "size is capped");
+  const m = toLayoutModel([{ ...nodes[0], active: true }, nodes[1]], links);
+  assert.equal(m.mainTopic, "x", "the layouts centre the active session");
+  console.log("  PASS: Jaccard links with scores and shared words, details, size by topic count.");
+}
+
+// 3. Data: live (computed profile when missing), archived always, archive failure keeps live.
+{
+  const store = await createSessionStore(new IDBFactory(), () => 10);
+  for (const id of ["withProfile", "ontologyOnly", "plain"]) await store.appendTurn({ sessionId: id, userPrompt: `about ${id}`, agentMessage: "ok" });
+  await store.saveRun("withProfile", { record: record("withProfile", 4), profile: { version: 1, sessionId: "withProfile", title: "P", writtenAt: 99, topWords: ["w"] } });
+  await store.saveRun("ontologyOnly", { record: record("ontologyOnly", 2) });
+  const archive = { list: async () => [{ sessionId: "gone", title: "Gone", writtenAt: 1, archivedAt: 50, topWords: ["w"], topicCount: 7 }], loadRecord: async (id) => (id === "gone" ? { ok: true, record: record("gone", 7) } : null) };
+  const data = await loadViewData(store, archive, "ontologyOnly");
+  assert.deepEqual(data.live.map((n) => n.sessionId).sort(), ["ontologyOnly", "withProfile"]);
+  assert.equal(data.withoutOntology, 1);
+  const oo = data.live.find((n) => n.sessionId === "ontologyOnly");
+  assert.ok(oo.topWords.includes("concept0") && oo.active, "a profile is computed from the ontology; the active session is marked");
+  assert.equal(data.live.find((n) => n.sessionId === "withProfile").topicCount, 4);
+  assert.deepEqual(data.archived.map((n) => [n.sessionId, n.source, n.topicCount, n.writtenAt]), [["gone", "archived", 7, 50]]);
+  const broken = await loadViewData(store, { list: async () => { throw new Error("The archive is open in another tab."); } }, null);
+  assert.equal(broken.live.length, 2, "live sessions are still shown");
+  assert.match(broken.archiveProblem, /Archived sessions are not shown: The archive is open in another tab/);
+
+  assert.equal((await loadSessionRecord({ sessionId: "withProfile", source: "live" }, store, archive)).record.topics.length, 4);
+  assert.equal((await loadSessionRecord({ sessionId: "gone", source: "archived" }, store, archive)).record.sessionId, "gone");
+  assert.match((await loadSessionRecord({ sessionId: "plain", source: "live" }, store, archive)).reason, /no ontology yet/);
+  assert.match((await loadSessionRecord({ sessionId: "x", source: "archived" }, store, { loadRecord: async () => ({ ok: false, reason: "bad" }) })).reason, /not valid: bad/, "archived records are validated before drawing");
+  assert.match((await loadSessionRecord({ sessionId: "x", source: "archived" }, store, { loadRecord: async () => { throw new Error("timeout"); } })).reason, /could not be loaded: timeout/);
+  console.log("  PASS: live and archived sessions gathered; archive failure keeps live sessions with the reason; records validated.");
+}
+
+// 4. Renderer: solid versus dashed, active ring, scores, plain text, keyboard and double click.
+{
+  const { document } = parseHTML("<!doctype html><div id='h'></div>");
+  const host = document.getElementById("h");
+  const nodes = [node("a", { active: true, title: "<img src=x onerror=alert(1)>A", topWords: ["p", "q", "r"] }), node("b", { source: "archived", topWords: ["p", "q", "s"] }), node("c", { topWords: ["z"] })];
+  const links = sessionLinks(nodes, 0.4);
+  const model = toLayoutModel(nodes, links);
+  const events = [];
+  const r = createSessionRenderer(host, { onSelect: (id) => events.push(["select", id]), onOpen: (id) => events.push(["open", id]), onAnchor: (id) => events.push(["anchor", id]), onCursor: (id) => events.push(["cursor", id]) });
+  r.render({ nodes, links, model, positions: ringsLayout(model), selectedId: null, anchorId: null, cursorId: null, zoom: 1, restoreFocus: false });
+  const svg = host.querySelector("svg");
+  assert.equal(svg.querySelectorAll("img, script").length, 0, "titles are plain text");
+  assert.ok(svg.querySelector(".sv-archived") && svg.querySelector(".sv-live"), "live and archived differ by class (solid versus dashed)");
+  assert.equal(svg.querySelectorAll(".sv-active-ring").length, 1, "the active session is marked");
+  assert.deepEqual([...svg.querySelectorAll(".sv-score")].map((t) => t.textContent), ["0.50"], "links are labelled with their score");
+  assert.equal([...svg.querySelectorAll(".sv-node")].filter((n) => n.getAttribute("tabindex") === "0").length, 1, "one tab stop");
+  assert.match(svg.querySelector('[data-id="b"]').getAttribute("aria-label"), /archived session, 5 topics, 1 link/);
+  assert.match(sessionAriaLabel(nodes[0], 1), /active$/);
+  const fire = (target, type, init = {}) => { const e = new document.defaultView.Event(type, { bubbles: true, cancelable: true }); Object.assign(e, init); target.dispatchEvent(e); };
+  const a = svg.querySelector('[data-id="a"]');
+  fire(a, "click");
+  fire(a, "dblclick");
+  fire(a, "keydown", { key: "Enter" });
+  fire(a, "keydown", { key: " " });
+  assert.deepEqual(events, [["cursor", "a"], ["select", "a"], ["open", "a"], ["anchor", "a"], ["select", "a"]]);
+  assert.deepEqual(keyIntent("ArrowRight", { model, cursorId: "a", anchorId: "a" }), { type: "cursor", id: "b" }, "arrow keys move between linked sessions after Enter");
+  r.destroy();
+  console.log("  PASS: renderer: solid/dashed, active ring, scores, plain text, one tab stop, keyboard and double click.");
+}
+
+// 5. 200 nodes draw in under 2 seconds with either layout.
+{
+  const { document } = parseHTML("<!doctype html><div id='h'></div>");
+  const host = document.getElementById("h");
+  const vocab = Array.from({ length: 60 }, (_, i) => `w${i}`);
+  const nodes = Array.from({ length: 200 }, (_, i) => node(`s${i}`, { topicCount: i % 31, topWords: Array.from({ length: 25 }, (_, k) => vocab[(i * 7 + k * 3) % 60]) }));
+  for (const layout of [ringsLayout, forceLayout]) {
+    const t0 = performance.now();
+    const links = sessionLinks(nodes, 0.5);
+    const model = toLayoutModel(nodes, links);
+    const r = createSessionRenderer(host, { onSelect() {}, onOpen() {}, onAnchor() {}, onCursor() {} });
+    r.render({ nodes, links, model, positions: layout(model), selectedId: null, anchorId: null, cursorId: null, zoom: 1, restoreFocus: false });
+    const ms = performance.now() - t0;
+    assert.ok(ms < 2000, `200 sessions drawn in ${ms.toFixed(0)} ms`);
+  }
+  console.log("  PASS: 200 sessions with links draw in under 2 seconds with Rings and Force.");
+}
+
+// 6. Page: entry, layout, slider, read-only screen.
+{
+  const html = readFileSync("extension/options.html", "utf8");
+  const tabs = [...html.matchAll(/data-page-tab="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(tabs, ["Settings", "Sessions", "Graph", "Session view", "Archive"]);
+  const section = html.slice(html.indexOf('id="page-session-view"'), html.indexOf('id="page-archive"'));
+  for (const id of ["svHost", "svDetails", "svThreshold", "svZoomIn", "svExpandBtn", "svOne", "svBack", "svOneHost", "sv1tab-details", "sv1tab-topics", "sv1tab-glossary"]) assert.ok(section.includes(`id="${id}"`), id);
+  assert.match(section, /id="svThreshold"[^>]*min="0" max="1" step="0.05"/);
+  for (const word of ["Analyze", "Update", "Annotate", "Suggest questions", "Generate learning path", "Delete"]) assert.ok(!section.includes(`>${word}`), `no ${word} action in the Session view`);
+  assert.ok(section.includes("&larr; All sessions"));
+  const css = readFileSync("extension/styles.css", "utf8");
+  assert.match(css, /\.sv-root \.sv-main \{ grid-template-columns: minmax\(0, 3fr\) minmax\(260px, 1fr\); \}/, "about three quarters graph, one quarter panel");
+  assert.match(css, /\.sv-archived \.sv-shape \{ stroke-dasharray/);
+  const src = readFileSync("extension/darshan_kgraph/options/session-view-section.ts", "utf8");
+  for (const call of ["saveRun", "deleteSession", "markDeleted", ".write(", ".prune(", "importScript", "deleteStore", "clearAll", "chrome.storage.local.set"]) assert.ok(!src.includes(call), `the Session view never calls ${call}`);
+  assert.ok(!/cosine|embed(ding)?s?\s*[:=(]|\/embeddings/i.test(src + readFileSync("extension/darshan_kgraph/session-view/model.ts", "utf8")), "no embeddings or cosine");
+  console.log("  PASS: Session view tab, 3:1 layout, slider, read-only screen with Details/Topics/Glossary and no actions.");
+}
+
+console.log("\nALL SESSION VIEW TESTS PASSED!");
