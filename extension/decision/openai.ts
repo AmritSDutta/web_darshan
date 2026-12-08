@@ -2,8 +2,8 @@
 
 import { requestJson } from "../web/http.ts";
 import { assertSecureBaseUrl } from "../utils.ts";
-import { buildAnswerSchema, buildPrompt, legendFor, normalizeLlmAnswer, parseJsonText } from "./common.ts";
-import type { DecisionQuestion, NormalizedAnswer } from "./common.ts";
+import { buildAnswerSchema, buildPrompt, legendFor, normalizeLlmAnswer, parseJsonText, readDecisionUsage } from "./common.ts";
+import type { DecisionQuestion, DecisionUsage, NormalizedAnswer } from "./common.ts";
 import type { ExtensionSettings } from "../types.ts";
 
 const LABEL = "OpenAI";
@@ -23,6 +23,7 @@ interface DecisionsResponse {
 
 interface DecisionResult extends NormalizedAnswer {
   model: string;
+  usage?: DecisionUsage;
 }
 
 interface HttpError {
@@ -38,12 +39,14 @@ async function post({
   model,
   content,
   responseFormat,
+  signal,
 }: {
   url: string;
   key: string;
   model: string;
   content: string;
   responseFormat: Record<string, unknown>;
+  signal?: AbortSignal;
 }): Promise<OpenAIResponse> {
   return requestJson<OpenAIResponse>({
     provider: LABEL,
@@ -52,6 +55,7 @@ async function post({
     headers: { Authorization: `Bearer ${key}` },
     body: { model, messages: [{ role: "user", content }], response_format: responseFormat, temperature: 0 },
     secrets: [key],
+    signal,
   });
 }
 
@@ -82,12 +86,14 @@ async function decideWithDecisionsApi({
   model,
   state,
   question,
+  signal,
 }: {
   base: string;
   key: string;
   model: string;
   state: string;
   question: DecisionQuestion;
+  signal?: AbortSignal;
 }): Promise<DecisionResult> {
   const data = await requestJson<DecisionsResponse>({
     provider: LABEL,
@@ -96,13 +102,16 @@ async function decideWithDecisionsApi({
     headers: { Authorization: `Bearer ${key}` },
     body: { model, input: state, questions: [toDecisionQuestion(question)] },
     secrets: [key],
+    signal,
   });
   const answer = data?.answers?.[0];
+  const usage = readDecisionUsage(data);
+  const withUsage = usage ? { usage } : {};
   const bad = (reason: string) => new Error(`${LABEL}: ${reason}`);
   if (isObject(answer) && answer.type === "refusal") throw bad("the model refused to answer.");
   if (question.type === "yes_no") {
     if (!isObject(answer) || answer.type !== "predicate" || !isProb(answer.probability)) throw bad("the response has no predicate probability from 0 to 1.");
-    return { model, value: answer.probability >= 0.5 };
+    return { model, value: answer.probability >= 0.5, ...withUsage };
   }
   const out: NormalizedAnswer = { value: undefined };
   if (question.type === "choice") {
@@ -126,24 +135,26 @@ async function decideWithDecisionsApi({
   }
   const confidence = isObject(answer) ? answer.confidence : undefined;
   if (isProb(confidence)) out.confidence = confidence;
-  return { model, ...out };
+  return { model, ...out, ...withUsage };
 }
 
 export async function decideWithOpenAI({
   settings,
   state,
   question,
+  signal,
 }: {
   settings: ExtensionSettings;
   state: string;
   question: DecisionQuestion;
+  signal?: AbortSignal;
 }): Promise<DecisionResult> {
   const key = settings.openaiApiKey;
   const model = settings.decisionOpenaiModel;
   const base = settings.openaiBaseUrl;
   assertSecureBaseUrl(base);
   try {
-    return await decideWithDecisionsApi({ base, key, model, state, question });
+    return await decideWithDecisionsApi({ base, key, model, state, question, signal });
   } catch (err) {
     if (!isHttpStatus(err, [404, 405])) throw err;
   }
@@ -153,15 +164,16 @@ export async function decideWithOpenAI({
 
   let data: OpenAIResponse;
   try {
-    data = await post({ url, key, model, content: prompt, responseFormat: { type: "json_schema", json_schema: { name: "decision", strict: true, schema } } });
+    data = await post({ url, key, model, content: prompt, signal, responseFormat: { type: "json_schema", json_schema: { name: "decision", strict: true, schema } } });
   } catch (err) {
     if (!isHttpStatus(err, [400])) throw err;
     const content = `${prompt}\n\nReturn a single JSON object that matches this JSON Schema, and nothing else:\n${JSON.stringify(schema)}`;
-    data = await post({ url, key, model, content, responseFormat: { type: "json_object" } });
+    data = await post({ url, key, model, content, signal, responseFormat: { type: "json_object" } });
   }
   const message = data?.choices?.[0]?.message;
   if (message?.refusal) throw new Error(`${LABEL}: the model refused to answer.`);
   const text = typeof message?.content === "string" ? message.content : "";
   if (!text.trim()) throw new Error(`${LABEL}: the response had no content.`);
-  return { model, ...normalizeLlmAnswer(question, parseJsonText(text, LABEL), LABEL) };
+  const usage = readDecisionUsage(data);
+  return { model, ...normalizeLlmAnswer(question, parseJsonText(text, LABEL), LABEL), ...(usage ? { usage } : {}) };
 }

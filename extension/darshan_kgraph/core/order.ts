@@ -13,14 +13,18 @@ export interface PathOrder {
   nodes: string[];
 }
 
-/** Returns null when the steps form a loop. */
-export function orderPath(steps: PathStep[], statusOf: (id: string) => TopicStatus | undefined = () => undefined): PathOrder | null {
+/**
+ * Returns null when the steps form a loop. `alsoNodes` are topics to place even when no step uses them (the
+ * Learning path view shows every topic with a status); with no step they wait for nothing, so the tie-break
+ * places them.
+ */
+export function orderPath(steps: PathStep[], statusOf: (id: string) => TopicStatus | undefined = () => undefined, alsoNodes: string[] = []): PathOrder | null {
   const rank = (id: string) => {
     const s = statusOf(id);
     return s ? STATUS_PRIORITY[s] : NO_STATUS;
   };
   const before = (a: string, b: string) => rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0);
-  const nodes = [...new Set(steps.flatMap((s) => [s.from, s.to]))];
+  const nodes = [...new Set([...steps.flatMap((s) => [s.from, s.to]), ...alsoNodes])];
   const indeg = new Map(nodes.map((n) => [n, 0]));
   const out = new Map<string, string[]>(nodes.map((n) => [n, []]));
   for (const s of steps) {

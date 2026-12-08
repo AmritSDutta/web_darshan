@@ -1,7 +1,7 @@
 // Decision models: typed answers from exactly one active provider.
 
 import { validateQuestion, validateState, MAX_JEV_STATE_CHARS, MAX_TOOL_STATE_CHARS } from "./common.ts";
-import type { DecisionQuestion, NormalizedAnswer } from "./common.ts";
+import type { DecisionQuestion, DecisionUsage, NormalizedAnswer } from "./common.ts";
 import { decideWithJev } from "./jev.ts";
 import { decideWithGemini } from "./gemini.ts";
 import { decideWithOpenAI } from "./openai.ts";
@@ -13,6 +13,7 @@ type ActiveDecisionProvider = Exclude<DecisionProvider, "none">;
 
 interface ProviderAnswer extends NormalizedAnswer {
   model: string;
+  usage?: DecisionUsage;
 }
 
 export interface DecideResult {
@@ -24,6 +25,8 @@ export interface DecideResult {
   confidence?: number;
   probabilities?: Record<string, number>;
   legend?: Record<string, string>;
+  /** Token usage, when the provider reports it. */
+  usage?: DecisionUsage;
 }
 
 const KEY_FIELD: Record<ActiveDecisionProvider, "jevApiKey" | "geminiApiKey" | "openaiApiKey"> = {
@@ -34,7 +37,7 @@ const KEY_FIELD: Record<ActiveDecisionProvider, "jevApiKey" | "geminiApiKey" | "
 
 const ADAPTERS: Record<
   ActiveDecisionProvider,
-  (args: { settings: ExtensionSettings; state: string; question: DecisionQuestion }) => Promise<ProviderAnswer>
+  (args: { settings: ExtensionSettings; state: string; question: DecisionQuestion; signal?: AbortSignal }) => Promise<ProviderAnswer>
 > = {
   jev: decideWithJev,
   gemini: decideWithGemini,
@@ -52,10 +55,13 @@ export async function decide({
   settings,
   state,
   question,
+  signal,
 }: {
   settings: ExtensionSettings;
   state: string;
   question: unknown;
+  /** Aborts the provider request in flight. */
+  signal?: AbortSignal;
 }): Promise<DecideResult> {
   if (!decisionReady(settings)) throw new Error("No decision provider is configured.");
   const clean = validateQuestion(question);
@@ -63,7 +69,7 @@ export async function decide({
   const provider = settings.decisionProvider;
   if (provider === "none") throw new Error("No decision provider is configured.");
   const start = Date.now();
-  const answer = await ADAPTERS[provider]({ settings, state, question: clean });
+  const answer = await ADAPTERS[provider]({ settings, state, question: clean, ...(signal ? { signal } : {}) });
   const result: DecideResult = {
     provider,
     model: answer.model,
@@ -74,8 +80,10 @@ export async function decide({
   if (answer.confidence !== undefined) result.confidence = answer.confidence;
   if (answer.probabilities) result.probabilities = answer.probabilities;
   if (answer.legend) result.legend = answer.legend;
+  if (answer.usage) result.usage = answer.usage;
   return result;
 }
 
 export { getDecisionTools, isDecisionTool, executeDecisionTool, resetDecisionToolBudget, DECISION_BUDGET } from "./tool.ts";
 export { MAX_TOOL_STATE_CHARS };
+export type { DecisionUsage };

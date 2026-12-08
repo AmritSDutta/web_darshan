@@ -288,6 +288,11 @@ const big = () => {
   assert.equal(stepText(N, N), `Step ${N} of ${N} (Suggested end)`);
   assert.equal(stepText(2, N), `Step 2 of ${N}`);
   assert.match(topicDetails(r, "atoms").stepText, /Step 1 of \d+ \(Suggested start\)/);
+  const lone = { ...r, topics: [...r.topics, topic("Stomata", "session", { status: "covered" })] };
+  const loneNumbers = pathNumbers(lone);
+  assert.ok(loneNumbers.get("stomata") > 0, "a topic with a status but no step is numbered too");
+  assert.equal(loneNumbers.size, buildModel(lone, "path", defaultFilters()).nodes.length, "every node of the Learning path view has a number");
+  for (const s of lone.path.steps) assert.ok(loneNumbers.get(s.from) < loneNumbers.get(s.to), "steps still go from lower to higher");
 
   const { document } = parseHTML("<!doctype html><div id='h'></div>");
   const host = document.getElementById("h");

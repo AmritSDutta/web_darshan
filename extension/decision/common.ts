@@ -41,6 +41,34 @@ export interface NormalizedAnswer {
 
 export type AnswerSchema = Record<string, unknown>;
 
+/** Token usage of one decision call, when the provider reports it. */
+export interface DecisionUsage {
+  inputTokens?: number;
+  outputTokens?: number;
+  totalTokens?: number;
+}
+
+/**
+ * Reads token usage from a decision response. Accepts the OpenAI shape (`usage.prompt_tokens`,
+ * `usage.completion_tokens`), the Responses shape (`usage.input_tokens`, `usage.output_tokens`) and the Gemini
+ * shape (`usageMetadata.promptTokenCount`, `candidatesTokenCount`). Returns undefined when nothing is reported.
+ */
+export function readDecisionUsage(data: unknown): DecisionUsage | undefined {
+  if (!isObject(data)) return undefined;
+  const count = (x: unknown) => (typeof x === "number" && Number.isFinite(x) && x >= 0 ? x : undefined);
+  const u = isObject(data.usage) ? data.usage : undefined;
+  const g = isObject(data.usageMetadata) ? data.usageMetadata : undefined;
+  const inputTokens = count(u?.prompt_tokens ?? u?.input_tokens ?? u?.inputTokens ?? g?.promptTokenCount);
+  const outputTokens = count(u?.completion_tokens ?? u?.output_tokens ?? u?.outputTokens ?? g?.candidatesTokenCount);
+  const totalTokens = count(u?.total_tokens ?? u?.totalTokens ?? g?.totalTokenCount);
+  if (inputTokens === undefined && outputTokens === undefined && totalTokens === undefined) return undefined;
+  return {
+    ...(inputTokens !== undefined ? { inputTokens } : {}),
+    ...(outputTokens !== undefined ? { outputTokens } : {}),
+    ...(totalTokens !== undefined ? { totalTokens } : {}),
+  };
+}
+
 const fail = (message: string): Error => new Error(`Decision: ${message}`);
 const isObject = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === "object" && !Array.isArray(value);
