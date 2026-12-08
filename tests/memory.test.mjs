@@ -176,7 +176,7 @@ async function setup() {
 // 5. Page and text.
 {
   const html = readFileSync("extension/options.html", "utf8");
-  assert.deepEqual([...html.matchAll(/data-page-tab="([^"]+)"/g)].map((m) => m[1]), ["Settings", "Sessions", "Graph", "Session view", "Archive", "Memory"]);
+  assert.deepEqual([...html.matchAll(/data-page-tab="([^"]+)"/g)].map((m) => m[1]), ["Settings", "Sessions", "Graph", "Session view", "Archive", "Memory", "Help"]);
   assert.match(html, /<input type="checkbox" id="memoryIncludeOpfs" autocomplete="off" \/>/, "the OPFS tickbox is not selected by default");
   assert.match(html, /<input type="checkbox" id="memoryConfirm" autocomplete="off" \/>/, "the tickbox is not selected by default");
   assert.match(html, /<button type="button" id="memoryDeleteBtn" disabled>Delete all conversations and memory<\/button>/);

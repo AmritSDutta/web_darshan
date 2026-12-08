@@ -1763,6 +1763,18 @@ body.options-body[data-active-tab] .container { padding: 12px 28px 24px; }
 .memory-table tfoot th, .memory-table tfoot td { font-weight: 700; }
 .memory-danger { max-width: 900px; border: 1px solid var(--danger); border-radius: 10px; padding: 0.9rem 1rem; }
 
+/* Options page: Help tab. */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.help-search { display: flex; gap: 0.5rem; align-items: center; max-width: 900px; margin: 0.4rem 0 0.2rem; }
+.help-search input[type="search"] { flex: 1; min-width: 0; margin: 0; }
+.help-topics { display: flex; flex-direction: column; gap: 0.45rem; max-width: 900px; }
+.help-topic { border: 1px solid var(--line); border-radius: 10px; padding: 0.55rem 0.85rem; background: var(--panel-subtle); }
+.help-topic summary { cursor: pointer; font-weight: 700; }
+.help-topic ol { margin: 0.5rem 0 0.2rem; padding-left: 1.3rem; line-height: 1.5; }
+.help-topic li + li { margin-top: 0.2rem; }
+.help-tip { margin: 0.35rem 0 0.1rem; }
+.help-topic mark { background: color-mix(in srgb, var(--accent) 35%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
+
 /* Side panel: thinner tool call and tool result bubbles, so they sit lighter than the replies around them. */
 .chat-msg.tool-call-msg,
 .chat-msg.tool-result-msg {

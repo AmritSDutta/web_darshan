@@ -129,3 +129,7 @@ The Models section already exists (Settings tab with Test buttons), so it is reu
 
 ## PR 19: Review findings on unknown unknowns and the 1..N order (bugfix)
 - [x] 19.1 `.kiro/specs/unknown-unknowns-review/bugfix.md`: the cohesion gate asks only about candidates code would keep and drops the unchecked ones; `decide` forwards the signal and returns token usage; cohesion question fields framed as untrusted TOON data; every topic in the Learning path view is numbered.
+
+## PR 20: Help tab and user manual (feature)
+- [x] 20.1 `.kiro/specs/help-tab/requirements.md`: last options tab Help with a search box, Search and Clear, short topics in `help-content.ts`, matches marked, no-match message.
+- [x] 20.2 Root `UserManual.md`: a full plain-language guide (install, setup, side panel, approvals, safety, study maps, memory, privacy, troubleshooting, glossary); README and AGENTS.md point to it.
