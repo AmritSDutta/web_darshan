@@ -1,6 +1,6 @@
 # WebMCP Darshan
 
-WebMCP Darshan is a local Chrome extension for discovering and running `document.modelContext` tools on the active page. It can execute tools manually and drive them through text models.
+WebMCP Darshan (visibly known as **Web Darshan**) is a local Chrome extension for discovering and running `document.modelContext` tools on the active page. It can execute tools manually and drive them through text models.
 
 > [!WARNING]
 > **Sensitive sites.** Do not use WebMCP Darshan on sensitive sites, such as online banking, payment, brokerage or other financial sites, or sensitive government, federal or sovereign sites (for example tax, identity, health-record, defence or classified portals). Content from a page you use it on can be sent to the AI and web services you selected. On such sites, close the side panel or press Pause for the tab.
