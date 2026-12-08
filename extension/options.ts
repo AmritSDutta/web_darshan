@@ -1,3 +1,4 @@
+import { initPageTabs } from "./darshan_kgraph/options/page-tabs.ts";
 import { createSessionStore } from "./darshan_kgraph/store/session-store.ts";
 import {
   loadSettings,
@@ -342,3 +343,5 @@ if (testConnectionBtn) {
     }
   };
 }
+
+initPageTabs(document);

@@ -1474,3 +1474,12 @@ body.doc-body {
   color: var(--muted);
   user-select: none;
 }
+
+/* Options page: top-level tabs (Settings, Sessions, Graph, ...). The settings tabs above keep their own classes. */
+.page-tabs { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0.5rem 0 1rem; border-bottom: 2px solid rgba(127, 127, 127, 0.35); }
+.page-tabs[hidden] { display: none; }
+.page-tab { background: transparent; border: none; border-bottom: 3px solid transparent; margin-bottom: -2px; padding: 0.55rem 1.1rem; cursor: pointer; font: inherit; font-size: 1.02rem; color: inherit; opacity: 0.75; }
+.page-tab:hover { opacity: 1; }
+.page-tab:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.page-tab[aria-selected="true"] { opacity: 1; font-weight: 600; border-bottom-color: currentColor; }
+.page-tabpanel[hidden] { display: none; }

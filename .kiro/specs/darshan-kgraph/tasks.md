@@ -27,18 +27,19 @@ Every pull request targets `release/3.0.0` from its own branch, is reviewed afte
 - [x] 4.2 `core/summary.ts`: summary text used by tools later.
 - [x] 4.3 Tests: statuses, ordering of steps, add-and-modify-only rebuild.
 
-## PR 5: Models section (req 1, 2)
-- [ ] 5.1 `runtime-factory.ts` from settings, vault, providers, decision modules, web registry.
-- [ ] 5.2 Options **Models** section with Language model, Search, Decision model groups and Test buttons.
-- [ ] 5.3 `darshan_kgraph_provider` and `darshan_kgraph_model` settings, defaulting to the chat settings.
-- [ ] 5.4 Missing-key error naming the setting; request errors name the provider.
-- [ ] 5.5 Tests: keys never in logs or errors; search off sends nothing.
+## PR 5: Options page tabs and runtime factory (req 1, 2)
+The Models section already exists (Settings tab with Test buttons), so it is reused and left alone.
+- [x] 5.1 Wrap the existing options content in a **Settings** tab; add the top-level tab shell (`options/page-tabs.ts`), hidden while there is one tab.
+- [x] 5.2 `runtime-factory.ts`: `createKgraphRuntime` from the existing chat settings; missing key or base URL named before any request.
+- [x] 5.3 Tests with a fake fetch: request shapes, key only in headers, usage mapping, error text without keys, abort, end-to-end with the ontology step.
+- [ ] (moved to PR 6) per-provider consent prompt before the first run.
 
 ## PR 6: Sessions list and run controller (req 3, 4, 6.1 to 6.4)
 - [ ] 6.1 `store/session-reader.ts` and `toSources` with budget.
 - [ ] 6.2 Options **Sessions** list, selection, ontology-ready marker, refresh on focus and storage change.
 - [ ] 6.3 `options/run-controller.ts`: Update, progress, cancel, Retry, Retry the learning path, usage display.
-- [ ] 6.4 Per-provider consent prompt.
+- [ ] 6.4 Per-provider consent prompt (stored as `darshan_kgraph_consent`, a list of confirmed provider ids).
+- [ ] 6.8 Add the **Sessions** and **Graph** tabs as `data-page-tab` panels.
 - [ ] 6.5 Save results by session id; drop late runs for deleted sessions; delete derived data with a session.
 - [ ] 6.6 Keep the Close button at the top of the options page; note that closing cancels a run.
 - [ ] 6.7 Tests: cancel writes nothing, stale session, session not found, retry paths.
