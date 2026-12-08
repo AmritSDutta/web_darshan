@@ -156,10 +156,11 @@ const run = (rt, { messages = CHAT, existing = null, signal = new AbortControlle
 // 7. The Markdown prompt is bundled as a string by the build.
 {
   const out = await build({
-    stdin: { contents: 'import { PROMPTS } from "./extension/darshan_kgraph/prompts.ts"; globalThis.__p = PROMPTS.ontology;', resolveDir: ROOT, loader: "ts" },
+    stdin: { contents: 'import { PROMPTS } from "./extension/darshan_kgraph/prompts.ts"; globalThis.__p = [PROMPTS.ontology, PROMPTS.learningPath];', resolveDir: ROOT, loader: "ts" },
     bundle: true, write: false, format: "esm", loader: TEXT_LOADERS, logLevel: "silent",
   });
   assert.ok(out.outputFiles[0].text.includes("You build a small concept map"));
+  assert.ok(out.outputFiles[0].text.includes("You build a learning path"));
   console.log("  PASS: prompts/*.md are bundled as text.");
 }
 
