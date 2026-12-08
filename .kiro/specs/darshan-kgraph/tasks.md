@@ -1,0 +1,98 @@
+# Tasks: darshan_kgraph (release 3.0.0)
+
+Every pull request targets `release/3.0.0` from its own branch, is reviewed after its CI run finishes, and keeps `npm run typecheck` and `npm test` green. Each PR updates docs and privacy text for what it adds.
+
+## PR 1: Version 3.0.0 and spec (this PR)
+- [x] 1.1 Bump version to 3.0.0 in `extension/manifest.json`, `package.json`, `package-lock.json`.
+- [x] 1.2 Add `requirements.md`, `design.md`, `tasks.md` under `.kiro/specs/darshan-kgraph/`.
+
+## PR 2: Phase 0, conversation storage (req 0)
+- [ ] 2.1 `store/db.ts`: open `darshan_sessions` v1 with `session_turns` and `session_meta`.
+- [ ] 2.2 `store/results-store.ts` basics: `appendTurn`, `listSessions`, `deleteSession`, `clearAll`.
+- [ ] 2.3 Sidebar: `currentSessionId`, save each completed turn, reset on clear chat and new chat; failure notice.
+- [ ] 2.4 Setting **Save conversations on this device** and **Clear saved conversations** on the options page.
+- [ ] 2.5 Update `privacy.html`, `PRIVACY.md`, `AGENTS.md`; keep the smoke test passing.
+- [ ] 2.6 Tests with a fake IndexedDB: append, order, delete, clear, setting off writes nothing.
+
+## PR 3: Core part 1, types, record and ontology step (req 4.1 to 4.3, 8)
+- [ ] 3.1 Write `docs/kgraph.mdx` (ontology rules, record format, limits) and add it to `docs/docs.json`.
+- [ ] 3.2 `core/types.ts`, `core/runtime.ts`, `core/limits.ts`, `core/usage.ts`.
+- [ ] 3.3 `core/record.ts`: `OntologyRecord` v1, `validateRecord`, `mergeRecords`.
+- [ ] 3.4 Build: load `prompts/*.md` as text in `scripts/build.mjs`.
+- [ ] 3.5 `core/ontology.ts` and its prompt: propose, verify, short-session rule, budget note.
+- [ ] 3.6 Tests with a scripted runtime: verification rules, limits, merge never removes, short session makes no call.
+
+## PR 4: Core part 2, learning path and summary (req 4.3, 4.8)
+- [ ] 4.1 `core/path.ts` and its prompt: statuses, `onPath`, `path` block, optional chat read.
+- [ ] 4.2 `core/summary.ts`: summary text used by tools later.
+- [ ] 4.3 Tests: statuses, ordering of steps, add-and-modify-only rebuild.
+
+## PR 5: Models section (req 1, 2)
+- [ ] 5.1 `runtime-factory.ts` from settings, vault, providers, decision modules, web registry.
+- [ ] 5.2 Options **Models** section with Language model, Search, Decision model groups and Test buttons.
+- [ ] 5.3 `darshan_kgraph_provider` and `darshan_kgraph_model` settings, defaulting to the chat settings.
+- [ ] 5.4 Missing-key error naming the setting; request errors name the provider.
+- [ ] 5.5 Tests: keys never in logs or errors; search off sends nothing.
+
+## PR 6: Sessions list and run controller (req 3, 4, 6.1 to 6.4)
+- [ ] 6.1 `store/session-reader.ts` and `toSources` with budget.
+- [ ] 6.2 Options **Sessions** list, selection, ontology-ready marker, refresh on focus and storage change.
+- [ ] 6.3 `options/run-controller.ts`: Update, progress, cancel, Retry, Retry the learning path, usage display.
+- [ ] 6.4 Per-provider consent prompt.
+- [ ] 6.5 Save results by session id; drop late runs for deleted sessions; delete derived data with a session.
+- [ ] 6.6 Keep the Close button at the top of the options page; note that closing cancels a run.
+- [ ] 6.7 Tests: cancel writes nothing, stale session, session not found, retry paths.
+
+## PR 7: Graph view (req 5, 9.1)
+- [ ] 7.1 `view/registry.ts` for layouts, renderers, features.
+- [ ] 7.2 Rings and Force layouts, deterministic.
+- [ ] 7.3 SVG renderer with keyboard, non-colour cues, plain text only.
+- [ ] 7.4 Graph section: view radio group, Analyze, Generate learning path, filters, zoom, Expand.
+- [ ] 7.5 Panel tabs Details, Topics, Glossary.
+- [ ] 7.6 Persist view options with fallback for unknown ids.
+- [ ] 7.7 Tests: determinism, contrast over all themes, markup escaping, 30 topics and 150 relations timing.
+
+## PR 8: Export and import of records (req 6.5)
+- [ ] 8.1 Export JSON of the active record; no keys.
+- [ ] 8.2 Import with 2 MB limit, validation, target session choice, merge.
+- [ ] 8.3 Tests: oversize, invalid, mismatched id, merge keeps data.
+
+## PR 9: Optional Annotate and Suggest questions (req 7)
+- [ ] 9.1 Annotate module and prompt (up to three details per topic).
+- [ ] 9.2 Suggest questions module, reading links off by default, `darshan_kgraph_study:<id>` storage.
+- [ ] 9.3 UI actions, tests. May be dropped from 3.0.0 without affecting later PRs.
+
+## PR 10: Phase 2a, RelateDB mirror and tools (req 10, 11)
+- [ ] 10.1 Add `@relate/relate-wasm`; bundle wasm in `extension/dist`; add `'wasm-unsafe-eval'` to the CSP; update `THIRD_PARTY_NOTICES.md`, `permissions.mdx`, `security.mdx`.
+- [ ] 10.2 `relate/mirror.ts` with lazy `import()`, seed, trap recovery, error envelope.
+- [ ] 10.3 Read-only guard, TOON output, `darshan_kgraph_query`.
+- [ ] 10.4 `darshan_kgraph_ontology_summary`; register both in `tools.ts`; sidebar to options-page message bridge.
+- [ ] 10.5 Optional "Session Ontology Context" system prompt block and its setting.
+- [ ] 10.6 Tests: write refusal with tricky strings and comments, trap rebuild, session switch race, no-ontology result.
+
+## PR 11: Phase 2b, profiles and past-session search (req 13)
+- [ ] 11.1 `store/profile.ts`: words, weights, top 25, Jaccard.
+- [ ] 11.2 Save profile at end of each build, including path-step failure; delete with session or cleared ontology.
+- [ ] 11.3 `darshan_kgraph_search_past_sessions` with live and archived rules, 12 KB cap.
+- [ ] 11.4 **Session search options** (on/off, threshold) under `darshan_kgraph_past_`.
+- [ ] 11.5 Tests: matching, cap, off note, no embedding fields anywhere.
+
+## PR 12: Phase 2c, archive, export and import (req 12)
+- [ ] 12.1 Spike: confirm OPFS access in a dedicated worker started from the options page; record the Chrome version in the spec notes.
+- [ ] 12.2 `archive-worker.ts` and `archive-client.ts`: lifecycle, lock retry, timeouts.
+- [ ] 12.3 Delete flow order, archive write, notices, empty-folder cleanup.
+- [ ] 12.4 Retention setting tied to "Clear memory".
+- [ ] 12.5 Cypher export, validated import with journal and rollback, per-session result list.
+- [ ] 12.6 **RelateDB** area with Export and Import tabs.
+- [ ] 12.7 Tests with a fake worker: rejection cases, journal recovery, round trip.
+
+## PR 13: Phase 3, Session view (req 14)
+- [ ] 13.1 All-sessions graph from live and archived sessions, Jaccard links, threshold slider, 200 cap.
+- [ ] 13.2 Details panel, keyboard, solid versus dashed.
+- [ ] 13.3 Read-only session screen with validated record.
+- [ ] 13.4 Archive-unavailable notice; tests including 200 node timing.
+
+## PR 14: Release docs and checks
+- [ ] 14.1 Docs pages, README, navigation, store disclosure text in `chrome-web-store-submission.mdx`.
+- [ ] 14.2 Final review of privacy and terms; permissions unchanged except the CSP note.
+- [ ] 14.3 Tag `v3.0.0` after merging into the release branch (release workflow packages the zip).
