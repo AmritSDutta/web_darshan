@@ -32,6 +32,19 @@ export function edgePath(a: Point, b: Point, offset = 0, radius = NODE_RADIUS + 
   return `M${f(sx)},${f(sy)} Q${f(cx)},${f(cy)} ${f(ex)},${f(ey)}`;
 }
 
+/** The middle of an edge drawn by edgePath (the curve's point at t = 0.5 when it is bent). */
+export function edgeMidpoint(a: Point, b: Point, offset = 0): Point {
+  const f = (n: number) => Math.round(n * 10) / 10;
+  if (offset === 0) return { x: f((a.x + b.x) / 2), y: f((a.y + b.y) / 2) };
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const cx = (a.x + b.x) / 2 - (dy / len) * offset * 2;
+  const cy = (a.y + b.y) / 2 + (dx / len) * offset * 2;
+  // Quadratic Bezier at t = 0.5: a quarter of each end plus half of the control point.
+  return { x: f(0.25 * a.x + 0.5 * cx + 0.25 * b.x), y: f(0.25 * a.y + 0.5 * cy + 0.25 * b.y) };
+}
+
 /** Offsets that keep edges between the same two topics apart. */
 export function parallelOffsets(edges: GEdge[]): Map<string, number> {
   const groups = new Map<string, GEdge[]>();
@@ -131,20 +144,27 @@ export function createSvgRenderer(host: HTMLElement, handlers: RenderHandlers): 
     if (!a || !b) return null;
     const style = EDGE_STYLES[e.type];
     const tone = lit || e.type === "LEADS_TO" ? "accent" : "base";
+    const offset = offsets.get(e.id) ?? 0;
+    const d = edgePath(a, b, offset);
+    const g = el("g", { class: `kg-edge-g${lit ? " kg-edge-g-lit" : ""}`, "data-edge": e.id, ...(dim ? { opacity: 0.15 } : {}) });
     const path = el("path", {
-      d: edgePath(a, b, offsets.get(e.id) ?? 0),
+      d,
       class: `kg-edge kg-edge-${e.type.toLowerCase()} kg-edge-${e.origin}${lit ? " kg-edge-lit" : ""}`,
       fill: "none",
       "stroke-width": style.width,
       ...(style.dash ? { "stroke-dasharray": style.dash, "stroke-linecap": style.dash.startsWith("1 ") ? "round" : "butt" } : {}),
       ...(style.marker !== "none" ? { "marker-end": `url(#kg-m-${style.marker}-${tone})` } : {}),
-      ...(dim ? { opacity: 0.15 } : {}),
     });
+    // A wide transparent copy of the line makes the hover easy to reach.
+    const hit = el("path", { d, class: "kg-edge-hit", fill: "none", "stroke-width": 14 });
+    const mid = edgeMidpoint(a, b, offset);
+    const label = el("text", { class: "kg-edge-label", x: mid.x, y: mid.y, "text-anchor": "middle", "dominant-baseline": "central", "aria-hidden": "true" });
+    label.textContent = style.label; // plain text
     const title = el("title");
     const byId = new Map(scene.model.nodes.map((n) => [n.id, n.label]));
     title.textContent = `${byId.get(e.from) ?? e.from} ${style.label} ${byId.get(e.to) ?? e.to}${e.evidence ? `: ${e.evidence}` : ""}`;
-    path.append(title);
-    return path;
+    g.append(path, hit, label, title);
+    return g;
   }
 
   function drawNode(scene: Scene, node: GNode, tabbable: string | null, model: GraphModel, dim: boolean): SVGElement {

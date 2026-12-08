@@ -30,3 +30,9 @@ export function runStatusText(state: RunState): string {
   if (state.phase === "failed" || state.phase === "cancelled") return state.message;
   return "";
 }
+
+/** The token line of the Graph header: what the saved runs reported, never an estimate. */
+export function usageLine(usage: { ontology?: StepUsage; path?: StepUsage } | null): string {
+  if (!usage || (!usage.ontology && !usage.path)) return "";
+  return `Tokens. Ontology: ${formatUsage(usage.ontology)}. Learning path: ${formatUsage(usage.path)}.`;
+}

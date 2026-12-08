@@ -112,7 +112,7 @@ const signal = () => new AbortController().signal;
   const tabs = readFileSync("extension/darshan_kgraph/options/page-tabs.ts", "utf8");
   assert.match(tabs, /doc\.body\.dataset\.activeTab/, "the active tab is marked on <body> for per-tab page width");
   const css = readFileSync("extension/styles.css", "utf8");
-  assert.match(css, /body\.options-body\[data-active-tab="graph"\]\s*\{\s*max-width:\s*none/, "the Graph tab uses the full width");
+  assert.match(css, /body\.options-body\[data-active-tab\]\s*\{\s*max-width:\s*none/, "every tab uses the full width");
   assert.ok(!/<select id="graph(Layout|Renderer)"/.test(html), "Layout and Renderer are segmented controls, not selects");
   console.log("  PASS: page tab keys, slugs and options markup.");
 }

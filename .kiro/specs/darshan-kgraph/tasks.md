@@ -54,10 +54,11 @@ The Models section already exists (Settings tab with Test buttons), so it is reu
 - [x] 7.6 Persist view options with fallback for unknown ids.
 - [x] 7.7 Tests: determinism, contrast over all themes, markup escaping, 30 topics and 150 relations timing.
 
-## PR 8: Export and import of records (req 6.5)
-- [ ] 8.1 Export JSON of the active record; no keys.
-- [ ] 8.2 Import with 2 MB limit, validation, target session choice, merge.
-- [ ] 8.3 Tests: oversize, invalid, mismatched id, merge keeps data.
+## PR 8: Export and import of records (req 6.5), with the Graph tab polish
+- [x] 8.0 Prerequisite bugfix `.kiro/specs/darshan-kgraph-graph-polish/bugfix.md`: zoom and Expand inside the graph box (Expand enlarges only the graph), relation names on hover, full width on every tab, token usage in the Graph header.
+- [x] 8.1 Export JSON of the active record; no keys.
+- [x] 8.2 Import with 2 MB limit, validation, target session choice, merge.
+- [x] 8.3 Tests: oversize, invalid, mismatched id, merge keeps data.
 
 ## PR 9: Optional Annotate and Suggest questions (req 7)
 - [ ] 9.1 Annotate module and prompt (up to three details per topic).

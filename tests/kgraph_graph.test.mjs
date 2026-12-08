@@ -8,7 +8,7 @@ import { forceLayout } from "../extension/darshan_kgraph/view/layouts/force.ts";
 import { layouts, features, resolveId, resolveFeatures } from "../extension/darshan_kgraph/view/registry.ts";
 import { registerDefaults } from "../extension/darshan_kgraph/view/defaults.ts";
 import { nextInCycle, keyIntent } from "../extension/darshan_kgraph/view/nav.ts";
-import { createSvgRenderer, edgePath, parallelOffsets, shortLabel, nodeAriaLabel } from "../extension/darshan_kgraph/view/renderers/svg.ts";
+import { createSvgRenderer, edgePath, edgeMidpoint, parallelOffsets, shortLabel, nodeAriaLabel } from "../extension/darshan_kgraph/view/renderers/svg.ts";
 import { EDGE_STYLES } from "../extension/darshan_kgraph/view/styles.ts";
 import { MAX_TOPICS, MAX_RELATIONS } from "../extension/darshan_kgraph/core/limits.ts";
 import { validateRecord } from "../extension/darshan_kgraph/core/record.ts";
@@ -162,6 +162,13 @@ const big = () => {
   assert.ok(svg.querySelector(".kg-tone-covered") && svg.querySelector(".kg-tone-plain"), "theme tone classes, no inline colours");
   assert.equal(svg.querySelectorAll("[fill^='var(']").length, 0);
   assert.ok(svg.querySelectorAll(".kg-edge-lit").length > 0, "relations of the selected topic are highlighted");
+  const edgeGroups = [...svg.querySelectorAll(".kg-edge-g")];
+  assert.equal(edgeGroups.length, model.edges.length);
+  for (const g of edgeGroups) {
+    assert.ok(g.querySelector(".kg-edge-hit"), "each relation has a wide hover area");
+    assert.ok(g.querySelector(".kg-edge-label").textContent.length > 0, "each relation has a name label for hover");
+  }
+  assert.equal(edgeGroups[0].querySelector(".kg-edge-label").textContent, "part of");
   assert.equal(svg.querySelectorAll("path.kg-edge").length, model.edges.length);
   assert.match(nodes[0].getAttribute("aria-label"), /topic, .*relation/);
 
@@ -212,6 +219,10 @@ const big = () => {
   const ab = ctrl(edgePath(A, B, o.get("1"))), ba = ctrl(edgePath(B, A, o.get("2")));
   assert.notEqual(ab[2], ba[2], "edges in opposite directions bend to different sides");
   assert.equal(o.get("3"), 0);
+  assert.deepEqual(edgeMidpoint({ x: 0, y: 0 }, { x: 100, y: 40 }), { x: 50, y: 20 });
+  const bent = edgeMidpoint({ x: 0, y: 0 }, { x: 100, y: 0 }, 20);
+  assert.equal(bent.x, 50);
+  assert.equal(bent.y, 20, "a bent edge's label sits on the curve");
   assert.equal(shortLabel("x".repeat(40)).length, 24);
   assert.match(nodeAriaLabel({ id: "a", label: "A", definition: "", origin: "general", status: "cover_next" }, 1), /^A, general knowledge topic, Cover next, 1 relation$/);
   const signatures = Object.values(EDGE_STYLES).map((s) => `${s.dash}|${s.width}|${s.marker}`);
