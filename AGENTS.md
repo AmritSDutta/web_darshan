@@ -10,7 +10,7 @@ This file is for coding agents working in the repository. Human-facing setup and
 
 ## Project purpose
 
-This repository contains a Chrome Manifest V3 extension (version in `extension/manifest.json`) and a local playground for inspecting and executing WebMCP tools exposed through `document.modelContext`, plus built-in page reading, web search, decision models, and safe Markdown rendering.
+This repository contains a Chrome Manifest V3 extension (visibly known as **Web Darshan**; version in `extension/manifest.json`) and a local playground for inspecting and executing WebMCP tools exposed through `document.modelContext`, plus built-in page reading, web search, decision models, and safe Markdown rendering.
 
 The extension is loaded unpacked from `extension/`. The playground is served from `public/` by `server.js` and provides a WebMCP polyfill plus sample tools.
 
