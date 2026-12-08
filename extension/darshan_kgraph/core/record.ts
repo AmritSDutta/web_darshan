@@ -1,5 +1,6 @@
 import { MAX_DETAIL_CHARS, MAX_DETAILS_PER_TOPIC, MAX_RELATIONS, MAX_TOPICS } from "./limits.ts";
 import { wellFormed } from "./text.ts";
+import { isRootAddress } from "./root.ts";
 import { RELATION_TYPES, TOPIC_STATUSES, type OntologyRecord, type Origin, type Relation, type Topic } from "./types.ts";
 
 export type ValidationResult = { ok: true; record: OntologyRecord } | { ok: false; reason: string };
@@ -17,8 +18,8 @@ export function relationId(from: string, type: string, to: string): string {
   return `${from}|${type}|${to}`;
 }
 
-export function emptyRecord(sessionId: string, now: number): OntologyRecord {
-  return { version: 1, sessionId, topics: [], relations: [], createdAt: now, updatedAt: now };
+export function emptyRecord(sessionId: string, now: number, rootAddress = ""): OntologyRecord {
+  return { version: 1, sessionId, ...(rootAddress ? { rootAddress } : {}), topics: [], relations: [], createdAt: now, updatedAt: now };
 }
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
@@ -35,6 +36,8 @@ export function validateRecord(raw: unknown): ValidationResult {
   if (input.version !== 1) return fail("Unsupported record version (expected 1).");
   if (!isText(input.sessionId) || !input.sessionId) return fail("The record has no session id.");
   if (!isTime(input.createdAt) || !isTime(input.updatedAt)) return fail("The record has no valid times.");
+  if (input.rootAddress !== undefined && !isRootAddress(input.rootAddress)) return fail("The record has an invalid root address.");
+  const rootAddress = typeof input.rootAddress === "string" ? input.rootAddress : "";
   if (!Array.isArray(input.topics)) return fail("The record has no topics list.");
   if (!Array.isArray(input.relations)) return fail("The record has no relations list.");
   if (input.topics.length > MAX_TOPICS) return fail(`The record has more than ${MAX_TOPICS} topics.`);
@@ -115,6 +118,7 @@ export function validateRecord(raw: unknown): ValidationResult {
     record: {
       version: 1,
       sessionId: input.sessionId,
+      ...(rootAddress ? { rootAddress } : {}),
       ...(mainTopic !== undefined ? { mainTopic } : {}),
       topics,
       relations,
@@ -159,6 +163,8 @@ export function mergeRecords(base: OntologyRecord, incoming: OntologyRecord): On
   return {
     version: 1,
     sessionId: base.sessionId,
+    // The record belongs to the base session, so it keeps the base's root address.
+    ...(base.rootAddress ? { rootAddress: base.rootAddress } : {}),
     ...(mainTopic !== undefined ? { mainTopic } : {}),
     topics: [...topics.values()],
     relations: [...relations.values()],

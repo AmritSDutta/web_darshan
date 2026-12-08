@@ -14,7 +14,7 @@ import { TEXT_LOADERS } from "../scripts/build.mjs";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 console.log("Running darshan_kgraph core tests...\n");
 
-const PROMPTS = { ontology: readFileSync(join(ROOT, "extension/darshan_kgraph/prompts/ontology.md"), "utf8") };
+const PROMPTS = { ontology: readFileSync(join(ROOT, "extension/prompts/ontology.md"), "utf8") };
 const msgs = (...pairs) => pairs.map(([sender, text]) => ({ sender, text }));
 const CHAT = msgs(
   ["user", "Can you explain photosynthesis and how chlorophyll captures light in a leaf? I also wonder about glucose."],

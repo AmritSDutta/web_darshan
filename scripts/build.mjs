@@ -9,7 +9,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const EXT_DIR = join(ROOT, "extension");
 const DIST_DIR = join(EXT_DIR, "dist");
 
-// Model prompts are Markdown files under extension/darshan_kgraph/prompts/, bundled as strings.
+// Model prompts are Markdown files under extension/prompts/, bundled as strings.
 export const TEXT_LOADERS = { ".md": "text" };
 
 /** SHA-256 of each extension page, so a page can tell that its HTML changed after the last build. */

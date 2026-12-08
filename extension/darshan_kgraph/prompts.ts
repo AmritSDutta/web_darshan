@@ -1,7 +1,6 @@
-// Prompt texts as strings. esbuild bundles the Markdown files (see scripts/build.mjs).
-// Node tests do not import this file; they pass fixture prompts to the steps.
-import ontology from "./prompts/ontology.md";
-import learningPath from "./prompts/learning-path.md";
-import questions from "./prompts/questions.md";
+// The darshan_kgraph prompts live with every other prompt in extension/prompts/.
+// PROMPTS renders them with the default persona and today's month; runs use kgraphPrompts(persona) instead.
+import { DEFAULT_PERSONA, kgraphPrompts } from "../prompts/index.ts";
 
-export const PROMPTS = { ontology, learningPath, questions } as const;
+export { kgraphPrompts };
+export const PROMPTS = kgraphPrompts(DEFAULT_PERSONA);

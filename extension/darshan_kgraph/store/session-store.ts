@@ -30,6 +30,8 @@ export interface SessionSummary {
   createdAt: number;
   updatedAt: number;
   turnCount: number;
+  /** Root address of the page the session's chat happened on; absent when it had none. Set by the first turn. */
+  rootAddress?: string;
   /** Set while the session is being deleted (archive write in progress); late saves are dropped. */
   deleted?: boolean;
 }
@@ -60,7 +62,7 @@ export function newSessionId(): string {
 }
 
 export interface SessionStore extends ReaderApi, ResultsApi {
-  appendTurn(input: { sessionId: string; userPrompt?: string; agentMessage?: string }): Promise<SessionTurn>;
+  appendTurn(input: { sessionId: string; rootAddress?: string; userPrompt?: string; agentMessage?: string }): Promise<SessionTurn>;
   listSessions(): Promise<SessionSummary[]>;
   deleteSession(sessionId: string): Promise<void>;
   /** First step of a delete: the session disappears from the list and late saves are dropped. */
@@ -75,13 +77,19 @@ export async function createSessionStore(factory?: IDBFactory, now: () => number
   return {
     ...createReaderApi(db),
     ...createResultsApi(db),
-    async appendTurn({ sessionId, userPrompt, agentMessage }) {
+    async appendTurn({ sessionId, rootAddress = "", userPrompt, agentMessage }) {
       const tx = db.transaction([TURNS_STORE, META_STORE], "readwrite");
       const done = txDone(tx);
       const meta = tx.objectStore(META_STORE);
       const key = SESSION_META_PREFIX + sessionId;
       const existing = (await reqDone(meta.get(key))) as MetaRow | undefined;
       const prior = existing?.value as SessionSummary | undefined;
+      // Same session only when the root address is equal too; the recorder starts a new session otherwise.
+      if (prior && (prior.rootAddress ?? "") !== rootAddress) {
+        tx.abort();
+        await done.catch(() => undefined);
+        throw new Error("This turn belongs to another page than its session.");
+      }
       const timestamp = now();
       const turnNumber = (prior?.turnCount ?? 0) + 1;
       const turn: SessionTurn = {
@@ -94,6 +102,7 @@ export async function createSessionStore(factory?: IDBFactory, now: () => number
       };
       const summary: SessionSummary = {
         sessionId,
+        ...(rootAddress ? { rootAddress } : {}),
         title: prior?.title || makeTitle(userPrompt),
         createdAt: prior?.createdAt ?? timestamp,
         updatedAt: timestamp,

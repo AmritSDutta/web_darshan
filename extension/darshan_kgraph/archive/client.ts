@@ -81,9 +81,9 @@ export class ArchiveClient {
     return (await this.call({ op: "list" })) as ArchivedSummary[];
   }
 
-  async loadRecord(sessionId: string): Promise<{ ok: true; record: OntologyRecord } | { ok: false; reason: string } | null> {
+  async loadRecord(sessionId: string, rootAddress = ""): Promise<{ ok: true; record: OntologyRecord } | { ok: false; reason: string } | null> {
     if (!(await this.exists())) return null;
-    return (await this.call({ op: "loadRecord", sessionId })) as never;
+    return (await this.call({ op: "loadRecord", sessionId, rootAddress })) as never;
   }
 
   /** Writes sessions into the archive (only on delete, and by import). */

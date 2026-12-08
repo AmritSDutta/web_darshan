@@ -140,7 +140,7 @@ export function initSessionViewSection(doc: Document): void {
     detailsEl.append(el("h3", "kg-detail-title", d.title));
     const tags = el("div", "kg-tags");
     tags.append(el("span", "kg-tag", d.sourceText), el("span", "kg-tag", `${d.topicCount} ${d.topicCount === 1 ? "topic" : "topics"}`));
-    detailsEl.append(tags, el("p", "field-hint", `Written ${new Date(d.writtenAt).toLocaleString()}`));
+    detailsEl.append(tags, el("p", "field-hint", `${d.rootAddress ? `${d.rootAddress}. ` : ""}Written ${new Date(d.writtenAt).toLocaleString()}`));
     detailsEl.append(el("h4", "kg-subhead", "Top words"), el("p", "sv-words", d.topWords.join(", ") || "none"));
     detailsEl.append(el("h4", "kg-subhead", `Linked sessions (${d.linked.length})`));
     if (!d.linked.length) detailsEl.append(el("p", "field-hint", "No session reaches the link threshold."));
@@ -150,7 +150,7 @@ export function initSessionViewSection(doc: Document): void {
       const b = el("button", "kg-topic-btn", `${l.title}`);
       b.type = "button";
       b.append(el("span", "kg-topic-status", l.score.toFixed(2)));
-      b.addEventListener("click", () => ((selectedId = l.sessionId), (cursorId = l.sessionId), drawAll()));
+      b.addEventListener("click", () => ((selectedId = l.key), (cursorId = l.key), drawAll()));
       li.append(b, el("div", "kg-evidence", `Shared: ${l.shared.join(", ")}`));
       ul.append(li);
     }
@@ -167,7 +167,7 @@ export function initSessionViewSection(doc: Document): void {
       const data = await loadViewData(await getStore(), archive, optionsBus.active());
       const picked = pickSessions(data.live, data.archived, optionsBus.active());
       nodes = picked.nodes;
-      if (selectedId && !nodes.some((n) => n.sessionId === selectedId)) selectedId = null;
+      if (selectedId && !nodes.some((n) => n.key === selectedId)) selectedId = null;
       const liveCount = nodes.filter((n) => n.source === "live").length;
       summary.textContent = `${liveCount} live, ${nodes.length - liveCount} archived ${nodes.length === 1 ? "session" : "sessions"}`;
       notice.textContent = [
@@ -300,7 +300,7 @@ export function initSessionViewSection(doc: Document): void {
   }
 
   async function openSession(id: string) {
-    const node = nodes.find((n) => n.sessionId === id);
+    const node = nodes.find((n) => n.key === id);
     if (!node) return;
     all.collapse();
     openNode = node;
@@ -312,7 +312,7 @@ export function initSessionViewSection(doc: Document): void {
     allScreen.hidden = true;
     oneScreen.hidden = false;
     oneTitle.textContent = node.title || "(no title)";
-    oneMeta.textContent = `${node.source === "live" ? "Live" : "Archived"} session, ${node.topicCount} ${node.topicCount === 1 ? "topic" : "topics"}, written ${new Date(node.writtenAt).toLocaleString()}`;
+    oneMeta.textContent = `${node.source === "live" ? "Live" : "Archived"} session${node.rootAddress ? ` on ${node.rootAddress}` : ""}, ${node.topicCount} ${node.topicCount === 1 ? "topic" : "topics"}, written ${new Date(node.writtenAt).toLocaleString()}`;
     oneNotice.textContent = "Loading…";
     oneRenderer?.destroy();
     oneRenderer = null;

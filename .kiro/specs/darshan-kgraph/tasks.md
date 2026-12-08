@@ -104,10 +104,15 @@ The Models section already exists (Settings tab with Test buttons), so it is reu
 - [x] 14.2a Sensitive-sites statement (no banking or other financial sites, no sensitive government, federal or sovereign sites) in README, `PRIVACY.md`, `privacy.html`, `TERMS.md`, `terms.html`, the options page notice, the side panel footer, the docs index and the store description. Checked by `tests/release.test.mjs`.
 - [ ] 14.3 **Manual (maintainer):** merge `release/3.0.0` into `main`, then tag and push `v3.0.0` on the merge commit (`git tag v3.0.0 && git push origin v3.0.0`). The release workflow checks the version, runs the tests, builds the zip and attaches it to the GitHub Release. Not done by the agent.
 - [ ] 14.4 **Manual (maintainer):** in Chrome, check the OPFS archive (task 12.1): delete a session that has an ontology, confirm it appears on the Archive tab, Download, Import the file back, and open it in the Session view.
-- [ ] 14.5 **Manual (maintainer):** upload the zip to the Chrome Web Store with the copy in `docs/chrome-web-store-submission.mdx`. The manifest `description` is 142 characters; the store allows 132, so shorten it before uploading.
+- [ ] 14.5 **Manual (maintainer):** upload the zip to the Chrome Web Store with the copy in `docs/chrome-web-store-submission.mdx`. (The manifest `description` was shortened to 128 characters in PR 16.)
 
 ## PR 15: Review fixes (REVIEW-3-0-0)
 - [x] 15.1 Archive client closes the worker inside its request queue (finding 1).
 - [x] 15.2 Privacy tables list every 3.0.0 data flow; exact title note (finding 2).
 - [x] 15.3 `INSERT` refused by the read-only scan (finding 3).
 - [x] 15.4 No lone surrogates from cutting text or in validated records and profiles (finding 4).
+
+## PR 16: Root address, prompts directory with persona and date, review notes
+- [x] 16.1 `.kiro/specs/session-root-address/requirements.md`: root address on profile and record, identity by root address and session id, Sessions tab groups, archive import keeps matches, 👻 Haunted.
+- [x] 16.2 `.kiro/specs/prompts-persona-date/requirements.md`: `extension/prompts/` with personas, month date and tool date.
+- [x] 16.3 Review notes (REVIEW-3-0-0 re-review): manifest description shortened to 128 characters (checked by a test); old wording in `requirements.md` and `design.md` updated. The two code comments that mention Annotate are kept: they explain why topic `details` from earlier builds are still accepted.

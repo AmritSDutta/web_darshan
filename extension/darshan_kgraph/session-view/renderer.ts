@@ -81,7 +81,7 @@ export function createSessionRenderer(host: HTMLElement, handlers: SessionHandle
       svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
       (svg as unknown as ElementCSSInlineStyle).style.width = `${Math.round(scene.zoom * 100)}%`;
       (svg as unknown as ElementCSSInlineStyle).style.height = `${Math.round(scene.zoom * 100)}%`;
-      const byId = new Map(scene.nodes.map((n) => [n.sessionId, n]));
+      const byId = new Map(scene.nodes.map((n) => [n.key, n]));
       const related = scene.anchorId ? new Set([scene.anchorId, ...scene.links.filter((l) => l.from === scene.anchorId || l.to === scene.anchorId).flatMap((l) => [l.from, l.to])]) : null;
 
       const edges = el("g", { class: "sv-edges" });
@@ -104,22 +104,22 @@ export function createSessionRenderer(host: HTMLElement, handlers: SessionHandle
         edges.append(g);
       }
 
-      const tabbable = scene.cursorId && byId.has(scene.cursorId) ? scene.cursorId : scene.selectedId && byId.has(scene.selectedId) ? scene.selectedId : scene.nodes[0]?.sessionId ?? null;
+      const tabbable = scene.cursorId && byId.has(scene.cursorId) ? scene.cursorId : scene.selectedId && byId.has(scene.selectedId) ? scene.selectedId : scene.nodes[0]?.key ?? null;
       const nodes = el("g", { class: "sv-nodes" });
       for (const n of scene.nodes) {
-        const p = scene.positions.get(n.sessionId) ?? { x: 0, y: 0 };
+        const p = scene.positions.get(n.key) ?? { x: 0, y: 0 };
         const r = nodeRadius(n.topicCount);
-        const links = scene.links.filter((l) => l.from === n.sessionId || l.to === n.sessionId).length;
-        const selected = scene.selectedId === n.sessionId;
+        const links = scene.links.filter((l) => l.from === n.key || l.to === n.key).length;
+        const selected = scene.selectedId === n.key;
         const g = el("g", {
-          class: `kg-node sv-node sv-${n.source}${selected ? " kg-selected" : ""}${n.active ? " sv-active" : ""}${scene.anchorId === n.sessionId ? " kg-anchor" : ""}`,
-          "data-id": n.sessionId,
+          class: `kg-node sv-node sv-${n.source}${selected ? " kg-selected" : ""}${n.active ? " sv-active" : ""}${scene.anchorId === n.key ? " kg-anchor" : ""}`,
+          "data-id": n.key,
           transform: `translate(${p.x},${p.y})`,
           role: "button",
-          tabindex: tabbable === n.sessionId ? 0 : -1,
+          tabindex: tabbable === n.key ? 0 : -1,
           "aria-pressed": String(selected),
           "aria-label": sessionAriaLabel(n, links),
-          ...(related && !related.has(n.sessionId) ? { opacity: 0.28 } : {}),
+          ...(related && !related.has(n.key) ? { opacity: 0.28 } : {}),
         });
         g.append(el("circle", { r: r + 7, class: "kg-halo" }));
         if (n.active) g.append(el("circle", { r: r + 5, class: "sv-active-ring", fill: "none" }));

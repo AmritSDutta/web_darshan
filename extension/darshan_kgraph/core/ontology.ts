@@ -197,12 +197,12 @@ export async function runOntologyStep({ sources, existing, runtime, prompts, sig
 
   const now = runtime.now();
   const incoming: OntologyRecord = {
-    ...emptyRecord(sources.sessionId, now),
+    ...emptyRecord(sources.sessionId, now, sources.rootAddress ?? ""),
     ...(verified.mainTopic ? { mainTopic: verified.mainTopic } : {}),
     topics: verified.topics,
     relations: verified.relations,
   };
-  const base = existing ?? emptyRecord(sources.sessionId, now);
+  const base = existing ?? emptyRecord(sources.sessionId, now, sources.rootAddress ?? "");
   const merged = mergeRecords(base, { ...incoming, createdAt: base.createdAt });
   const checked = validateRecord(merged);
   if (!checked.ok) throw new KgraphStepError(`The rebuilt ontology is not valid: ${checked.reason}`);

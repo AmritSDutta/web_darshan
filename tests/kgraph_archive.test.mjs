@@ -55,7 +55,7 @@ const entry = (sid, archivedAt = 5000) => ({ profile: profile(sid), record: reco
   assert.deepEqual(rels.map((r) => r.t), ["IN_SESSION", "IN_SESSION", "IN_SESSION", "LEADS_TO", "PART_OF", "RELATED_TO"]);
   assert.ok(rels.filter((r) => r.t !== "IN_SESSION").every((r) => r.s === "s2"), "relations are tagged with sessionId");
   const keys = A.run(db, "MATCH (s:Session {sessionId: 's2'}) RETURN keys(s) AS k")[0].k;
-  assert.deepEqual([...keys].sort(), ["archivedAt", "record", "sessionId", "title", "topWords", "writtenAt"], "no embedding fields");
+  assert.deepEqual([...keys].sort(), ["archivedAt", "record", "rootAddress", "sessionId", "title", "topWords", "writtenAt"], "no embedding fields");
   A.writeSession(db, entry("s2", 9500));
   assert.equal(A.countSessions(db), 2, "writing again replaces");
   assert.equal(A.run(db, "MATCH (t:Term {sessionId: 's2'}) RETURN count(t) AS n")[0].n, 3);
@@ -98,22 +98,24 @@ const entry = (sid, archivedAt = 5000) => ({ profile: profile(sid), record: reco
   A.writeSession(target, { profile: profile("b", undefined, 1), record: bigger, archivedAt: 77 });
   let report = A.importScript(target, file, 123, mem());
   const by = Object.fromEntries(report.sessions.map((s) => [s.sessionId, s.outcome]));
-  assert.deepEqual(by, { a: "added", b: "unchanged" }, "b already held everything in the file");
+  assert.deepEqual(by, { a: "added", b: "kept" }, "b is already in the archive, so it is kept");
+  assert.equal(report.sessions.find((x) => x.sessionId === "b").reason, "the archive already holds this session");
+  assert.equal(A.loadRecord(target, "b").record.topics.length, bigger.topics.length, "the archived copy of b is untouched");
   assert.equal(A.listSessions(target).find((s) => s.sessionId === "a").archivedAt, 123, "a new id gets the import time");
   assert.equal(A.run(target, "MATCH (j:ImportJournal) RETURN count(j) AS n")[0].n, 0, "the journal is removed after success");
 
   const t2 = mem();
   A.writeSession(t2, { profile: profile("a"), record: { ...record("a"), topics: record("a").topics.slice(0, 2), relations: [record("a").relations[0]], path: undefined }, archivedAt: 50 });
   report = A.importScript(t2, file, 200, mem());
-  assert.equal(report.sessions.find((s) => s.sessionId === "a").outcome, "merged");
-  assert.equal(A.loadRecord(t2, "a").record.topics.length, 3, "merge adds, removes nothing");
-  assert.equal(A.listSessions(t2).find((s) => s.sessionId === "a").archivedAt, 50, "a merged session keeps its archive time");
+  assert.equal(report.sessions.find((s) => s.sessionId === "a").outcome, "kept", "a match is kept, never merged");
+  assert.equal(A.loadRecord(t2, "a").record.topics.length, 2, "nothing of the imported copy is written");
+  assert.equal(A.listSessions(t2).find((s) => s.sessionId === "a").archivedAt, 50, "the kept session keeps its archive time");
 
   const t3 = mem();
   const full = record("a", { topics: Array.from({ length: 30 }, (_, i) => topic(`T${i}`)), relations: [], mainTopic: "t0", path: undefined });
   A.writeSession(t3, { profile: profile("a"), record: full, archivedAt: 1 });
   report = A.importScript(t3, file, 300, mem());
-  assert.equal(report.sessions.find((s) => s.sessionId === "a").outcome, "kept", "an invalid merge keeps the existing session");
+  assert.equal(report.sessions.find((s) => s.sessionId === "a").outcome, "kept", "a match is kept as it is");
   assert.deepEqual(A.loadRecord(t3, "a").record, JSON.parse(JSON.stringify(full)), "the existing session is untouched");
 
   const reject = (txt, re, label) => {
@@ -135,7 +137,7 @@ const entry = (sid, archivedAt = 5000) => ({ profile: profile(sid), record: reco
 
   // A failure while writing restores the previous copies at once.
   const t4 = mem();
-  A.writeSession(t4, { profile: profile("b"), record: record("b", { topics: record("b").topics.slice(0, 2), relations: [record("b").relations[0]], path: undefined }), archivedAt: 9 });
+  A.writeSession(t4, entry("c", 9)); // unrelated, so both sessions of the file are new and written
   const before = A.exportScript(t4, new Date(0)).text;
   let writes = 0;
   const flaky = { execute(q, p) { if (q.startsWith("CREATE (s:Session") && ++writes === 2) throw new Error("disk full"); return t4.execute(q, p); } };

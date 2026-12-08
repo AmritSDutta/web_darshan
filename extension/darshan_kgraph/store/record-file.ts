@@ -41,9 +41,12 @@ export type ImportPlan =
  * The record to save after importing `incoming` into `targetSessionId`. The file's record is moved to the
  * target session and merged with what is saved there; nothing already saved is removed.
  */
-export function planImport(incoming: OntologyRecord, targetSessionId: string, existing: OntologyRecord | null): ImportPlan {
-  const retargeted = incoming.sessionId !== targetSessionId;
-  const moved: OntologyRecord = { ...incoming, sessionId: targetSessionId };
+export function planImport(incoming: OntologyRecord, targetSessionId: string, existing: OntologyRecord | null, targetRootAddress = ""): ImportPlan {
+  // The same session means the same session id and root address; otherwise the record is moved to the target.
+  const retargeted = incoming.sessionId !== targetSessionId || (incoming.rootAddress ?? "") !== targetRootAddress;
+  const { rootAddress: _ignored, ...rest } = incoming;
+  void _ignored;
+  const moved: OntologyRecord = { ...rest, sessionId: targetSessionId, ...(targetRootAddress ? { rootAddress: targetRootAddress } : {}) };
   const merged = existing ? mergeRecords(existing, moved) : moved;
   const checked = validateRecord(merged);
   if (!checked.ok) return { ok: false, reason: `The merged ontology would not be valid: ${checked.reason}` };

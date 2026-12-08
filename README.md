@@ -11,7 +11,7 @@ The repository also contains a small local playground site. The playground inclu
 
 - Chrome Manifest V3 side panel with a one-line summary of the selected providers (full details on hover); all settings live on the options page
 - Lora serif font for a distinctive extension UI
-- Top-right theme picker with six vibrant palettes: 🌈 Aurora (default vibrant dark), 🌊 Ocean Teal, 🌸 Sunset Cyberpunk, ☀️ Vibrant Light, 🖤 Classic Dark, and 🌫️ Haunted
+- Top-right theme picker with six vibrant palettes: 🌈 Aurora (default vibrant dark), 🌊 Ocean Teal, 🌸 Sunset Cyberpunk, ☀️ Vibrant Light, 🖤 Classic Dark, and 👻 Haunted
 - Live "⚡ Test Connection" latency probe to verify provider endpoints and credentials instantly
 - Collapsible WebMCP tools & manual execution accordion with live tool count badge
 - Full chat-like conversation window with user bubbles, assistant response cards, in-stream collapsible tool activity cards, and docked input
@@ -40,7 +40,9 @@ The repository also contains a small local playground site. The playground inclu
   - **Export** and **Import** of one session's ontology as JSON
   - **Side panel tools** for the current chat session: an ontology summary, a read-only openCypher query over an in-memory RelateDB mirror, and past-session search (Jaccard on top words, no embeddings), all answering in TOON
   - **Archive** tab: deleted sessions keep their ontology in a RelateDB store in the browser's origin-private file system, with a Cypher Download and an all-or-nothing Import
+  - **Site grouping**: each session remembers the root address of its page (for example `https://en.wikipedia.org`, never the full address); the Sessions tab lists the sessions of the site you are on first
   - **Session view** tab: a graph of all live and archived sessions linked by word overlap, and a read-only screen for each one
+- **Persona** (Settings, Additional Settings): Technologist (default), General or Student. Every prompt except the decision model's lives in `extension/prompts/`, starts with the persona's lines and carries the month and year, not the exact date
 - Local playground with sample tools such as `get_page_info`, `append_note`, `set_theme`, `increment_counter`, and `search_catalog`
 
 ## Prerequisites

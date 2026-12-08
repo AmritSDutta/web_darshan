@@ -33,6 +33,7 @@ const flat = (s) => s.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/\
   const manifest = JSON.parse(read("extension/manifest.json"));
   assert.equal(manifest.version, "3.0.0");
   assert.equal(JSON.parse(read("package.json")).version, "3.0.0");
+  assert.ok(manifest.description.length <= 132, `manifest description fits the store limit (${manifest.description.length})`);
   assert.deepEqual(manifest.permissions, ["activeTab", "sidePanel", "scripting", "webNavigation", "storage"], "no permission added in 3.0.0");
   const tasks = read(".kiro/specs/darshan-kgraph/tasks.md");
   assert.match(tasks, /- \[ \] 14\.3 \*\*Manual \(maintainer\):\*\* merge `release\/3\.0\.0` into `main`, then tag and push `v3\.0\.0`/);

@@ -6,6 +6,7 @@ import type { OntologyRecord } from "../core/types.ts";
 import type { ArchiveClient } from "../archive/client.ts";
 import type { SessionStore } from "../store/session-store.ts";
 import type { SessionNode } from "./model.ts";
+import { rootOf, sessionKey } from "../core/root.ts";
 
 type Store = Pick<SessionStore, "listSessions" | "listProfiles" | "listOntologyReady" | "loadOntology">;
 type Archive = Pick<ArchiveClient, "list" | "loadRecord">;
@@ -32,12 +33,13 @@ export async function loadViewData(store: Store, archive: Archive, activeId: str
       withoutOntology += 1;
       continue;
     }
-    live.push({ sessionId: s.sessionId, title: s.title || profile.title, source: "live", writtenAt: profile.writtenAt, topicCount: record?.topics.length ?? 0, topWords: profile.topWords, active: s.sessionId === activeId });
+    const rootAddress = rootOf(s);
+    live.push({ key: sessionKey({ sessionId: s.sessionId, rootAddress }), sessionId: s.sessionId, rootAddress, title: s.title || profile.title, source: "live", writtenAt: profile.writtenAt, topicCount: record?.topics.length ?? 0, topWords: profile.topWords, active: s.sessionId === activeId });
   }
   let archived: SessionNode[] = [];
   let archiveProblem = "";
   try {
-    archived = (await archive.list()).map((a) => ({ sessionId: a.sessionId, title: a.title, source: "archived" as const, writtenAt: a.archivedAt, topicCount: a.topicCount, topWords: a.topWords, active: false }));
+    archived = (await archive.list()).map((a) => ({ key: sessionKey(a), sessionId: a.sessionId, rootAddress: a.rootAddress, title: a.title, source: "archived" as const, writtenAt: a.archivedAt, topicCount: a.topicCount, topWords: a.topWords, active: false }));
   } catch (error) {
     archiveProblem = `Archived sessions are not shown: ${error instanceof Error ? error.message : "the archive could not be read"}.`;
   }
@@ -45,9 +47,9 @@ export async function loadViewData(store: Store, archive: Archive, activeId: str
 }
 
 /** The record of one session for the read-only session screen, validated before it is drawn. */
-export async function loadSessionRecord(node: Pick<SessionNode, "sessionId" | "source">, store: Pick<SessionStore, "loadOntology">, archive: Pick<ArchiveClient, "loadRecord">): Promise<{ ok: true; record: OntologyRecord } | { ok: false; reason: string }> {
+export async function loadSessionRecord(node: Pick<SessionNode, "sessionId" | "rootAddress" | "source">, store: Pick<SessionStore, "loadOntology">, archive: Pick<ArchiveClient, "loadRecord">): Promise<{ ok: true; record: OntologyRecord } | { ok: false; reason: string }> {
   try {
-    const loaded = node.source === "live" ? await store.loadOntology(node.sessionId) : await archive.loadRecord(node.sessionId);
+    const loaded = node.source === "live" ? await store.loadOntology(node.sessionId) : await archive.loadRecord(node.sessionId, node.rootAddress);
     if (!loaded) return { ok: false, reason: node.source === "live" ? "This session has no ontology yet." : "This session is no longer in the archive." };
     return loaded.ok ? loaded : { ok: false, reason: `The ontology is not valid: ${loaded.reason}` };
   } catch (error) {

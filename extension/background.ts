@@ -1,11 +1,15 @@
 import { getFrameOrigins } from "./utils.ts";
 import { loadSettings } from "./storage.ts";
 import { createPauseStore } from "./pause.ts";
+import { trackActiveTabs } from "./darshan_kgraph/page-root.ts";
 
 const pauses = createPauseStore({ area: chrome.storage.session, app: "darshan", changes: chrome.storage.onChanged });
 pauses.load().catch(() => {});
 
 chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
+
+// Remembers which web page each recently active tab shows, for the Sessions tab of the options page.
+trackActiveTabs();
 
 chrome.runtime.onInstalled.addListener(async () => {
   const tabs = await chrome.tabs.query({});

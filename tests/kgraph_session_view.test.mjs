@@ -10,11 +10,16 @@ import { ringsLayout } from "../extension/darshan_kgraph/view/layouts/rings.ts";
 import { forceLayout } from "../extension/darshan_kgraph/view/layouts/force.ts";
 import { keyIntent } from "../extension/darshan_kgraph/view/nav.ts";
 import { createSessionStore } from "../extension/darshan_kgraph/store/session-store.ts";
+import { sessionKey } from "../extension/darshan_kgraph/core/root.ts";
 
 globalThis.IDBKeyRange = IDBKeyRange;
 console.log("Running Session view tests...\n");
 
-const node = (id, extra = {}) => ({ sessionId: id, title: `Session ${id}`, source: "live", writtenAt: 1, topicCount: 5, topWords: ["a", "b", "c"], active: false, ...extra });
+const node = (id, extra = {}) => {
+  const n = { sessionId: id, rootAddress: "", title: `Session ${id}`, source: "live", writtenAt: 1, topicCount: 5, topWords: ["a", "b", "c"], active: false, ...extra };
+  return { ...n, key: sessionKey(n) };
+};
+const K = (id, root = "") => sessionKey({ sessionId: id, rootAddress: root });
 const topic = (label, extra = {}) => ({ id: label.toLowerCase(), label, definition: `${label} def`, origin: "session", ...extra });
 const record = (sid, n = 3, extra = {}) => ({ version: 1, sessionId: sid, topics: Array.from({ length: n }, (_, i) => topic(`Concept${i}`)), relations: [], createdAt: 1, updatedAt: 2, ...extra });
 
@@ -39,19 +44,19 @@ const record = (sid, n = 3, extra = {}) => ({ version: 1, sessionId: sid, topics
 {
   const nodes = [node("x", { topWords: ["a", "b", "c", "d"] }), node("y", { topWords: ["a", "b", "c", "e"] }), node("z", { topWords: ["q"] })];
   let links = sessionLinks(nodes, 0.5);
-  assert.deepEqual(links.map((l) => [l.from, l.to, l.score, l.shared]), [["x", "y", 0.6, ["a", "b", "c"]]]);
+  assert.deepEqual(links.map((l) => [l.from, l.to, l.score, l.shared]), [[K("x"), K("y"), 0.6, ["a", "b", "c"]]]);
   assert.equal(sessionLinks(nodes, 0.7).length, 0, "the slider threshold filters links");
   assert.equal(sessionLinks(nodes, 0).length, 1, "a score of 0 never links");
   links = sessionLinks(nodes, 0.5);
-  const d = sessionDetails("x", nodes, links);
-  assert.deepEqual(d.linked, [{ sessionId: "y", title: "Session y", score: 0.6, shared: ["a", "b", "c"] }]);
+  const d = sessionDetails(K("x"), nodes, links);
+  assert.deepEqual(d.linked, [{ key: K("y"), title: "Session y", score: 0.6, shared: ["a", "b", "c"] }]);
   assert.equal(d.sourceText, "Live session");
   assert.ok(!JSON.stringify(d).includes("embedding"), "no embedding fields in the details");
   assert.equal(sessionDetails("nope", nodes, links), null);
   assert.ok(nodeRadius(0) < nodeRadius(10) && nodeRadius(10) < nodeRadius(30));
   assert.equal(nodeRadius(300), nodeRadius(30), "size is capped");
   const m = toLayoutModel([{ ...nodes[0], active: true }, nodes[1]], links);
-  assert.equal(m.mainTopic, "x", "the layouts centre the active session");
+  assert.equal(m.mainTopic, K("x"), "the layouts centre the active session");
   console.log("  PASS: Jaccard links with scores and shared words, details, size by topic count.");
 }
 
@@ -97,16 +102,16 @@ const record = (sid, n = 3, extra = {}) => ({ version: 1, sessionId: sid, topics
   assert.equal(svg.querySelectorAll(".sv-active-ring").length, 1, "the active session is marked");
   assert.deepEqual([...svg.querySelectorAll(".sv-score")].map((t) => t.textContent), ["0.50"], "links are labelled with their score");
   assert.equal([...svg.querySelectorAll(".sv-node")].filter((n) => n.getAttribute("tabindex") === "0").length, 1, "one tab stop");
-  assert.match(svg.querySelector('[data-id="b"]').getAttribute("aria-label"), /archived session, 5 topics, 1 link/);
+  assert.match(svg.querySelector(`[data-id="${K("b")}"]`).getAttribute("aria-label"), /archived session, 5 topics, 1 link/);
   assert.match(sessionAriaLabel(nodes[0], 1), /active$/);
   const fire = (target, type, init = {}) => { const e = new document.defaultView.Event(type, { bubbles: true, cancelable: true }); Object.assign(e, init); target.dispatchEvent(e); };
-  const a = svg.querySelector('[data-id="a"]');
+  const a = svg.querySelector(`[data-id="${K("a")}"]`);
   fire(a, "click");
   fire(a, "dblclick");
   fire(a, "keydown", { key: "Enter" });
   fire(a, "keydown", { key: " " });
-  assert.deepEqual(events, [["cursor", "a"], ["select", "a"], ["open", "a"], ["anchor", "a"], ["select", "a"]]);
-  assert.deepEqual(keyIntent("ArrowRight", { model, cursorId: "a", anchorId: "a" }), { type: "cursor", id: "b" }, "arrow keys move between linked sessions after Enter");
+  assert.deepEqual(events, [["cursor", K("a")], ["select", K("a")], ["open", K("a")], ["anchor", K("a")], ["select", K("a")]]);
+  assert.deepEqual(keyIntent("ArrowRight", { model, cursorId: K("a"), anchorId: K("a") }), { type: "cursor", id: K("b") }, "arrow keys move between linked sessions after Enter");
   r.destroy();
   console.log("  PASS: renderer: solid/dashed, active ring, scores, plain text, one tab stop, keyboard and double click.");
 }

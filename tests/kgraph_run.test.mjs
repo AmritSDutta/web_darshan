@@ -14,8 +14,8 @@ globalThis.IDBKeyRange = IDBKeyRange;
 console.log("Running Sessions and run controller tests...\n");
 
 const PROMPTS = {
-  ontology: readFileSync("extension/darshan_kgraph/prompts/ontology.md", "utf8"),
-  learningPath: readFileSync("extension/darshan_kgraph/prompts/learning-path.md", "utf8"),
+  ontology: readFileSync("extension/prompts/ontology.md", "utf8"),
+  learningPath: readFileSync("extension/prompts/learning-path.md", "utf8"),
 };
 let clock = 1000;
 const now = () => (clock += 10);

@@ -3,7 +3,10 @@ import type { ExtensionSettings } from "./types.ts";
 import { activeWebIntegration } from "./web/registry.ts";
 import { decide, decisionReady } from "./decision/index.ts";
 
-const PING_PROMPT = "Respond with only the word OK to verify connection.";
+import { renderPrompt } from "./prompts/index.ts";
+
+/** The ping (extension/prompts/connection-ping.md) for the chosen persona, at month resolution. */
+export const pingPrompt = (persona?: unknown) => renderPrompt("connectionPing", { persona });
 
 function parseErrorResponse(res: Response, text: string): string {
   if (text) {
@@ -21,8 +24,10 @@ export async function testProviderConnection({
   apiKey = "",
   baseUrl = "",
   model = "",
-}: { provider: string; apiKey?: string; baseUrl?: string; model?: string }) {
+  persona,
+}: { provider: string; apiKey?: string; baseUrl?: string; model?: string; persona?: unknown }) {
   const startedAt = performance.now();
+  const PING_PROMPT = pingPrompt(persona);
   let reply = "";
 
   if (provider === "gemini") {

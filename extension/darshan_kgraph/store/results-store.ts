@@ -1,6 +1,7 @@
 // Saved results of darshan_kgraph runs, in session_meta next to the conversation.
 import { META_STORE, ONTOLOGY_KEY_PREFIX, PROFILE_KEY_PREFIX, SESSION_META_PREFIX, STUDY_KEY_PREFIX, USAGE_KEY_PREFIX, reqDone, txDone } from "./db.ts";
 import { validateProfile, type SessionProfile } from "../core/profile.ts";
+import { rootOf } from "../core/root.ts";
 import { validateStudySet } from "../core/questions.ts";
 import { validateRecord } from "../core/record.ts";
 import type { OntologyRecord, StudySet } from "../core/types.ts";
@@ -44,10 +45,17 @@ export function createResultsApi(db: IDBDatabase): ResultsApi {
   return {
     async loadOntology(sessionId) {
       const tx = db.transaction(META_STORE, "readonly");
-      const row = (await reqDone(tx.objectStore(META_STORE).get(ONTOLOGY_KEY_PREFIX + sessionId))) as Row | undefined;
+      const meta = tx.objectStore(META_STORE);
+      const row = (await reqDone(meta.get(ONTOLOGY_KEY_PREFIX + sessionId))) as Row | undefined;
       if (!row) return null;
+      const session = (await reqDone(meta.get(SESSION_META_PREFIX + sessionId))) as { value?: { rootAddress?: string } } | undefined;
       const checked = validateRecord(row.value);
-      return checked.ok ? { ok: true, record: checked.record } : { ok: false, reason: checked.reason };
+      if (!checked.ok) return { ok: false, reason: checked.reason };
+      // A row belongs to its session only when the root addresses are equal as well.
+      if (checked.record.sessionId !== sessionId || (session && rootOf(checked.record) !== rootOf(session.value))) {
+        return { ok: false, reason: "The saved ontology belongs to another session (session id or root address differs)." };
+      }
+      return { ok: true, record: checked.record };
     },
 
     async loadUsage(sessionId) {
@@ -70,14 +78,23 @@ export function createResultsApi(db: IDBDatabase): ResultsApi {
 
     async loadProfile(sessionId) {
       const tx = db.transaction(META_STORE, "readonly");
-      const row = (await reqDone(tx.objectStore(META_STORE).get(PROFILE_KEY_PREFIX + sessionId))) as Row | undefined;
-      return row ? validateProfile(row.value, sessionId) : null;
+      const meta = tx.objectStore(META_STORE);
+      const row = (await reqDone(meta.get(PROFILE_KEY_PREFIX + sessionId))) as Row | undefined;
+      if (!row) return null;
+      const session = (await reqDone(meta.get(SESSION_META_PREFIX + sessionId))) as { value?: { rootAddress?: string } } | undefined;
+      const p = validateProfile(row.value, sessionId);
+      return p && (!session || rootOf(p) === rootOf(session.value)) ? p : null;
     },
 
     async listProfiles() {
       const tx = db.transaction(META_STORE, "readonly");
-      const rows = (await reqDone(tx.objectStore(META_STORE).getAll(IDBKeyRange.bound(PROFILE_KEY_PREFIX, `${PROFILE_KEY_PREFIX}\uffff`)))) as Row[];
-      return rows.map((r) => validateProfile(r.value, String(r.key).slice(PROFILE_KEY_PREFIX.length))).filter((p): p is SessionProfile => p !== null);
+      const meta = tx.objectStore(META_STORE);
+      const rows = (await reqDone(meta.getAll(IDBKeyRange.bound(PROFILE_KEY_PREFIX, `${PROFILE_KEY_PREFIX}\uffff`)))) as Row[];
+      const sessions = (await reqDone(meta.getAll(IDBKeyRange.bound(SESSION_META_PREFIX, `${SESSION_META_PREFIX}\uffff`)))) as Row[];
+      const roots = new Map(sessions.map((r) => [String(r.key).slice(SESSION_META_PREFIX.length), rootOf(r.value as { rootAddress?: string })]));
+      return rows
+        .map((r) => validateProfile(r.value, String(r.key).slice(PROFILE_KEY_PREFIX.length)))
+        .filter((p): p is SessionProfile => p !== null && (!roots.has(p.sessionId) || roots.get(p.sessionId) === rootOf(p)));
     },
 
     async saveRun(sessionId, patch, now = Date.now()) {
@@ -92,7 +109,15 @@ export function createResultsApi(db: IDBDatabase): ResultsApi {
       const tx = db.transaction(META_STORE, "readwrite");
       const done = txDone(tx);
       const meta = tx.objectStore(META_STORE);
-      const session = (await reqDone(meta.get(SESSION_META_PREFIX + sessionId))) as { value?: { deleted?: boolean } } | undefined;
+      const session = (await reqDone(meta.get(SESSION_META_PREFIX + sessionId))) as { value?: { deleted?: boolean; rootAddress?: string } } | undefined;
+      // The same session means the same session id and the same root address.
+      const root = rootOf(session?.value);
+      const otherPage = (patch.record && rootOf(patch.record) !== root) || (patch.profile && rootOf(patch.profile) !== root);
+      if (session && !session.value?.deleted && otherPage) {
+        tx.abort();
+        await done.catch(() => undefined);
+        throw new Error("Not saved: the result belongs to another session (its root address differs).");
+      }
       if (!session || session.value?.deleted) {
         tx.abort();
         await done.catch(() => undefined);

@@ -30,6 +30,8 @@ export interface SessionMessage {
 /** What a step reads. Only `messages` is filled by this extension; the rest stay empty. */
 export interface SessionSources {
   sessionId: string;
+  /** Root address of the page the chat happened on; "" or absent when it had none. */
+  rootAddress?: string;
   messages: SessionMessage[];
   canvasLabels?: string[];
   referenceUrls?: string[];
@@ -78,6 +80,8 @@ export interface PathStep {
 export interface OntologyRecord {
   version: 1;
   sessionId: string;
+  /** Root address of the session's page (same value as in its profile). Absent when the page had none. */
+  rootAddress?: string;
   /** Topic id of the main topic of the session. */
   mainTopic?: string;
   topics: Topic[];

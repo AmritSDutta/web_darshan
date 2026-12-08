@@ -15,8 +15,8 @@ globalThis.IDBKeyRange = IDBKeyRange;
 console.log("Running session profile and past-session search tests...\n");
 
 const PROMPTS = {
-  ontology: readFileSync("extension/darshan_kgraph/prompts/ontology.md", "utf8"),
-  learningPath: readFileSync("extension/darshan_kgraph/prompts/learning-path.md", "utf8"),
+  ontology: readFileSync("extension/prompts/ontology.md", "utf8"),
+  learningPath: readFileSync("extension/prompts/learning-path.md", "utf8"),
 };
 const topic = (label, origin = "session", extra = {}) => ({ id: label.toLowerCase().replace(/ /g, "-"), label, definition: `${label} definition`, origin, ...extra });
 const rec = (sessionId, labels, extra = {}) => ({ version: 1, sessionId, topics: labels.map((l) => topic(l)), relations: [], createdAt: 1, updatedAt: 2, ...extra });

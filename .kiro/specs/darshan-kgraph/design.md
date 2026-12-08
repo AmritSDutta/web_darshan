@@ -7,7 +7,7 @@ extension/
   darshan_kgraph/
     core/            types.ts, runtime.ts (KgraphRuntime), record.ts (OntologyRecord, validate, merge),
                      ontology.ts, path.ts, limits.ts, usage.ts, summary.ts
-    prompts/         *.md (ontology, learning path, annotate, questions), loaded as text by esbuild
+    (prompts)        moved to extension/prompts/ with every other prompt (see .kiro/specs/prompts-persona-date/requirements.md)
     store/           db.ts (darshan_sessions), session-reader.ts, results-store.ts, profile.ts
     runtime-factory.ts   builds KgraphRuntime from the existing chat settings
     view/            graph.ts, registry.ts, layouts/{rings,force}.ts, renderers/svg.ts,

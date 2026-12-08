@@ -18,7 +18,8 @@ const v = Object.fromEntries([...block.matchAll(/--([\w-]+):\s*([^;]+);/g)].map(
 {
   const entry = THEMES.find((t) => t.id === "haunted");
   assert.ok(entry, "the haunted id is kept, so saved choices keep working");
-  assert.match(entry.label, /^🌫\uFE0F? Haunted$/u, "the name is unchanged");
+  assert.equal(entry.label, "👻 Haunted", "the name is unchanged; the icon is the ghost (U+1F47B)");
+  assert.equal(entry.label.codePointAt(0), 0x1f47b);
   assert.equal(v.bg, "#211d25");
   assert.equal(v.panel, "#28242e");
   assert.equal(v.accent, "#9e61ff");
