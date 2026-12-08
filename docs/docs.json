@@ -24,7 +24,8 @@
           "architecture",
           "appearance",
           "typography",
-          "lifecycle"
+          "lifecycle",
+          "kgraph"
         ]
       },
       {

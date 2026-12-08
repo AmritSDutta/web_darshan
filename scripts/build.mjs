@@ -8,6 +8,9 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const EXT_DIR = join(ROOT, "extension");
 const DIST_DIR = join(EXT_DIR, "dist");
 
+// Model prompts are Markdown files under extension/darshan_kgraph/prompts/, bundled as strings.
+export const TEXT_LOADERS = { ".md": "text" };
+
 export async function buildExtension() {
   mkdirSync(DIST_DIR, { recursive: true });
   await Promise.all([
@@ -23,6 +26,7 @@ export async function buildExtension() {
       format: "esm",
       platform: "browser",
       target: "chrome116",
+      loader: TEXT_LOADERS,
       logLevel: "silent",
     }),
     build({
@@ -35,6 +39,7 @@ export async function buildExtension() {
       format: "iife",
       platform: "browser",
       target: "chrome116",
+      loader: TEXT_LOADERS,
       logLevel: "silent",
     }),
   ]);

@@ -15,12 +15,12 @@ Every pull request targets `release/3.0.0` from its own branch, is reviewed afte
 - [x] 2.6 Tests with a fake IndexedDB: append, order, delete, clear, setting off writes nothing.
 
 ## PR 3: Core part 1, types, record and ontology step (req 4.1 to 4.3, 8)
-- [ ] 3.1 Write `docs/kgraph.mdx` (ontology rules, record format, limits) and add it to `docs/docs.json`.
-- [ ] 3.2 `core/types.ts`, `core/runtime.ts`, `core/limits.ts`, `core/usage.ts`.
-- [ ] 3.3 `core/record.ts`: `OntologyRecord` v1, `validateRecord`, `mergeRecords`.
-- [ ] 3.4 Build: load `prompts/*.md` as text in `scripts/build.mjs`.
-- [ ] 3.5 `core/ontology.ts` and its prompt: propose, verify, short-session rule, budget note.
-- [ ] 3.6 Tests with a scripted runtime: verification rules, limits, merge never removes, short session makes no call.
+- [x] 3.1 Write `docs/kgraph.mdx` (ontology rules, record format, limits) and add it to `docs/docs.json`.
+- [x] 3.2 `core/types.ts`, `core/runtime.ts`, `core/limits.ts`, `core/usage.ts`.
+- [x] 3.3 `core/record.ts`: `OntologyRecord` v1, `validateRecord`, `mergeRecords`.
+- [x] 3.4 Build: load `prompts/*.md` as text in `scripts/build.mjs`.
+- [x] 3.5 `core/ontology.ts` and its prompt: propose, verify, short-session rule, budget note.
+- [x] 3.6 Tests with a scripted runtime: verification rules, limits, merge never removes, short session makes no call.
 
 ## PR 4: Core part 2, learning path and summary (req 4.3, 4.8)
 - [ ] 4.1 `core/path.ts` and its prompt: statuses, `onPath`, `path` block, optional chat read.
