@@ -44,13 +44,15 @@ In this document:
 
 ### 1. Model settings in the options page
 
-1. The options page SHALL have a **Models** section with three groups: **Language model**, **Search** and **Decision model**.
-2. **Language model** SHALL offer a provider list, a model id (presets and a custom id) and an API key. The providers SHALL be the ones the extension's chat already supports. The section SHALL reuse the provider settings and keys the extension already stores instead of asking again.
-3. **Decision model** SHALL offer a provider (or none), a model and a key, reusing the existing decision settings. When none is selected, the run works without it.
-4. **Search** SHALL offer on/off and the existing search provider keys (TinyFish among them). When off, a run SHALL NOT send any search request.
-5. Each group SHALL have a **Test** button that makes one small request and shows success, the latency, or the provider's error text, reusing the existing connection tester. A saved key SHALL NOT be shown again; only whether one is set.
+The extension already has these settings on its options page (Language model, Web search and Decision model tabs, each with a Test button, keys in the encrypted vault). They cover this feature, so they stay as they are.
+
+1. The options page SHALL be organized in top-level tabs. The existing settings (Language model, Web search, Decision model and Additional Settings, including Test buttons and the key vault) SHALL stay together, unchanged, in the **Settings** tab. This feature adds its views as further tabs (Sessions, Graph, and later RelateDB and Session view). The tab bar SHALL stay hidden while only one tab exists. The **Close** button stays at the top of the page, and a tab can be opened by URL hash (for example `options.html#graph`).
+2. **Language model**: the feature SHALL use the chat provider, model, base URL and key already saved (Gemini, OpenAI, OpenAI-compatible). It SHALL add no provider list, model or key field of its own.
+3. **Decision model**: the feature SHALL use the existing decision settings, and work without a decision model when none is selected. The ontology and learning path steps do not call it.
+4. **Search**: the feature SHALL use the existing Web search settings. When search is off, a run SHALL NOT send any search request. The ontology and learning path steps do not search.
+5. The existing Test buttons SHALL remain the way to check a provider (success, latency, or the provider's error text). A saved key SHALL NOT be shown again by this feature.
 6. Keys SHALL stay in the existing AES-GCM-256 vault with a non-extractable key. Keys SHALL NOT be written to `chrome.storage.sync`, logs, error messages or exported files.
-7. A run SHALL stop with a message that names the missing setting when the language model has no key.
+7. A run SHALL stop before any request with a message that names the missing setting when the language model has no key (or, for an OpenAI-compatible endpoint, no base URL).
 
 ### 2. Permissions and network
 
@@ -116,7 +118,7 @@ In this document:
 4. The options page stays plain TypeScript. The graph part SHALL be vanilla TypeScript with SVG.
 5. Model prompts SHALL stay as Markdown files in a prompts folder (`extension/darshan_kgraph/prompts/`), bundled as text by the build.
 6. TypeScript `strict` SHALL be on. Unit tests SHALL be hermetic: no network, and fakes for IndexedDB and `chrome.*` APIs. They SHALL run in `npm test`.
-7. **Naming.** Every name the feature owns that contains `kgraph` SHALL use the prefix `darshan_kgraph`: the module folder, IndexedDB keys (`darshan_kgraph_ontology:<sessionId>`, `darshan_kgraph_usage:<sessionId>`, `darshan_kgraph_study:<sessionId>`), `chrome.storage.local` keys (for example `darshan_kgraph_view_layout`, `darshan_kgraph_view_renderer`, `darshan_kgraph_provider`, `darshan_kgraph_model`) and tool or message names.
+7. **Naming.** Every name the feature owns that contains `kgraph` SHALL use the prefix `darshan_kgraph`: the module folder, IndexedDB keys (`darshan_kgraph_ontology:<sessionId>`, `darshan_kgraph_usage:<sessionId>`, `darshan_kgraph_study:<sessionId>`), `chrome.storage.local` keys (for example `darshan_kgraph_view_layout`, `darshan_kgraph_view_renderer`) and tool or message names.
 
 ### 9. Non-functional
 
@@ -230,7 +232,8 @@ These answers settle the open questions of the source text.
 | --- | --- |
 | How the extension gets the core | Written in this repository (`extension/darshan_kgraph/`), one implementation, no package or copy. |
 | Extension IndexedDB layout | None existed. Phase 0 creates `darshan_sessions` with `session_turns` and `session_meta`. |
-| Existing vault and providers | Reused: `crypto.ts`, `storage.ts`, `providers.ts`, `connection-tester.ts`, `web/registry.ts`. |
+| Existing vault and providers | Reused as they are: `crypto.ts`, `storage.ts`, the Settings tab with its Test buttons. No new model settings and no `darshan_kgraph_provider` or `darshan_kgraph_model` keys. |
+| Options page layout | Top-level tabs. Existing settings stay untouched in the Settings tab; new views are new tabs. |
 | Where runs execute | Options page only. Closing it cancels the run. Opened from the side panel, with a Close button at the top. The options page is for settings, runs and visualization; the query tools and the mirror do not need it. |
 | UI framework | None. Vanilla TypeScript and SVG; Canvas is later. |
 | Annotate and Suggest questions | Optional, as a later pull request in the same release. |

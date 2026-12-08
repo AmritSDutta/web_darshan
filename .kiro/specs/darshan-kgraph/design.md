@@ -9,10 +9,10 @@ extension/
                      ontology.ts, path.ts, limits.ts, usage.ts, summary.ts
     prompts/         *.md (ontology, learning path, annotate, questions), loaded as text by esbuild
     store/           db.ts (darshan_sessions), session-reader.ts, results-store.ts, profile.ts
-    runtime-factory.ts   builds KgraphRuntime from settings, vault and web registry
+    runtime-factory.ts   builds KgraphRuntime from the existing chat settings
     view/            graph.ts, registry.ts, layouts/{rings,force}.ts, renderers/svg.ts,
                      filters.ts, panel.ts (Details, Topics, Glossary), a11y.ts
-    options/         models-section.ts, sessions-section.ts, graph-section.ts, run-controller.ts
+    options/         page-tabs.ts, sessions-section.ts, graph-section.ts, run-controller.ts
     relate/          (Phase 2) mirror.ts, seed.ts, query.ts, toon.ts, archive-client.ts, archive-worker.ts
     session-view/    (Phase 3) all-sessions.ts, session-screen.ts
 ```
@@ -49,7 +49,11 @@ Verification in code after the model answers: session topics must occur in the s
 
 ## Runtime factory
 
-`createRuntime(settings, vault)` maps `darshan_kgraph_provider` and `darshan_kgraph_model` (defaulting to the chat provider and model) to the existing `providers.ts` request functions. Decision uses `decision/` modules and search uses `web/registry.ts`. Keys are read through `storage.ts` (transparent decryption) at run start and never logged. Missing key throws `MissingSettingError("Language model API key")`.
+`createKgraphRuntime(settings)` (in `runtime-factory.ts`) reads the chat settings already saved (provider, model, base URL, decrypted key from `loadSettings()`), checks them with `assertLanguageModelReady` (a `KgraphStepError` that names the missing setting), and returns a runtime whose `generate` makes one non-streaming request to Gemini, OpenAI or an OpenAI-compatible endpoint, with the key in a header and usage mapped only when the provider reports it. Errors carry the provider's status and text (cut to 300 characters) and never the key. `decide` and `search` stay undefined until the optional steps need them, then they map from the existing Decision model and Web search settings.
+
+## Options page tabs
+
+`options.html` keeps all existing settings inside `<section data-page-tab="Settings">`. `options/page-tabs.ts` turns every `[data-page-tab]` panel into a tab button in `#pageTabs`, hides the bar for a single tab, supports arrow keys, Home and End, and reads the URL hash. A later PR adds a view by adding a panel and an init module; nothing in the Settings tab changes. The settings' own inner tabs use different classes (`settings-tab`) and are not affected.
 
 ## Run controller
 
@@ -62,10 +66,6 @@ One controller per options page. State: `idle | ontology | path | done | failed`
 - SVG renderer: one `<g>` per node and edge, `tabindex`, roles and labels, text through `textContent`. Relation types use dash patterns and markers in addition to colour. Statuses use fill plus a letter badge.
 - Colours come from CSS variables per extension theme, checked for AA contrast in a test over every palette in `styles.css`.
 - Persisted view options: `darshan_kgraph_view_layout`, `darshan_kgraph_view_renderer`, `darshan_kgraph_view_features`.
-
-## Models section
-
-Reuses the existing options form fields and connection tester. The new `darshan_kgraph_provider` and `darshan_kgraph_model` default to "same as chat". Test buttons call `connection-tester.ts`. Consent: `darshan_kgraph_consent` holds a list of provider ids already confirmed.
 
 ## Phase 2
 
