@@ -5,6 +5,8 @@ import { activeWebIntegration } from "../../web/registry.ts";
 import { sameSession } from "../core/root.ts";
 import { deleteWithArchive } from "../archive/flow.ts";
 import { announceArchiveChange, pageArchive } from "../archive/shared.ts";
+import { MIN_SESSION_CHARS } from "../core/limits.ts";
+import { buildTranscript } from "../core/ontology.ts";
 import { createSessionStore, type SessionStore, type SessionSummary } from "../store/session-store.ts";
 import { loadSettings } from "../../storage.ts";
 import { consentMessage, loadConfirmed, needsConsent, saveConfirmed, searchConsentMessage, withConsent } from "./consent.ts";
@@ -60,6 +62,7 @@ export function initSessionsSection(doc: Document): void {
   let pageRoot = "";
   let ready = new Set<string>();
   let selectedId: string | null = null;
+  let selectedChars = 0;
   let storedUsage: Awaited<ReturnType<SessionStore["loadUsage"]>> = null;
   let savedProblem = "";
   // Result of the last Export or Import, kept until another session is picked.
@@ -152,7 +155,9 @@ export function initSessionsSection(doc: Document): void {
     actions.hidden = selectedId === null;
     const summary = sessions.find((s) => s.sessionId === selectedId);
     title.textContent = summary ? summary.title || "(no title)" : "";
-    updateBtn.disabled = running;
+    const tooShort = selectedId !== null && selectedChars < MIN_SESSION_CHARS;
+    updateBtn.disabled = running || tooShort;
+    updateBtn.title = tooShort ? `Need at least ${MIN_SESSION_CHARS} characters across all turns (currently ${selectedChars}).` : "";
     deleteBtn.disabled = false;
     exportBtn.disabled = running || selectedId === null || !ready.has(selectedId);
     importBtn.disabled = running || selectedId === null;
@@ -164,8 +169,12 @@ export function initSessionsSection(doc: Document): void {
       status.textContent = "A run for another session is in progress. Wait for it or cancel it from that session.";
     } else if (mine && state.phase !== "idle") {
       status.textContent = runStatusText(state);
-    } else {
+    } else if (savedProblem || notice) {
       status.textContent = savedProblem || notice;
+    } else if (tooShort) {
+      status.textContent = `Need at least ${MIN_SESSION_CHARS} characters across all turns to update or generate a graph (currently ${selectedChars}).`;
+    } else {
+      status.textContent = "";
     }
 
     notes.replaceChildren();
@@ -188,6 +197,7 @@ export function initSessionsSection(doc: Document): void {
     }
     if (selectedId && !sessions.some((s) => s.sessionId === selectedId)) {
       selectedId = null;
+      selectedChars = 0;
       storedUsage = null;
       optionsBus.setActive(null);
     }
@@ -199,8 +209,13 @@ export function initSessionsSection(doc: Document): void {
   async function loadSelectedDetails() {
     if (!selectedId) return;
     const store = await getStore();
-    storedUsage = await store.loadUsage(selectedId);
-    const saved = await store.loadOntology(selectedId);
+    const [usage, saved, session] = await Promise.all([
+      store.loadUsage(selectedId),
+      store.loadOntology(selectedId),
+      store.readSession(selectedId),
+    ]);
+    storedUsage = usage;
+    selectedChars = session ? buildTranscript(session.sources).chars : 0;
     savedProblem = saved && !saved.ok ? `The saved ontology is invalid and will not be replaced: ${saved.reason}` : "";
   }
 

@@ -17,8 +17,8 @@ console.log("Running darshan_kgraph core tests...\n");
 const PROMPTS = { ontology: readFileSync(join(ROOT, "extension/prompts/ontology.md"), "utf8") };
 const msgs = (...pairs) => pairs.map(([sender, text]) => ({ sender, text }));
 const CHAT = msgs(
-  ["user", "Can you explain photosynthesis and how chlorophyll captures light in a leaf? I also wonder about glucose."],
-  ["assistant", "Photosynthesis converts light into glucose. Chlorophyll absorbs light in the chloroplast, which starts the process in the leaf."],
+  ["user", "Can you explain photosynthesis and how chlorophyll captures light in a leaf? I also wonder about glucose. ".repeat(4).trim()],
+  ["assistant", "Photosynthesis converts light into glucose. Chlorophyll absorbs light in the chloroplast, which starts the process in the leaf. ".repeat(4).trim()],
 );
 const scripted = (replies, { usage } = {}) => {
   const calls = [];
@@ -39,11 +39,11 @@ const run = (rt, { messages = CHAT, existing = null, signal = new AbortControlle
 // 1. Short sessions never call a model.
 {
   const rt = scripted("{}");
-  const r = await run(rt, { messages: msgs(["user", "hi"], ["assistant", "hello"]) });
+  const r = await run(rt, { messages: msgs(["user", "a".repeat(400)], ["assistant", "b".repeat(349)]) });
   assert.equal(r.status, "short");
   assert.equal(r.message, SHORT_SESSION_MESSAGE);
   assert.equal(rt.calls.length, 0);
-  console.log("  PASS: short session makes no model call.");
+  console.log("  PASS: short session (<750 chars) makes no model call.");
 }
 
 // 2. The model proposes, code verifies.

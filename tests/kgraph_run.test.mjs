@@ -19,7 +19,7 @@ const PROMPTS = {
 };
 let clock = 1000;
 const now = () => (clock += 10);
-const LONG = "Please explain photosynthesis and chlorophyll in a leaf, and how glucose is made from light. ".repeat(3);
+const LONG = "Please explain photosynthesis and chlorophyll in a leaf, and how glucose is made from light. ".repeat(9);
 
 const ONTOLOGY = JSON.stringify({ mainTopic: "Photosynthesis", topics: [
   { label: "Photosynthesis", definition: "d", origin: "session" },
