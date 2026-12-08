@@ -20,7 +20,7 @@ export interface RunState {
   failedStep: RunStepName | null;
   message: string;
   notes: string[];
-  usage: { ontology?: StepUsage; path?: StepUsage; questions?: StepUsage };
+  usage: { ontology?: StepUsage; path?: StepUsage; pathDecision?: StepUsage; questions?: StepUsage };
 }
 
 export interface RunControllerDeps {
@@ -130,7 +130,8 @@ export class RunController {
         const path = await runPathStep({ record: record!, runtime, prompts, signal: abort.signal, readChat, sources: session.sources });
         keep.notes.push(...path.notes);
         keep.usage.path = path.usage;
-        const stored = await this.deps.store.saveRun(sessionId, { record: path.record, usage: { path: path.usage } });
+        if (path.decisionUsage) keep.usage.pathDecision = path.decisionUsage;
+        const stored = await this.deps.store.saveRun(sessionId, { record: path.record, usage: { path: path.usage, ...(path.decisionUsage ? { pathDecision: path.decisionUsage } : {}) } });
         if (stored) await writeProfile(path.record);
         return this.set({ ...IDLE, ...keep, phase: "done", message: stored ? "" : "The session was deleted while the run was in progress, so the result was dropped." });
       } catch (error) {

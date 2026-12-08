@@ -5,6 +5,7 @@ export const STATUS_INFO: Record<TopicStatus, { label: string; badge: string }> 
   covered: { label: "Covered", badge: "C" },
   missed_prior: { label: "Missed prior", badge: "M" },
   cover_next: { label: "Cover next", badge: "N" },
+  unknown_unknown: { label: "Unknown unknown", badge: "?" },
 };
 
 export type MarkerKind = "arrow" | "triangle" | "diamond" | "none";

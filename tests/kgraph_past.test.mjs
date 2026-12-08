@@ -98,7 +98,7 @@ const profile = (sessionId, topWordsList, writtenAt = 1) => ({ version: 1, sessi
 // 4. Store and run controller: profile at the end of each build, and on a path failure; deleted with the session.
 {
   const store = await createSessionStore(new IDBFactory(), () => 77);
-  const text = "Please explain photosynthesis and chlorophyll in a leaf, and how glucose is made from light. ".repeat(3);
+  const text = "Please explain photosynthesis and chlorophyll in a leaf, and how glucose is made from light. ".repeat(9);
   await store.appendTurn({ sessionId: "a", userPrompt: text, agentMessage: "Photosynthesis happens in chlorophyll." });
   const ONT = JSON.stringify({ mainTopic: "Photosynthesis", topics: [{ label: "Photosynthesis", definition: "d", origin: "session" }, { label: "Chlorophyll", definition: "d", origin: "session" }, { label: "Glucose", definition: "d", origin: "session" }], relations: [] });
   const rt = (pathFails) => ({ now: () => 99, makeId: () => "i", async generate(req) {

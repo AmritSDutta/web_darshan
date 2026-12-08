@@ -1523,6 +1523,7 @@ body.doc-body {
   --kg-covered: #4ade80;
   --kg-missed: #fca5a5;
   --kg-next: #fde047;
+  --kg-unknown: #67e8f9;
   --kg-fill-mix: 20%;
   display: flex;
   flex-direction: column;
@@ -1532,6 +1533,7 @@ body.doc-body {
   --kg-covered: #166534;
   --kg-missed: #b91c1c;
   --kg-next: #854d0e;
+  --kg-unknown: #155e75;
   --kg-fill-mix: 14%;
 }
 .kg-root[hidden] { display: none; }
@@ -1791,3 +1793,16 @@ body.options-body[data-active-tab] .container { padding: 12px 28px 24px; }
   font-weight: 400;
   line-height: 1.35;
 }
+
+/* Unknown unknowns: their own colour, a "?" letter, and a dashed outline so the cue does not rely on colour. */
+.kg-tone-unknown_unknown { --tone: var(--kg-unknown); }
+.kg-tone-unknown_unknown .kg-shape { stroke-dasharray: 3 2.5; }
+.kg-tag-unknown_unknown { color: var(--kg-unknown); border-color: var(--kg-unknown); }
+.kg-dot-unknown_unknown { background: var(--kg-unknown); border-color: var(--kg-unknown); border-style: dashed; }
+.kg-swatch-unknown_unknown { color: var(--kg-unknown); border-color: var(--kg-unknown); border-style: dashed; background: color-mix(in srgb, var(--kg-unknown) var(--kg-fill-mix), var(--panel)); }
+.kg-why { margin: 0 0 0.9rem; font-style: italic; }
+/* Learning path view: the 1..N step number on each topic. */
+.kg-step-bg { fill: var(--panel); stroke: var(--text); stroke-width: 1.2; }
+.kg-step-start .kg-step-bg, .kg-step-end .kg-step-bg { stroke-width: 2; }
+.kg-step-num { fill: var(--text); font: 700 10px ui-sans-serif, system-ui, sans-serif; pointer-events: none; }
+.kg-tag-step { color: var(--text); }

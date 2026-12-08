@@ -1,5 +1,5 @@
 // SVG renderer. Every piece of text from a conversation or a model goes in through textContent.
-import { neighborIds } from "../model.ts";
+import { neighborIds, stepText } from "../model.ts";
 import { keyIntent } from "../nav.ts";
 import { cutAt } from "../../core/text.ts";
 import { EDGE_STYLES, NODE_RADIUS, STATUS_INFO } from "../styles.ts";
@@ -63,9 +63,10 @@ export function parallelOffsets(edges: GEdge[]): Map<string, number> {
   return out;
 }
 
-export function nodeAriaLabel(node: GNode, relationCount: number): string {
+export function nodeAriaLabel(node: GNode, relationCount: number, stepCount = 0): string {
   const parts = [node.label, node.origin === "session" ? "session topic" : "general knowledge topic"];
   if (node.status) parts.push(STATUS_INFO[node.status].label);
+  if (node.step && stepCount) parts.push(stepText(node.step, stepCount));
   parts.push(`${relationCount} ${relationCount === 1 ? "relation" : "relations"}`);
   return parts.join(", ");
 }
@@ -179,7 +180,7 @@ export function createSvgRenderer(host: HTMLElement, handlers: RenderHandlers): 
       "data-id": node.id,
       transform: `translate(${p.x},${p.y})`,
       ...(interactive ? { role: "button", tabindex: tabbable === node.id ? 0 : -1, "aria-pressed": String(selected) } : { role: "img" }),
-      "aria-label": nodeAriaLabel(node, neighborIds(model, node.id).length),
+      "aria-label": nodeAriaLabel(node, neighborIds(model, node.id).length, model.stepCount ?? 0),
       ...(dim ? { opacity: 0.28 } : {}),
     });
     const r = NODE_RADIUS;
@@ -196,6 +197,15 @@ export function createSvgRenderer(host: HTMLElement, handlers: RenderHandlers): 
       const badge = el("text", { class: "kg-badge", "text-anchor": "middle", "dominant-baseline": "central", "aria-hidden": "true" });
       badge.textContent = STATUS_INFO[node.status].badge;
       g.append(badge);
+    }
+    if (scene.view === "path" && node.step) {
+      // The 1..N position on the path, in a small tag at the top right of the topic.
+      const tag = el("g", { class: `kg-step${node.step === 1 ? " kg-step-start" : node.step === model.stepCount ? " kg-step-end" : ""}`, transform: `translate(${r * 0.8},${-r * 0.8})`, "aria-hidden": "true" });
+      tag.append(el("circle", { r: 9, class: "kg-step-bg" }));
+      const num = el("text", { class: "kg-step-num", "text-anchor": "middle", "dominant-baseline": "central" });
+      num.textContent = String(node.step);
+      tag.append(num);
+      g.append(tag);
     }
     const label = el("text", { class: "kg-label", "text-anchor": "middle", y: r + 18, "aria-hidden": "true" });
     label.textContent = shortLabel(node.label);

@@ -54,13 +54,14 @@ export interface UsageStepView {
 const USAGE_STEPS = [
   ["ontology", "Ontology"],
   ["path", "Learning path"],
+  ["pathDecision", "Cohesion check"],
   ["questions", "Questions"],
 ] as const;
 
 export const NO_RUN_TEXT = "Tokens: no run recorded for this session yet.";
 
 /** The steps shown in the usage line. Annotate usage from earlier builds is not shown. */
-export function usageSteps(usage: Partial<Record<"ontology" | "path" | "questions", StepUsage>> | null): UsageStepView[] {
+export function usageSteps(usage: Partial<Record<"ontology" | "path" | "pathDecision" | "questions", StepUsage>> | null): UsageStepView[] {
   const out: UsageStepView[] = [];
   for (const [key, step] of USAGE_STEPS) {
     const u = usage?.[key];
@@ -73,14 +74,14 @@ export function usageSteps(usage: Partial<Record<"ontology" | "path" | "question
 const calls = (n: number) => `${n} ${n === 1 ? "call" : "calls"}`;
 
 /** Plain-text form: "Tokens · Ontology 1 call ↑864 ↓2348 · …". The DOM form colours the arrows. */
-export function usageLine(usage: Partial<Record<"ontology" | "path" | "questions", StepUsage>> | null): string {
+export function usageLine(usage: Partial<Record<"ontology" | "path" | "pathDecision" | "questions", StepUsage>> | null): string {
   const steps = usageSteps(usage);
   if (steps.length === 0) return NO_RUN_TEXT;
   return ["Tokens", ...steps.map((s) => (s.input === null ? `${s.step} ${calls(s.calls)}, not reported` : `${s.step} ${calls(s.calls)} ↑${s.input} ↓${s.output}`))].join(" · ");
 }
 
 /** Draws the usage line into `el`: arrows are coloured, named for screen readers, and numbers are plain text. */
-export function renderUsage(el: HTMLElement, usage: Partial<Record<"ontology" | "path" | "questions", StepUsage>> | null): void {
+export function renderUsage(el: HTMLElement, usage: Partial<Record<"ontology" | "path" | "pathDecision" | "questions", StepUsage>> | null): void {
   const doc = el.ownerDocument;
   el.replaceChildren();
   const steps = usageSteps(usage);

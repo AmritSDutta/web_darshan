@@ -7,11 +7,13 @@ import { validateRecord } from "../core/record.ts";
 import type { OntologyRecord, StudySet } from "../core/types.ts";
 import type { StepUsage } from "../core/usage.ts";
 
-export type UsageStep = "ontology" | "path" | "questions";
+export type UsageStep = "ontology" | "path" | "pathDecision" | "questions";
 
 export interface StoredUsage {
   ontology?: StepUsage;
   path?: StepUsage;
+  /** Decision model calls of the learning path's cohesion gate. */
+  pathDecision?: StepUsage;
   questions?: StepUsage;
   updatedAt: number;
 }

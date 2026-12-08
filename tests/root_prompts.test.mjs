@@ -87,7 +87,7 @@ const prof = (sessionId, rootAddress, words = ["photosynthesis"]) => ({ version:
   let promptsAsked = 0;
   const rt = { now: () => 9, makeId: () => "i", async generate(req) { return { text: req.system.includes("concept map") ? ONT : JSON.stringify({ statuses: [{ topic: "Chlorophyll", status: "covered" }], steps: [] }) }; } };
   const store2 = await createSessionStore(new IDBFactory(), () => 7);
-  await store2.appendTurn({ sessionId: "a", rootAddress: W, userPrompt: "Explain photosynthesis and chlorophyll in a leaf please. ".repeat(5), agentMessage: "Photosynthesis uses chlorophyll." });
+  await store2.appendTurn({ sessionId: "a", rootAddress: W, userPrompt: "Explain photosynthesis and chlorophyll in a leaf please. ".repeat(15), agentMessage: "Photosynthesis uses chlorophyll." });
   const c = new RunController({ store: store2, createRuntime: async () => rt, prompts: () => (promptsAsked++, kgraphPrompts("student")) });
   const end = await c.start("a", { readChat: false });
   assert.equal(end.phase, "done");

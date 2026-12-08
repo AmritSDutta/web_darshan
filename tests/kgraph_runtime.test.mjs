@@ -90,7 +90,7 @@ const signal = () => new AbortController().signal;
   const model = JSON.stringify({ mainTopic: "Photosynthesis", topics: [{ label: "Photosynthesis", definition: "d", origin: "session" }], relations: [] });
   const f = fakeFetch(() => reply({ candidates: [{ content: { parts: [{ text: model }] } }] }));
   const rt = createKgraphRuntime(base, { fetch: f, now: () => 42 });
-  const text = "Please explain photosynthesis in simple words for a school project. ".repeat(4);
+  const text = "Please explain photosynthesis in simple words for a school project. ".repeat(12);
   const r = await runOntologyStep({ sources: { sessionId: "s", messages: [{ sender: "user", text }] }, existing: null, runtime: rt, prompts: { ontology: prompt }, signal: signal() });
   assert.equal(r.status, "ok");
   assert.equal(r.record.updatedAt, 42);

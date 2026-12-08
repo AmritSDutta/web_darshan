@@ -121,3 +121,8 @@ The Models section already exists (Settings tab with Test buttons), so it is reu
 - [x] 17.1 `.kiro/specs/questions-search-on-request/bugfix.md`: questions first, no page text in the prompt, the model's optional `search` list decides which topics are searched, no search on a failed run.
 - [x] 17.2 `.kiro/specs/memory-tab/requirements.md`: Memory tab with store sizes; guarded "Delete all conversations and memory"; keeps API keys, vault key, settings and pause state; open side panels clear their chat.
 - [x] 17.3 Thinner tool call and tool result bubbles in the side panel.
+
+## PR 18: Release branch sync (bugfix), unknown unknowns and 1..N order (feature)
+- [x] 18.1 `.kiro/specs/release-branch-sync/bugfix.md`: CI fixtures over 750 characters; maintainer commits `8aeaca1`, `7f055f1`, `624a257`, `0592880` recorded; memory-tab spec follows the code.
+- [x] 18.2 `.kiro/specs/unknown-unknowns/requirements.md`: unknown unknowns in the same learning path call, guardrails, decision-model cohesion gate with fallback, graph cue and why, Suggest questions as a self-check.
+- [x] 18.3 Deterministic Kahn order (`core/order.ts`) and 1..N numbering in the Learning path view (`pathNumbers`, step tags, `aria-label`, Details).

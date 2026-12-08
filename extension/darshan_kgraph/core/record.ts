@@ -1,4 +1,4 @@
-import { MAX_DETAIL_CHARS, MAX_DETAILS_PER_TOPIC, MAX_RELATIONS, MAX_TOPICS } from "./limits.ts";
+import { MAX_DETAIL_CHARS, MAX_DETAILS_PER_TOPIC, MAX_RELATIONS, MAX_TOPICS, MAX_WHY_CHARS } from "./limits.ts";
 import { wellFormed } from "./text.ts";
 import { isRootAddress } from "./root.ts";
 import { RELATION_TYPES, TOPIC_STATUSES, type OntologyRecord, type Origin, type Relation, type Topic } from "./types.ts";
@@ -56,6 +56,7 @@ export function validateRecord(raw: unknown): ValidationResult {
       return fail(`Topic ${raw.id} has an invalid status.`);
     }
     if (raw.onPath !== undefined && typeof raw.onPath !== "boolean") return fail(`Topic ${raw.id} has an invalid onPath flag.`);
+    if (raw.why !== undefined && (typeof raw.why !== "string" || raw.why.length > MAX_WHY_CHARS)) return fail(`Topic ${raw.id} has an invalid "why" note.`);
     if (
       raw.details !== undefined &&
       (!Array.isArray(raw.details) || raw.details.length > MAX_DETAILS_PER_TOPIC || !raw.details.every((d) => typeof d === "string" && d.length <= MAX_DETAIL_CHARS))
@@ -70,6 +71,7 @@ export function validateRecord(raw: unknown): ValidationResult {
       origin: raw.origin,
       ...(raw.status !== undefined ? { status: raw.status as Topic["status"] } : {}),
       ...(raw.onPath !== undefined ? { onPath: raw.onPath } : {}),
+      ...(typeof raw.why === "string" && raw.why ? { why: raw.why } : {}),
       ...(Array.isArray(raw.details) && raw.details.length ? { details: [...(raw.details as string[])] } : {}),
     });
   }
@@ -149,6 +151,7 @@ export function mergeRecords(base: OntologyRecord, incoming: OntologyRecord): On
       origin: old.origin === "session" || t.origin === "session" ? "session" : "general",
       ...(t.status !== undefined ? { status: t.status } : {}),
       ...(t.onPath !== undefined ? { onPath: t.onPath } : {}),
+      ...(t.why ? { why: t.why } : {}),
       // New details replace old ones; an empty list never erases them.
       ...(t.details && t.details.length ? { details: [...t.details] } : {}),
     });

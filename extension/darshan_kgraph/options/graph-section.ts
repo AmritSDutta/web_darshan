@@ -321,7 +321,9 @@ export function initGraphSection(doc: Document): void {
       const status = record.topics.find((t) => t.id === d.id)?.status;
       tags.append(el("span", `kg-tag${status ? ` kg-tag-${status}` : ""}`, d.statusText));
       if (d.addedByPath) tags.append(el("span", "kg-tag", "Added by the learning path"));
+      if (d.stepText) tags.append(el("span", "kg-tag kg-tag-step", d.stepText));
       details.append(tags, el("p", "kg-definition", d.definition || "No definition."));
+      if (d.why) details.append(el("h4", "kg-subhead", "Why you might not notice it"), el("p", "kg-why", d.why));
       details.append(el("h4", "kg-subhead", `Relations (${d.relations.length})`));
       if (d.relations.length === 0) details.append(el("p", "field-hint", "No relations."));
       const ul = el("ul", "kg-relations");

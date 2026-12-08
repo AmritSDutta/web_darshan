@@ -42,7 +42,7 @@ export const RELATION_TYPES = ["REQUIRES", "USES", "IS_A", "PART_OF", "CAUSES", 
 export type RelationType = (typeof RELATION_TYPES)[number];
 
 export type Origin = "session" | "general";
-export const TOPIC_STATUSES = ["covered", "missed_prior", "cover_next"] as const;
+export const TOPIC_STATUSES = ["covered", "missed_prior", "cover_next", "unknown_unknown"] as const;
 export type TopicStatus = (typeof TOPIC_STATUSES)[number];
 
 export interface Topic {
@@ -55,6 +55,8 @@ export interface Topic {
   status?: TopicStatus;
   /** True when the learning path step added this topic to the ontology. */
   onPath?: boolean;
+  /** For an "unknown_unknown" topic: one sentence on why a learner in this conversation would not notice it. */
+  why?: string;
   /** Up to three general-knowledge details written by Annotate in earlier 3.0.0 builds. Still accepted; no longer produced or shown. */
   details?: string[];
 }

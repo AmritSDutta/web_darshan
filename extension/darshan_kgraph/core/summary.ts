@@ -18,6 +18,7 @@ export function summarizeOntology(record: OntologyRecord | null): string {
     `Covered: ${list(record.topics.filter((t) => t.status === "covered"))}`,
     `Missed prior: ${list(record.topics.filter((t) => t.status === "missed_prior"))}`,
     `Cover next: ${list(record.topics.filter((t) => t.status === "cover_next"))}`,
+    `Unknown unknowns: ${list(record.topics.filter((t) => t.status === "unknown_unknown"))}`,
     `General knowledge topics: ${list(record.topics.filter((t) => t.origin === "general"))}`,
   ];
   const steps = record.path?.steps ?? [];
@@ -35,6 +36,7 @@ export interface OntologySummaryData {
   covered: string[];
   missedPrior: string[];
   coverNext: string[];
+  unknownUnknowns: string[];
   generalKnowledge: string[];
   learningPath: { from: string; to: string }[];
   keyRelations: { from: string; type: string; to: string }[];
@@ -52,6 +54,7 @@ export function summaryData(record: OntologyRecord): OntologySummaryData {
     covered: labels(record.topics.filter((t) => t.status === "covered")),
     missedPrior: labels(record.topics.filter((t) => t.status === "missed_prior")),
     coverNext: labels(record.topics.filter((t) => t.status === "cover_next")),
+    unknownUnknowns: labels(record.topics.filter((t) => t.status === "unknown_unknown")),
     generalKnowledge: labels(record.topics.filter((t) => t.origin === "general")),
     learningPath: (record.path?.steps ?? []).map((s) => ({ from: label(s.from), to: label(s.to) })),
     keyRelations: ranked.slice(0, MAX_RELATIONS_SHOWN).map((r) => ({ from: label(r.from), type: r.type, to: label(r.to) })),
