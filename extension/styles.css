@@ -135,30 +135,31 @@
 }
 
 [data-theme="haunted"] {
-  --bg: #16171a;
-  --panel: #1e1f23;
-  --panel-subtle: #26272c;
-  --text: #e6e7ea;
-  --muted: #9a9ca3;
-  --line: #33353b;
-  --accent: #7a7f87;
-  --accent-hover: #969ba3;
-  --accent-gradient: linear-gradient(135deg, #46494f 0%, #5c6067 50%, #6d727a 100%);
-  --header-gradient: linear-gradient(135deg, #d4d7dc 0%, #a8adb5 50%, #7d828b 100%);
-  --user-bubble-bg: linear-gradient(135deg, #3f434a 0%, #5a5f67 100%);
-  --user-bubble-shadow: 0 2px 12px rgba(150, 155, 165, 0.3);
-  --assistant-bubble-bg: #202126;
-  --card-border-glow: 0 0 14px rgba(160, 165, 175, 0.15);
-  --active-pill-bg: #2a2c32;
-  --active-pill-text: #e3e5e9;
-  --active-pill-border: #5a5f68;
-  --tools-badge-bg: #3a3d44;
-  --tools-badge-text: #e3e5e9;
-  --badge-ro-bg: rgba(150, 190, 170, 0.18);
-  --badge-ro-text: #9ec9b4;
-  --badge-mut-bg: rgba(190, 160, 110, 0.2);
-  --badge-mut-text: #d4b483;
-  --danger: #e0575f;
+  /* Kiro classic purple (Kiro dark editor palette). The theme keeps its "haunted" id and name. */
+  --bg: #211d25;
+  --panel: #28242e;
+  --panel-subtle: #352f3d;
+  --text: #f3eefc;
+  --muted: #b3abbf;
+  --line: #4a464f;
+  --accent: #9e61ff;
+  --accent-hover: #b080ff;
+  --accent-gradient: linear-gradient(135deg, #6a2fc4 0%, #7d3ff0 55%, #8446f5 100%);
+  --header-gradient: linear-gradient(135deg, #e2d1ff 0%, #b080ff 50%, #9e61ff 100%);
+  --user-bubble-bg: linear-gradient(135deg, #6a2fc4 0%, #7d3ff0 100%);
+  --user-bubble-shadow: 0 2px 12px rgba(144, 70, 255, 0.35);
+  --assistant-bubble-bg: #2c2733;
+  --card-border-glow: 0 0 14px rgba(144, 70, 255, 0.18);
+  --active-pill-bg: #352f3d;
+  --active-pill-text: #e2d1ff;
+  --active-pill-border: #7d3ff0;
+  --tools-badge-bg: #3f2a66;
+  --tools-badge-text: #e2d1ff;
+  --badge-ro-bg: rgba(128, 255, 181, 0.16);
+  --badge-ro-text: #80ffb5;
+  --badge-mut-bg: rgba(255, 242, 179, 0.16);
+  --badge-mut-text: #fff2b3;
+  --danger: #ff8080;
 }
 
 * {
