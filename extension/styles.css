@@ -266,6 +266,11 @@ h2 {
   margin: 4px 0 12px;
 }
 
+/* The header's subtitle is a root address, which can be longer than the panel is wide. */
+#siteSub {
+  overflow-wrap: anywhere;
+}
+
 .provider-bar {
   display: flex;
   flex-direction: column;

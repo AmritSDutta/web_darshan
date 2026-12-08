@@ -19,3 +19,6 @@ export const MAX_QUESTIONS_PER_TOPIC = 3;
 export const MAX_QUESTION_CHARS = 300;
 export const MAX_HINT_CHARS = 300;
 export const MAX_LINKS_PER_TOPIC = 2;
+/** Suggest questions: web results per topic, and excerpt characters, given to the model to show what is current. */
+export const MAX_RECENT_PER_TOPIC = 3;
+export const MAX_SNIPPET_CHARS = 300;

@@ -1,6 +1,6 @@
 import { KgraphStepError } from "./errors.ts";
 import { extractJson } from "./json.ts";
-import { MAX_HINT_CHARS, MAX_LINKS_PER_TOPIC, MAX_QUESTION_CHARS, MAX_QUESTION_TOPICS, MAX_QUESTIONS_PER_TOPIC } from "./limits.ts";
+import { MAX_HINT_CHARS, MAX_LINKS_PER_TOPIC, MAX_QUESTION_CHARS, MAX_QUESTION_TOPICS, MAX_QUESTIONS_PER_TOPIC, MAX_RECENT_PER_TOPIC, MAX_SNIPPET_CHARS } from "./limits.ts";
 import type { KgraphRuntime } from "./runtime.ts";
 import { clip, fold, topicId } from "./text.ts";
 import { encodeToon } from "./toon.ts";
@@ -86,9 +86,36 @@ export async function runQuestionsStep({ record, topicIds, existing, runtime, pr
   const related = record.relations
     .filter((r) => selected.has(r.from) || selected.has(r.to))
     .map((r) => ({ from: byId.get(r.from) ?? r.from, type: r.type, to: byId.get(r.to) ?? r.to }));
+  // The web pages found for each topic come before the questions: they are the reading links, and they show the
+  // model what is current for a topic.
+  const notes: string[] = [];
+  const links: ReadingLink[] = [];
+  const recent: { topic: string; title: string; snippet: string }[] = [];
+  if (withLinks) {
+    if (!runtime.search) {
+      notes.push("Reading links were not added because web search is off or not set up (Settings, Web search).");
+    } else {
+      for (const t of chosen) {
+        signal.throwIfAborted();
+        try {
+          const hits = await runtime.search(`${t.label} explained`, signal);
+          links.push(...verifyLinks(t.id, hits));
+          for (const h of hits.slice(0, MAX_RECENT_PER_TOPIC)) {
+            const title = clip(str(h.title), 200) || str(h.url);
+            if (title) recent.push({ topic: t.label, title, snippet: clip(str(h.snippet), MAX_SNIPPET_CHARS) });
+          }
+        } catch (error) {
+          if (signal.aborted) throw error;
+          notes.push(`No reading links for "${t.label}": ${error instanceof Error ? error.message : "search failed"}.`);
+        }
+      }
+    }
+  }
+
   const prompt = `Selected topics (TOON):\n${encodeToon({
     topics: chosen.map((t) => ({ label: t.label, status: t.status ?? null, definition: t.definition })),
     related,
+    ...(recent.length ? { recent } : {}),
   })}`;
 
   const usage = new UsageTracker();
@@ -97,24 +124,6 @@ export async function runQuestionsStep({ record, topicIds, existing, runtime, pr
   signal.throwIfAborted();
   const questions = verifyQuestions(extractJson(result.text), record, selected);
   if (questions.length === 0) throw new KgraphStepError("The language model proposed no usable study questions.");
-
-  const notes: string[] = [];
-  const links: ReadingLink[] = [];
-  if (withLinks) {
-    if (!runtime.search) {
-      notes.push("Reading links were not added because web search is off or not set up (Settings, Web search).");
-    } else {
-      for (const t of chosen) {
-        signal.throwIfAborted();
-        try {
-          links.push(...verifyLinks(t.id, await runtime.search(`${t.label} explained`, signal)));
-        } catch (error) {
-          if (signal.aborted) throw error;
-          notes.push(`No reading links for "${t.label}": ${error instanceof Error ? error.message : "search failed"}.`);
-        }
-      }
-    }
-  }
 
   // Questions and links for the selected topics are replaced; those for other topics stay.
   const kept = (existing?.questions ?? []).filter((q) => !selected.has(q.topicId) && byId.has(q.topicId));

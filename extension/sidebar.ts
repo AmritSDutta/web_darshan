@@ -10,6 +10,7 @@ import { sendPrompt, suggestPrompt } from "./providers.ts";
 import { warnIfStale } from "./build-check.ts";
 import { createSessionStore, type SessionStore } from "./darshan_kgraph/store/session-store.ts";
 import { createTurnRecorder } from "./darshan_kgraph/store/turn-recorder.ts";
+import { rootAddressOf } from "./darshan_kgraph/core/root.ts";
 import { archivedCandidates, createKgraphSidebar } from "./darshan_kgraph/tools/session-context.ts";
 import { pageArchive } from "./darshan_kgraph/archive/shared.ts";
 import { ontologyContextBlock } from "./darshan_kgraph/tools/index.ts";
@@ -68,6 +69,9 @@ const settingsSummaryTip = $id("settingsSummaryTip");
 const themeSelect = $id("themeSelect");
 const pauseBtn = $id("pauseBtn");
 const pausedNotice = $id("pausedNotice");
+// The header's subtitle: the root address of the tab the user is on, or this text when the tab has none.
+const siteSub = $id("siteSub");
+const SITE_SUB_FALLBACK = "Multi-provider agent";
 
 const APP_NAME = "WebMCP Darshan";
 const PAUSED_TOOL_ERROR = "This tab is paused. Resume it to read the page or use page tools.";
@@ -137,6 +141,7 @@ async function syncVisibility(tab?: chrome.tabs.Tab) {
   }
   activeTabId = tab?.id ?? null;
   activeTabUrl = tab?.url || "";
+  if (siteSub) siteSub.textContent = rootAddressOf(activeTabUrl) || SITE_SUB_FALLBACK;
   const paused = isPaused();
   pauseButton?.setEnabled(activeTabId != null);
   pauseButton?.set(paused);

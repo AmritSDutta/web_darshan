@@ -31,7 +31,11 @@ Statuses:
 Rules:
 
 - Give a status to the topics that matter for the path. Leave the others out.
-- "newTopics" are topics that are not in the ontology yet. Each needs the status "missed_prior" or "cover_next", and must appear in at least one step. Add few of them; prefer topics already in the ontology.
-- A step means "learn `from` before `to`". Steps run from prerequisite to dependent, and they never form a loop. Both ends need a status.
+- "newTopics" are topics that are not in the ontology yet. Each needs the status "missed_prior" or "cover_next", and must appear in at least one step. Add a new topic only when no topic in the ontology can fill that role, and link it directly to a topic from the ontology, not to another new topic.
+- A step means "learn `from` before `to`" and runs from a prerequisite to the topic that needs it. Every "missed_prior" topic is the `from` of a step into a discussed topic. Every "cover_next" topic is the `to` of a step from a "covered" topic.
+- Add a prerequisite only when the dependent topic cannot be understood without it. If the conversation is given, do not add what the learner already used without trouble.
+- A "cover_next" topic builds directly on what is covered: one realistic step, not a distant goal.
+- Steps never form a loop. Both ends need a status.
 - At most {{MAX_STEPS}} steps. Do not repeat a step. Do not join a topic to itself.
 - Use the exact labels from the ontology when you mean an existing topic.
+- Judge prerequisites for the reader described at the top, not for a beginner.

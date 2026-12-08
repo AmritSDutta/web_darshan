@@ -43,6 +43,7 @@ The second step reads the saved ontology (and the conversation only when the opt
 - A new topic added by the path is a general topic with `onPath: true`, needs the status Missed Prior or Cover Next, counts against the topic limit, and stays only when a step uses it.
 - A step runs from a prerequisite to a dependent. Both ends need a status. A self-step, a repeat or a step that would make a loop is dropped, and at most 150 steps are kept.
 - Steps are stored in topological order (prerequisites first). Earlier steps and statuses are kept on a rebuild, so the step only adds and modifies.
+- The prompt keeps the path realistic, which code does not check: a new topic only when no topic of the ontology can fill the role, linked directly to an existing topic; a prerequisite only when the dependent topic cannot be understood without it; a follow-up that builds directly on what is covered.
 
 The step needs an ontology. With none, it stops with a message that says to analyze the session first.
 
@@ -128,11 +129,11 @@ Keyboard: Tab moves into the graph (one tab stop), the arrow keys move between t
 
 **Suggest questions** works on the saved ontology of the session shown on the Graph tab, from the **Study** group of the toolbar. Tick topics in the **Topics** tab to pick them (1 to 8), or select one topic in the graph.
 
-It writes up to three study questions, each with a short answer hint, per topic. The questions follow the status: a Missed prior topic gets a question that checks the prerequisite itself, a Covered topic one that checks understanding, a Cover next topic one about what to find out next. Questions for the picked topics replace the earlier ones for those topics; questions for other topics stay. They are saved as a study set under `darshan_kgraph_study:<sessionId>` and shown in Details and in the **Questions** tab.
+It writes up to three study questions, each with a short answer hint, per topic. The questions follow the status: a Missed prior topic gets a question that checks the prerequisite itself, a Covered topic one that checks understanding, a Cover next topic one about what to find out next. Questions for the picked topics replace the earlier ones for those topics; questions for other topics stay. They are saved as a study set under `darshan_kgraph_study:<sessionId>` and shown in Details and in the **Questions** tab. Every question must make the learner think rather than recall a definition, must have a definite answer that its hint points to, and, across a topic, moves from the core idea to a concrete use to a recent development, a change of conditions or a common mistake.
 
-**Reading links** are always added when a web search provider is set up in Settings (Web search). Each picked topic's name (only the name, never the conversation) is searched with that provider, after a one-time confirmation for it. At most two `https` links per topic are kept; a failed search becomes a note. Without a web search provider the questions are still written, with a note on how to get links.
+**Reading links** are always added when a web search provider is set up in Settings (Web search). Each picked topic's name (only the name, never the conversation) is searched with that provider, after a one-time confirmation for it. At most two `https` links per topic are kept; a failed search becomes a note. The titles and short excerpts of up to three results per topic are also given to the model with the topics, so that questions can be about what is current. Without a web search provider the questions are still written, with a note on how to get links.
 
-The model gets only the picked topics (names, definitions, statuses and their relations), in TOON. Runs follow the same rules as Update: one run at a time, saved under the session they were started for, dropped if the session was deleted, and Cancel writes nothing.
+The model gets the picked topics (names, definitions, statuses and their relations) in TOON, and those result titles and excerpts. It never gets the conversation. Runs follow the same rules as Update: one run at a time, saved under the session they were started for, dropped if the session was deleted, and Cancel writes nothing.
 
 Annotate (general-knowledge details per topic) was removed in 3.0.0. Records that carry topic `details` from earlier builds still validate and load; the details are not shown or sent to the RelateDB mirror.
 

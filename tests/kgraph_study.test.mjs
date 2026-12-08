@@ -82,6 +82,8 @@ const signal = () => new AbortController().signal;
   assert.deepEqual([...searched].sort(), ["Atoms explained", "Glucose explained"], "only topic names are searched");
   assert.deepEqual(linked.study.links.map((l) => l.url), ["https://example.org/atom", "https://example.org/b"], "https only, no duplicates, two per topic");
   assert.ok(linked.notes.some((n) => /No reading links for "Glucose": quota/.test(n)), "a failed search is a note, not a failure");
+  assert.match(withSearch.calls[0].prompt, /recent\[\d+\]\{topic,title,snippet\}:\n\s+Atoms,Atom,/, "the pages found for a topic are given to the model before the questions");
+  assert.ok(!rt.calls[0].prompt.includes("recent["), "nothing is searched, so nothing recent is given, without web search");
 
   await assert.rejects(runQuestionsStep({ record: record(), topicIds: [], existing: null, runtime: scripted({}), prompts: PROMPTS, signal: signal() }), /Select at least one topic/);
   await assert.rejects(runQuestionsStep({ record: record(), topicIds: ["atoms"], existing: null, runtime: scripted({ questions: [] }), prompts: PROMPTS, signal: signal() }), /no usable study questions/);
