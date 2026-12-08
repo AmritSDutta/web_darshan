@@ -51,6 +51,8 @@ export function initPageTabs(doc: Document): void {
       button.tabIndex = on ? 0 : -1;
       panels[i]!.hidden = !on;
     });
+    // Lets CSS size the page per tab (the Graph tab uses the full width).
+    doc.body.dataset.activeTab = tabSlug(panels[index]!.dataset.pageTab ?? "");
     if (focus) buttons[index]?.focus();
     if (remember && panels.length > 1) {
       try {

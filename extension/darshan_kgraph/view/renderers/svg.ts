@@ -1,13 +1,13 @@
 // SVG renderer. Every piece of text from a conversation or a model goes in through textContent.
 import { neighborIds } from "../model.ts";
 import { keyIntent } from "../nav.ts";
-import { EDGE_STYLES, NODE_RADIUS, STATUS_INFO, type MarkerKind } from "../styles.ts";
+import { EDGE_STYLES, NODE_RADIUS, STATUS_INFO } from "../styles.ts";
 import type { GEdge, GNode, GraphModel, GraphRenderer, Point, RenderHandlers, Scene } from "../types.ts";
 
 const NS = "http://www.w3.org/2000/svg";
 const PAD = 80;
-const MIN_W = 560;
-const MIN_H = 380;
+const MIN_W = 640;
+const MIN_H = 420;
 const LABEL_MAX = 24;
 
 export function shortLabel(label: string, max = LABEL_MAX): string {
@@ -112,33 +112,33 @@ export function createSvgRenderer(host: HTMLElement, handlers: RenderHandlers): 
 
   function markerDefs(): SVGElement {
     const defs = el("defs");
-    const make = (id: string, kind: MarkerKind) => {
-      if (kind === "none") return;
-      const m = el("marker", { id: `kg-m-${id}`, viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 9, markerHeight: 9, orient: "auto-start-reverse", markerUnits: "userSpaceOnUse" });
-      if (kind === "arrow") m.append(el("path", { d: "M0,0 L10,5 L0,10 z", fill: "currentColor" }));
-      if (kind === "triangle") m.append(el("path", { d: "M1,1 L9,5 L1,9 z", fill: "var(--kg-bg, #fff)", stroke: "currentColor", "stroke-width": 1.4 }));
-      if (kind === "diamond") m.append(el("path", { d: "M0,5 L5,1 L10,5 L5,9 z", fill: "currentColor" }));
-      defs.append(m);
-    };
-    make("arrow", "arrow");
-    make("triangle", "triangle");
-    make("diamond", "diamond");
+    // Marker colours come from CSS classes, because a marker does not inherit the colour of the line using it.
+    for (const tone of ["base", "accent"] as const) {
+      for (const kind of ["arrow", "triangle", "diamond"] as const) {
+        const m = el("marker", { id: `kg-m-${kind}-${tone}`, class: `kg-marker kg-marker-${tone}`, viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 9, markerHeight: 9, orient: "auto-start-reverse", markerUnits: "userSpaceOnUse" });
+        if (kind === "arrow") m.append(el("path", { d: "M0,0 L10,5 L0,10 z", class: "kg-marker-fill" }));
+        if (kind === "triangle") m.append(el("path", { d: "M1,1 L9,5 L1,9 z", class: "kg-marker-hollow" }));
+        if (kind === "diamond") m.append(el("path", { d: "M0,5 L5,1 L10,5 L5,9 z", class: "kg-marker-fill" }));
+        defs.append(m);
+      }
+    }
     return defs;
   }
 
-  function drawEdge(scene: Scene, e: GEdge, offsets: Map<string, number>, dim: boolean): SVGElement | null {
+  function drawEdge(scene: Scene, e: GEdge, offsets: Map<string, number>, dim: boolean, lit: boolean): SVGElement | null {
     const a = scene.positions.get(e.from);
     const b = scene.positions.get(e.to);
     if (!a || !b) return null;
     const style = EDGE_STYLES[e.type];
+    const tone = lit || e.type === "LEADS_TO" ? "accent" : "base";
     const path = el("path", {
       d: edgePath(a, b, offsets.get(e.id) ?? 0),
-      class: `kg-edge kg-edge-${e.type.toLowerCase()}`,
+      class: `kg-edge kg-edge-${e.type.toLowerCase()} kg-edge-${e.origin}${lit ? " kg-edge-lit" : ""}`,
       fill: "none",
       "stroke-width": style.width,
       ...(style.dash ? { "stroke-dasharray": style.dash, "stroke-linecap": style.dash.startsWith("1 ") ? "round" : "butt" } : {}),
-      ...(style.marker !== "none" ? { "marker-end": `url(#kg-m-${style.marker})` } : {}),
-      ...(dim ? { opacity: 0.2 } : {}),
+      ...(style.marker !== "none" ? { "marker-end": `url(#kg-m-${style.marker}-${tone})` } : {}),
+      ...(dim ? { opacity: 0.15 } : {}),
     });
     const title = el("title");
     const byId = new Map(scene.model.nodes.map((n) => [n.id, n.label]));
@@ -150,30 +150,33 @@ export function createSvgRenderer(host: HTMLElement, handlers: RenderHandlers): 
   function drawNode(scene: Scene, node: GNode, tabbable: string | null, model: GraphModel, dim: boolean): SVGElement {
     const p = scene.positions.get(node.id) ?? { x: 0, y: 0 };
     const interactive = scene.features.interactive;
-    const colourVar = scene.features.statusColours && node.status ? STATUS_INFO[node.status].cssVar : null;
+    const tone = scene.features.statusColours && node.status ? `kg-tone-${node.status}` : "kg-tone-plain";
     const selected = scene.selectedId === node.id;
+    const main = model.mainTopic === node.id;
     const g = el("g", {
-      class: `kg-node${selected ? " kg-selected" : ""}${scene.anchorId === node.id ? " kg-anchor" : ""}`,
+      class: `kg-node ${tone}${selected ? " kg-selected" : ""}${scene.anchorId === node.id ? " kg-anchor" : ""}${main ? " kg-main-topic" : ""}`,
       "data-id": node.id,
       transform: `translate(${p.x},${p.y})`,
       ...(interactive ? { role: "button", tabindex: tabbable === node.id ? 0 : -1, "aria-pressed": String(selected) } : { role: "img" }),
       "aria-label": nodeAriaLabel(node, neighborIds(model, node.id).length),
-      ...(dim ? { opacity: 0.3 } : {}),
+      ...(dim ? { opacity: 0.28 } : {}),
     });
-    const fill = colourVar ? `var(${colourVar})` : "var(--kg-node)";
-    if (selected) g.append(node.origin === "session" ? el("circle", { r: NODE_RADIUS + 7, class: "kg-ring", fill: "none" }) : el("rect", { x: -(NODE_RADIUS + 7), y: -(NODE_RADIUS + 7), width: (NODE_RADIUS + 7) * 2, height: (NODE_RADIUS + 7) * 2, rx: 9, class: "kg-ring", fill: "none" }));
+    const r = NODE_RADIUS;
+    const halo = r + 7;
     // Shape tells the origin: circle for a session topic, rounded square for general knowledge.
-    g.append(
+    const shape = (radius: number, cls: string) =>
       node.origin === "session"
-        ? el("circle", { r: NODE_RADIUS, class: "kg-shape", fill })
-        : el("rect", { x: -NODE_RADIUS, y: -NODE_RADIUS, width: NODE_RADIUS * 2, height: NODE_RADIUS * 2, rx: 6, class: "kg-shape", fill }),
-    );
+        ? el("circle", { r: radius, class: cls })
+        : el("rect", { x: -radius, y: -radius, width: radius * 2, height: radius * 2, rx: Math.round(radius / 3), class: cls });
+    g.append(shape(halo, "kg-halo"));
+    if (selected) g.append(shape(halo, "kg-ring"));
+    g.append(shape(r, "kg-shape"));
     if (node.status) {
-      const badge = el("text", { class: `kg-badge${colourVar ? " kg-badge-ink" : ""}`, "text-anchor": "middle", y: 5, "aria-hidden": "true" });
+      const badge = el("text", { class: "kg-badge", "text-anchor": "middle", "dominant-baseline": "central", "aria-hidden": "true" });
       badge.textContent = STATUS_INFO[node.status].badge;
       g.append(badge);
     }
-    const label = el("text", { class: "kg-label", "text-anchor": "middle", y: NODE_RADIUS + 17, "aria-hidden": "true" });
+    const label = el("text", { class: "kg-label", "text-anchor": "middle", y: r + 18, "aria-hidden": "true" });
     label.textContent = shortLabel(node.label);
     const title = el("title");
     title.textContent = node.label;
@@ -187,16 +190,18 @@ export function createSvgRenderer(host: HTMLElement, handlers: RenderHandlers): 
       const { model } = scene;
       const box = bounds(scene.positions);
       svg.setAttribute("viewBox", `${box.minX} ${box.minY} ${box.width} ${box.height}`);
-      svg.setAttribute("width", String(Math.round(box.width * scene.zoom)));
-      svg.setAttribute("height", String(Math.round(box.height * scene.zoom)));
+      // At 100% the whole graph fits its box; zooming in makes the drawing larger and the box scrolls.
+      svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+      svg.setAttribute("style", `width:${Math.round(scene.zoom * 100)}%;height:${Math.round(scene.zoom * 100)}%`);
       svg.setAttribute("aria-label", scene.view === "path" ? "Learning path graph" : "Ontology graph");
 
       const related = scene.anchorId ? new Set([scene.anchorId, ...neighborIds(model, scene.anchorId)]) : null;
       const offsets = parallelOffsets(model.edges);
       const edges = el("g", { class: "kg-edges" });
       for (const e of model.edges) {
-        const dim = related !== null && !(related.has(e.from) && related.has(e.to) && (e.from === scene.anchorId || e.to === scene.anchorId));
-        const node = drawEdge(scene, e, offsets, dim);
+        const touchesAnchor = related !== null && (e.from === scene.anchorId || e.to === scene.anchorId);
+        const touchesSelected = scene.selectedId !== null && (e.from === scene.selectedId || e.to === scene.selectedId);
+        const node = drawEdge(scene, e, offsets, related !== null && !touchesAnchor, touchesAnchor || (related === null && touchesSelected));
         if (node) edges.append(node);
       }
       const tabbable = scene.features.interactive ? (scene.cursorId && model.nodes.some((n) => n.id === scene.cursorId) ? scene.cursorId : (scene.selectedId && model.nodes.some((n) => n.id === scene.selectedId) ? scene.selectedId : (model.nodes[0]?.id ?? null))) : null;
