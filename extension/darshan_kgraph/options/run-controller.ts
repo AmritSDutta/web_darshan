@@ -3,7 +3,6 @@
 import { KgraphStepError } from "../core/errors.ts";
 import { runOntologyStep } from "../core/ontology.ts";
 import { runPathStep } from "../core/path.ts";
-import { runAnnotateStep } from "../core/annotate.ts";
 import { runQuestionsStep } from "../core/questions.ts";
 import { buildProfile } from "../core/profile.ts";
 import type { OntologyRecord, SessionMessage } from "../core/types.ts";
@@ -11,7 +10,7 @@ import type { KgraphRuntime } from "../core/runtime.ts";
 import type { StepUsage } from "../core/usage.ts";
 import type { SessionStore } from "../store/session-store.ts";
 
-export type RunPhase = "idle" | "ontology" | "path" | "annotate" | "questions" | "done" | "failed" | "cancelled";
+export type RunPhase = "idle" | "ontology" | "path" | "questions" | "done" | "failed" | "cancelled";
 export type RunStepName = "ontology" | "path";
 
 export interface RunState {
@@ -21,21 +20,19 @@ export interface RunState {
   failedStep: RunStepName | null;
   message: string;
   notes: string[];
-  usage: { ontology?: StepUsage; path?: StepUsage; annotate?: StepUsage; questions?: StepUsage };
+  usage: { ontology?: StepUsage; path?: StepUsage; questions?: StepUsage };
 }
 
 export interface RunControllerDeps {
   store: Pick<SessionStore, "readSession" | "loadOntology" | "saveRun"> & Partial<Pick<SessionStore, "loadStudy">>;
   /** Builds the runtime from the saved settings. Throws KgraphStepError that names a missing setting. */
   createRuntime: () => Promise<KgraphRuntime>;
-  prompts: { ontology: string; learningPath: string; annotate?: string; questions?: string };
+  prompts: { ontology: string; learningPath: string; questions?: string };
 }
 
 export interface StudyOptions {
-  /** Topics to annotate (empty: all) or to write questions for (1 to 8). */
+  /** Topics to write questions for (1 to 8). */
   topicIds: string[];
-  /** Suggest questions only: add reading links from web search. */
-  withLinks?: boolean;
 }
 
 export interface StartOptions {
@@ -75,7 +72,7 @@ export class RunController {
   }
 
   isRunning(): boolean {
-    return this.state.phase === "ontology" || this.state.phase === "path" || this.state.phase === "annotate" || this.state.phase === "questions";
+    return this.state.phase === "ontology" || this.state.phase === "path" || this.state.phase === "questions";
   }
 
   cancel(): void {
@@ -150,8 +147,8 @@ export class RunController {
     }
   }
 
-  /** Runs Annotate or Suggest questions on the saved ontology. Same rules: one run at a time, saved under its own session, cancel writes nothing. */
-  async startStudy(sessionId: string, kind: "annotate" | "questions", options: StudyOptions): Promise<RunState> {
+  /** Runs Suggest questions on the saved ontology. Same rules: one run at a time, saved under its own session, cancel writes nothing. */
+  async startStudy(sessionId: string, kind: "questions", options: StudyOptions): Promise<RunState> {
     if (this.isRunning()) return this.state;
     const abort = new AbortController();
     this.abort = abort;
@@ -165,13 +162,6 @@ export class RunController {
       if (!saved) throw new KgraphStepError("There is no ontology for this session yet. Analyze the session first.");
       if (!saved.ok) return this.set({ ...IDLE, ...keep, phase: "failed", message: `The saved ontology is invalid and was not changed: ${saved.reason}` });
       const runtime = await this.deps.createRuntime();
-      if (kind === "annotate") {
-        const step = await runAnnotateStep({ record: saved.record, topicIds: options.topicIds, runtime, prompts: { annotate: this.deps.prompts.annotate ?? "" }, signal: abort.signal });
-        keep.notes.push(...step.notes);
-        keep.usage.annotate = step.usage;
-        const ok = await this.deps.store.saveRun(sessionId, { record: step.record, usage: { annotate: step.usage } });
-        return this.set({ ...IDLE, ...keep, phase: "done", message: ok ? `Added details to ${step.annotated} ${step.annotated === 1 ? "topic" : "topics"}.` : dropped });
-      }
       const existing = (await this.deps.store.loadStudy?.(sessionId)) ?? null;
       const step = await runQuestionsStep({
         record: saved.record,
@@ -180,7 +170,8 @@ export class RunController {
         runtime,
         prompts: { questions: this.deps.prompts.questions ?? "" },
         signal: abort.signal,
-        withLinks: options.withLinks === true,
+        // Reading links are always on; they need a web search provider in Settings.
+        withLinks: true,
       });
       keep.notes.push(...step.notes);
       keep.usage.questions = step.usage;

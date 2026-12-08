@@ -86,7 +86,7 @@ const rec = (sessionId, topics, relations = [], extra = {}) => ({ version: 1, se
 // 5. Graph header usage line, and the options markup for the Graph tab polish.
 {
   assert.equal(usageLine(null), "Tokens: no run recorded for this session yet.");
-  assert.equal(usageLine({ ontology: { calls: 1, tokens: { input: 900, output: 300, total: 1200 } }, path: { calls: 1, tokens: null } }), "Tokens. Ontology: 1 call, 900 in / 300 out tokens. Learning path: 1 call, not reported.");
+  assert.equal(usageLine({ ontology: { calls: 1, tokens: { input: 900, output: 300, total: 1200 } }, path: { calls: 1, tokens: null } }), "Tokens · Ontology 1 call ↑900 ↓300 · Learning path 1 call, not reported");
   const html = readFileSync("extension/options.html", "utf8");
   const frame = html.slice(html.indexOf('id="graphFrame"'), html.indexOf("<aside", html.indexOf('id="graphFrame"')));
   for (const id of ["graphHost", "graphZoomOut", "graphZoomReset", "graphZoomIn", "graphExpandBtn"]) assert.ok(frame.includes(`id="${id}"`), `${id} is inside the graph box`);

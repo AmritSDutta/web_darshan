@@ -7,7 +7,7 @@ description: How the extension turns a saved conversation into an ontology and a
 
 The `darshan_kgraph` core turns one saved conversation (a **session**) into an **ontology**: topics and typed relations between them. A later step adds a **learning path**. The core lives in `extension/darshan_kgraph/core/`, imports nothing from the chat or provider code, and never reads keys, storage or the clock. The host passes a runtime.
 
-> The ontology step, the learning path step, the record format, the **Sessions** and **Graph** tabs, Export and Import, Annotate and Suggest questions, and the side panel's read-only ontology tools are available. The later phases arrive in further pull requests of the 3.0.0 line (see `.kiro/specs/darshan-kgraph/tasks.md`).
+> The ontology step, the learning path step, the record format, the **Sessions** and **Graph** tabs, Export and Import, Suggest questions, and the side panel's read-only ontology tools are available. The later phases arrive in further pull requests of the 3.0.0 line (see `.kiro/specs/darshan-kgraph/tasks.md`).
 
 ## The model proposes, code verifies
 
@@ -105,7 +105,7 @@ The run lives in the options page, so keep it open. Closing it cancels the run. 
 
 ## The Graph tab
 
-The **Graph** tab draws the session picked on the Sessions tab and uses the full width of the window. The header shows the session title and the tokens the saved runs used. The toolbar groups View, Layout, Renderer and Options. Zoom and **Expand** sit inside the graph box, top right: at 100% the whole graph fits the box, zooming in enlarges it and the box scrolls, and Expand makes only the graph box fill the window (Exit or Escape returns). Hovering a relation highlights it and shows its name; the relations of the selected topic show their names too. Colours follow the selected theme (accent for highlighted relations and the learning path, the theme's panel and text colours), and the relations of the selected topic are highlighted.
+The **Graph** tab draws the session picked on the Sessions tab and uses the full width of the window. The header shows the session title and the token usage line (see Token usage). The toolbar groups View, Layout, Renderer and Options. Zoom and **Expand** sit inside the graph box, top right: at 100% the whole graph fits the box, zooming in enlarges it and the box scrolls, and Expand makes only the graph box fill the window (Exit or Escape returns). Hovering a relation highlights it and shows its name; the relations of the selected topic show their names too. Colours follow the selected theme (accent for highlighted relations and the learning path, the theme's panel and text colours), and the relations of the selected topic are highlighted.
 
 - **Ontology view** (the default, also whenever the page opens or the session changes) shows every topic and relation. **Learning path view** shows the topics that have a status and the "leads to" steps, from prerequisite to dependent. With no learning path yet it offers **Generate learning path**; with no ontology yet it offers **Analyze**.
 - **Layout** (Rings, Force) and **Renderer** (SVG) come from registries, so a new layout or renderer appears without a change to the page. Both layouts are deterministic: the same record gives the same picture. The options **Interactive**, **Learning path colours** and **Show shortcuts**, the layout and the renderer are remembered in `chrome.storage.local` (`darshan_kgraph_view_layout`, `darshan_kgraph_view_renderer`, `darshan_kgraph_view_features`); an id that is no longer registered falls back to the default.
@@ -116,17 +116,21 @@ Meaning never depends on colour alone. Session topics are circles and general kn
 
 Keyboard: Tab moves into the graph (one tab stop), the arrow keys move between topics, Enter focuses a topic's relations so the arrows move between related topics, Space selects and opens Details, and Escape clears the focus.
 
-## Annotate and Suggest questions
+## Suggest questions
 
-Both work on the saved ontology of the session shown on the Graph tab, from the **Study** group of the toolbar. Tick topics in the **Topics** tab to pick them.
+**Suggest questions** works on the saved ontology of the session shown on the Graph tab, from the **Study** group of the toolbar. Tick topics in the **Topics** tab to pick them (1 to 8), or select one topic in the graph.
 
-**Annotate** adds up to three general-knowledge details to each picked topic (every topic when none is picked, up to 30). The model proposes and code checks: the topic must be one of the picked ones, each detail is one sentence of at most 240 characters, empty lines, repeats and repeats of the definition are dropped. Details are saved in the record (`details` on the topic, at most three), shown under **General knowledge** in Details, carried by the RelateDB mirror, and kept on rebuilds and imports (an empty list never erases them).
+It writes up to three study questions, each with a short answer hint, per topic. The questions follow the status: a Missed prior topic gets a question that checks the prerequisite itself, a Covered topic one that checks understanding, a Cover next topic one about what to find out next. Questions for the picked topics replace the earlier ones for those topics; questions for other topics stay. They are saved as a study set under `darshan_kgraph_study:<sessionId>` and shown in Details and in the **Questions** tab.
 
-**Suggest questions** writes up to three study questions, each with a short answer hint, for the picked topics (1 to 8), or for the topic selected in the graph when none is picked. The questions follow the status: a Missed prior topic gets a question that checks the prerequisite itself, a Covered topic one that checks understanding, a Cover next topic one about what to find out next. Questions for the picked topics replace the earlier ones for those topics; questions for other topics stay. They are saved as a study set under `darshan_kgraph_study:<sessionId>` and shown in Details and in the **Questions** tab.
+**Reading links** are always added when a web search provider is set up in Settings (Web search). Each picked topic's name (only the name, never the conversation) is searched with that provider, after a one-time confirmation for it. At most two `https` links per topic are kept; a failed search becomes a note. Without a web search provider the questions are still written, with a note on how to get links.
 
-**Reading links** are off by default. When ticked, each picked topic's name (only the name, never the conversation) is searched with the web search provider from Settings, after a one-time confirmation for that provider. At most two `https` links per topic are kept; a failed search becomes a note, not a failure. Links open in a new tab.
+The model gets only the picked topics (names, definitions, statuses and their relations), in TOON. Runs follow the same rules as Update: one run at a time, saved under the session they were started for, dropped if the session was deleted, and Cancel writes nothing.
 
-Both steps send the model only the picked topics (names, definitions, statuses and their relations), in TOON. They follow the same run rules as Update: one run at a time, saved under the session they were started for, dropped if the session was deleted, and Cancel writes nothing. Tokens are shown per step in the Graph header.
+Annotate (general-knowledge details per topic) was removed in 3.0.0. Records that carry topic `details` from earlier builds still validate and load; the details are not shown or sent to the RelateDB mirror.
+
+## Token usage
+
+The Graph header and the Sessions tab show the tokens the saved runs used, in one line: `Tokens · Ontology 1 call ↑864 ↓2348 · Learning path 1 call ↑1272 ↓1326 · Questions 1 call ↑338 ↓104`. ↑ is input and ↓ is output; each arrow has its own theme colour (the accent for input, the theme's second highlight for output) and an accessible name. A step whose provider sent no usage shows "not reported"; nothing is estimated.
 
 ## Export and Import
 
@@ -153,6 +157,24 @@ The side panel's model gets a third read-only tool, `darshan_kgraph_search_past_
 
 Saved (live) sessions are always searched; a session with an ontology but no profile yet (for example after an import) gets one computed from its ontology. **Archived** sessions are searched only when **Session search** is on (Settings, Additional Settings, Session search options; off by default); when it is off the result carries `note: user prefers not to use old conversations`. The options are saved as `darshan_kgraph_past_enabled` and `darshan_kgraph_past_threshold`. There is no cosine method, no method selector and no embedding model setting.
 
+## Archive of deleted sessions
+
+Deleting a session that has an ontology keeps its ontology and profile in an **archive**: a RelateDB store in the extension's origin-private file system, `opfs://darshan_kgraph_v1`. The conversation itself is not archived, and archived sessions are never restored as sessions or shown in the Sessions list. Past-session search uses them only when **Session search** is on; the Session view (a later release step) shows them always.
+
+- **Order on delete:** the session is marked deleted (it leaves the list and late saves are dropped), its ontology and profile are read (a missing profile is built from the ontology and the conversation), the archive write finishes, and only then are its records removed. A failed archive write never blocks the delete; a notice says the session was not archived.
+- **Worker:** RelateDB opens OPFS only in a dedicated worker (`dist/archive-worker.js`). Each page has one archive client. The worker starts only when there is work (counting, listing and pruning skip it when the store folder does not exist), handles one request at a time, and is closed and terminated 5 seconds after the last call, or at once after a timeout.
+- **Other tabs:** the store is held by one worker at a time. A "locked" answer is retried three times, two seconds apart. If another tab keeps it, the session is deleted anyway and the notice says it was not archived.
+- **Schema:** one hidden `(:Session {sessionId, title, writtenAt, archivedAt, topWords, record})` per session (`record` is the ontology JSON, validated when read), `(:Term)-[:IN_SESSION]->(:Session)`, the typed relations and `LEADS_TO` steps, all tagged with `sessionId`. No embedding fields.
+- **Size and retention:** the store is written only on delete and import. "Clear saved conversations" archives every session that has an ontology, then removes archived sessions older than the retention (Settings, Archive of deleted sessions; 30 days by default), and nothing else. When that leaves the archive empty, its folder is deleted. A non-empty store is never deleted automatically; **Delete archive** on the Archive tab deletes it on request.
+
+### Export and Import (Archive tab)
+
+**Download** saves `darshan_kgraph_relatedb_<YYYY-MM-DD>.cypher` with every archived session (saved sessions are not included). It is UTF-8 text with `//` header lines (app, format `darshan-kgraph-relatedb v1`, date, session count), then one literal-only Cypher statement per line ending with `;`: escaped strings, finite numbers, booleans, null and lists, no parameters. Loading it into an empty Relate and reading it back gives the same sessions, profiles and ontologies.
+
+**Import** takes such a file (at most 2 MB) and merges it into the archive, all or nothing. The file is first run in an empty, isolated in-memory Relate, and the whole file is rejected, with a message that names the problem, for: a size over 2 MB, invalid UTF-8, a missing header (this includes bAssistant's `bassistant-relatedb v1` files), a statement that fails (with its number and the engine error), no sessions or more than 200, an invalid profile or ontology (with the session id), a session id that appears twice, or a node that is not a `:Session` or a `:Term` of a listed session.
+
+Valid sessions are then written through the normal archive writer: a new id is added with the import time as its archive time; an existing id is merged with the core merge (nothing removed); an invalid merge keeps the existing session. Relate has no transactions, so the previous copies go into a hidden `:ImportJournal` node first and are restored at once on an error; an import cut off by a timeout (120 seconds) or a closed browser is undone the next time the archive opens. The Archive tab then lists each session as added, merged, unchanged or kept.
+
 ## TOON for model input
 
 Structured data that darshan_kgraph gives a language model is TOON (Token-Oriented Object Notation), which uses fewer tokens than JSON for lists of records. Arrays declare their length, and arrays of flat records become tables: a header `name[N]{a,b}:` and then one comma-separated row per line. Values are quoted only when they contain a comma, a colon, quotes or a newline, or would read as a number, boolean or null.
@@ -165,4 +187,4 @@ ontologySummary:
     Chlorophyll,Glucose
 ```
 
-TOON is used for tool results, the Session Ontology Context, the ontology given to the learning path step, the known topics given to the ontology step, the topics given to Annotate and Suggest questions, and past-session search results. Tool errors stay `{ error }`, and the conversation stays plain text between `<<<` and `>>>`.
+TOON is used for tool results, the Session Ontology Context, the ontology given to the learning path step, the known topics given to the ontology step, the topics given to Suggest questions, and past-session search results. Tool errors stay `{ error }`, and the conversation stays plain text between `<<<` and `>>>`.

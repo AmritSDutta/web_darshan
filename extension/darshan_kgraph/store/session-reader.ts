@@ -6,7 +6,7 @@ import type { SessionSummary, SessionTurn } from "./session-store.ts";
 
 export interface ReaderApi {
   /** The session's messages in turn order, or null when the session does not exist ("Session not found"). */
-  readSession(sessionId: string): Promise<{ summary: SessionSummary | null; sources: SessionSources } | null>;
+  readSession(sessionId: string, options?: { includeDeleted?: boolean }): Promise<{ summary: SessionSummary | null; sources: SessionSources } | null>;
 }
 
 export function turnsToMessages(turns: SessionTurn[]): SessionMessage[] {
@@ -22,11 +22,13 @@ export function turnsToMessages(turns: SessionTurn[]): SessionMessage[] {
 
 export function createReaderApi(db: IDBDatabase): ReaderApi {
   return {
-    async readSession(sessionId) {
+    async readSession(sessionId, options = {}) {
       const tx = db.transaction([TURNS_STORE, META_STORE], "readonly");
       const metaRow = (await reqDone(tx.objectStore(META_STORE).get(SESSION_META_PREFIX + sessionId))) as { value: SessionSummary } | undefined;
       const turns = (await reqDone(tx.objectStore(TURNS_STORE).index(TURNS_BY_SESSION).getAll(IDBKeyRange.only(sessionId)))) as SessionTurn[];
       if (!metaRow && turns.length === 0) return null;
+      // A session being deleted is gone for runs; only the delete flow still reads it.
+      if (metaRow?.value.deleted && !options.includeDeleted) return null;
       return { summary: metaRow?.value ?? null, sources: { sessionId, messages: turnsToMessages(turns) } };
     },
   };

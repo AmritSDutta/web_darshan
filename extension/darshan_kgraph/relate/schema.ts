@@ -15,7 +15,7 @@ export const REL_NAME: Record<RelationType | "LEADS_TO", string> = {
 /** The mirror schema, as described to the model in the query tool. */
 export const MIRROR_SCHEMA = [
   "(:Source {sessionId, title, mainTopic}) one node for the session.",
-  "(:Term {id, label, definition, details, origin, status, onPath, sessionId}) one node per topic; details is a list of up to three general-knowledge sentences. origin is 'session' or 'general'; status is 'covered', 'missed_prior', 'cover_next' or absent.",
+  "(:Term {id, label, definition, origin, status, onPath, sessionId}) one node per topic. origin is 'session' or 'general'; status is 'covered', 'missed_prior', 'cover_next' or absent.",
   "(:Term)-[:MENTIONED_IN]->(:Source) for every topic discussed in the session (origin 'session').",
   `(:Term)-[:${RELATION_TYPES.join("|")} {origin, evidence, sessionId}]->(:Term) for the ontology relations.`,
   "(:Term)-[:LEADS_TO {step, sessionId}]->(:Term) for the learning path, from prerequisite to dependent; step is the 1-based order.",
@@ -39,7 +39,7 @@ export function seedStatements(record: OntologyRecord, title: string): Statement
   out.push({ query: "CREATE (s:Source $props)", params: { props: props({ sessionId: sid, title, mainTopic: record.mainTopic ? labels.get(record.mainTopic) : undefined }) } });
   out.push({
     query: "UNWIND $rows AS row CREATE (t:Term) SET t = row",
-    params: { rows: record.topics.map((t) => props({ id: t.id, label: t.label, definition: t.definition, details: t.details, origin: t.origin, status: t.status, onPath: t.onPath, sessionId: sid })) },
+    params: { rows: record.topics.map((t) => props({ id: t.id, label: t.label, definition: t.definition, origin: t.origin, status: t.status, onPath: t.onPath, sessionId: sid })) },
   });
   out.push({ query: "MATCH (t:Term {origin: 'session'}), (s:Source) CREATE (t)-[:MENTIONED_IN]->(s)", params: {} });
   for (const type of RELATION_TYPES) {

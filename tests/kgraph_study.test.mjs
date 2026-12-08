@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 
-import { runAnnotateStep, applyAnnotations } from "../extension/darshan_kgraph/core/annotate.ts";
 import { runQuestionsStep, verifyQuestions, verifyLinks, validateStudySet } from "../extension/darshan_kgraph/core/questions.ts";
 import { validateRecord, mergeRecords } from "../extension/darshan_kgraph/core/record.ts";
 import { createSessionStore } from "../extension/darshan_kgraph/store/session-store.ts";
@@ -10,16 +9,16 @@ import { RunController } from "../extension/darshan_kgraph/options/run-controlle
 import { createSearch } from "../extension/darshan_kgraph/runtime-factory.ts";
 import { seedStatements } from "../extension/darshan_kgraph/relate/schema.ts";
 import { OntologyMirror } from "../extension/darshan_kgraph/relate/mirror.ts";
-import { usageLine } from "../extension/darshan_kgraph/options/format.ts";
+import { usageLine, renderUsage } from "../extension/darshan_kgraph/options/format.ts";
+import { parseHTML } from "linkedom";
 import { searchConsentMessage } from "../extension/darshan_kgraph/options/consent.ts";
 
 globalThis.IDBKeyRange = IDBKeyRange;
-console.log("Running Annotate and Suggest questions tests...\n");
+console.log("Running Suggest questions and usage line tests...\n");
 
 const PROMPTS = {
   ontology: readFileSync("extension/darshan_kgraph/prompts/ontology.md", "utf8"),
   learningPath: readFileSync("extension/darshan_kgraph/prompts/learning-path.md", "utf8"),
-  annotate: readFileSync("extension/darshan_kgraph/prompts/annotate.md", "utf8"),
   questions: readFileSync("extension/darshan_kgraph/prompts/questions.md", "utf8"),
 };
 const topic = (label, origin = "session", extra = {}) => ({ id: label.toLowerCase().replace(/ /g, "-"), label, definition: `${label} def`, origin, ...extra });
@@ -34,34 +33,7 @@ const scripted = (reply, extra = {}) => {
 };
 const signal = () => new AbortController().signal;
 
-// 1. Annotate: verification and limits.
-{
-  const rt = scripted({ annotations: [
-    { topic: "Photosynthesis", details: ["It happens in chloroplasts.", "It releases oxygen.", "It is the base of most food chains.", "A fourth detail is dropped."] },
-    { topic: "Chlorophyll", details: ["Chlorophyll def", "  ", "It reflects green light."] },
-    { topic: "Glucose", details: ["Not picked, so dropped."] },
-    { topic: "Unknown", details: ["x"] },
-  ] });
-  const r = await runAnnotateStep({ record: record(), topicIds: ["photosynthesis", "chlorophyll"], runtime: rt, prompts: PROMPTS, signal: signal() });
-  const by = Object.fromEntries(r.record.topics.map((t) => [t.id, t]));
-  assert.equal(by.photosynthesis.details.length, 3, "at most three details");
-  assert.deepEqual(by.chlorophyll.details, ["It reflects green light."], "empty lines and repeats of the definition are dropped");
-  assert.equal(by.glucose.details, undefined, "topics that were not picked are untouched");
-  assert.equal(r.annotated, 2);
-  assert.ok(r.notes.some((n) => /not in the selection/.test(n)));
-  assert.deepEqual(r.usage, { calls: 1, tokens: { input: 4, output: 2, total: 6 } });
-  assert.ok(validateRecord(r.record).ok);
-  assert.match(rt.calls[0].prompt, /^Topics \(TOON\):\ntopics\[2\]\{label,origin,definition\}:/, "model input is TOON");
-  assert.ok(!rt.calls[0].system.includes("{{"));
-  const all = scripted({ annotations: [{ topic: "Atoms", details: ["Atoms make up matter."] }] });
-  await runAnnotateStep({ record: record(), topicIds: [], runtime: all, prompts: PROMPTS, signal: signal() });
-  assert.match(all.calls[0].prompt, /topics\[4\]/, "no picked topics means all topics");
-  await assert.rejects(runAnnotateStep({ record: record(), topicIds: [], runtime: scripted({ annotations: [] }), prompts: PROMPTS, signal: signal() }), /no usable details/);
-  await assert.rejects(runAnnotateStep({ record: { ...record(), topics: [], relations: [], mainTopic: undefined }, topicIds: [], runtime: scripted({}), prompts: PROMPTS, signal: signal() }), /Analyze the session first/);
-  console.log("  PASS: Annotate adds up to three checked details per picked topic, from TOON input.");
-}
-
-// 2. Record: details are validated, merged and never erased by an empty list.
+// 1. Records from earlier builds: topic details still validate and merge (Annotate itself is removed).
 {
   const r = record();
   r.topics[0].details = ["a", "b"];
@@ -72,8 +44,7 @@ const signal = () => new AbortController().signal;
   assert.deepEqual(merged.topics[0].details, ["a", "b"], "an empty list does not erase details");
   const replaced = mergeRecords(r, { ...record(), topics: [{ ...topic("Photosynthesis"), details: ["c"] }] });
   assert.deepEqual(replaced.topics[0].details, ["c"]);
-  assert.ok(applyAnnotations({}, r, new Set(), 5).record.topics[0].details, "no proposal keeps what is there");
-  console.log("  PASS: details are validated and merged without loss.");
+  console.log("  PASS: topic details from earlier builds still validate and merge.");
 }
 
 // 3. Questions: verification, links, replacement per topic.
@@ -149,27 +120,23 @@ const signal = () => new AbortController().signal;
   await store.saveRun("s1", { record: record() });
   const make = (rt) => new RunController({ store, createRuntime: async () => rt, prompts: PROMPTS });
 
-  let end = await make(scripted({ annotations: [{ topic: "Atoms", details: ["Atoms make up matter."] }] })).startStudy("s1", "annotate", { topicIds: ["atoms"] });
-  assert.equal(end.phase, "done");
-  assert.match(end.message, /Added details to 1 topic/);
-  assert.deepEqual((await store.loadOntology("s1")).record.topics.find((t) => t.id === "atoms").details, ["Atoms make up matter."]);
-
+  let end;
   end = await make(scripted({ questions: [{ topic: "Atoms", question: "What is an atom?" }] })).startStudy("s1", "questions", { topicIds: ["atoms"] });
   assert.match(end.message, /Wrote 1 study question/);
   assert.equal((await store.loadStudy("s1")).questions.length, 1);
   const u = await store.loadUsage("s1");
-  assert.equal(u.annotate.calls, 1);
   assert.equal(u.questions.calls, 1);
-  assert.match(usageLine(u), /Annotate: 1 call, 4 in \/ 2 out tokens\. Questions: 1 call/);
+  assert.equal(usageLine(u), "Tokens · Questions 1 call ↑4 ↓2");
 
   const hang = scripted(() => "", { generate: (req) => new Promise((_, rej) => req.signal.addEventListener("abort", () => rej(new DOMException("aborted", "AbortError")))) });
   const c = make(hang);
-  const p = c.startStudy("s1", "annotate", { topicIds: [] });
+  const before = JSON.stringify(await store.loadStudy("s1"));
+  const p = c.startStudy("s1", "questions", { topicIds: ["atoms"] });
   await new Promise((r) => setTimeout(r, 10));
-  assert.equal((await c.start("s1", { readChat: false })).phase, "annotate", "one run at a time");
+  assert.equal((await c.start("s1", { readChat: false })).phase, "questions", "one run at a time");
   c.cancel();
   assert.equal((await p).phase, "cancelled");
-  assert.deepEqual((await store.loadOntology("s1")).record.topics.find((t) => t.id === "atoms").details, ["Atoms make up matter."], "cancel writes nothing");
+  assert.equal(JSON.stringify(await store.loadStudy("s1")), before, "cancel writes nothing");
 
   let release;
   const slow = scripted(() => "", { generate: () => new Promise((res) => { release = () => res({ text: JSON.stringify({ questions: [{ topic: "Atoms", question: "Late?" }] }) }); }) });
@@ -180,40 +147,75 @@ const signal = () => new AbortController().signal;
   release();
   assert.match((await p2).message, /session was deleted/);
   assert.equal(await store.loadStudy("s1"), null, "study questions are deleted with the session and late results dropped");
-  end = await make(scripted({})).startStudy("gone", "annotate", { topicIds: [] });
+  end = await make(scripted({})).startStudy("gone", "questions", { topicIds: ["atoms"] });
   assert.equal(end.message, "Session not found.");
   await assert.rejects(store.saveRun("x", { study: { version: 1, sessionId: "y", generatedAt: 1, questions: [], links: [] } }), /another session/);
-  console.log("  PASS: study runs save under their session, share the one-run rule, cancel and drop correctly.");
+  console.log("  PASS: Suggest questions runs save under their session, share the one-run rule, cancel and drop correctly.");
 }
 
-// 6. The mirror carries the details.
+// 6. Annotate details are no longer sent to the mirror; reading links are always on.
 {
   const r = record();
   r.topics[3].details = ["Atoms make up matter."];
-  assert.ok(seedStatements(r, "t").some((s) => s.params.rows?.some?.((row) => Array.isArray(row.details))));
-  const WASM = readFileSync("node_modules/@relate/relate-wasm/relate_bg.wasm");
-  const mirror = new OntologyMirror(async (g) => {
-    const relate = await import(`../node_modules/@relate/relate-wasm/relate.js?study=${g}`);
-    relate.initSync({ module: WASM });
-    return { createDb: () => new relate.RelateDb(), isWasmTrap: () => false };
-  });
-  await mirror.ensure(r, "t");
-  const q = await mirror.query("MATCH (t:Term {id: 'atoms'}) RETURN t.details AS d");
-  assert.deepEqual(q.rows[0].d, ["Atoms make up matter."]);
-  mirror.dispose();
-  console.log("  PASS: the RelateDB mirror carries Annotate details.");
+  assert.ok(!seedStatements(r, "t").some((s) => s.params.rows?.some?.((row) => "details" in row)), "details stay out of the mirror");
+  const searched = [];
+  const store = await createSessionStore(new IDBFactory(), () => 60);
+  await store.appendTurn({ sessionId: "s1", userPrompt: "q", agentMessage: "a" });
+  await store.saveRun("s1", { record: record() });
+  const rt = scripted({ questions: [{ topic: "Atoms", question: "What is an atom?" }] }, { search: async (q) => (searched.push(q), [{ title: "A", url: "https://example.org/a" }]) });
+  const c = new RunController({ store, createRuntime: async () => rt, prompts: PROMPTS });
+  const end = await c.startStudy("s1", "questions", { topicIds: ["atoms"] });
+  assert.equal(end.phase, "done");
+  assert.deepEqual(searched, ["Atoms explained"], "reading links are fetched without a switch");
+  assert.equal((await store.loadStudy("s1")).links.length, 1);
+  const noSearch = await new RunController({ store, createRuntime: async () => scripted({ questions: [{ topic: "Atoms", question: "Why atoms?" }] }), prompts: PROMPTS }).startStudy("s1", "questions", { topicIds: ["atoms"] });
+  assert.equal(noSearch.phase, "done", "questions are still written without a search provider");
+  assert.ok(noSearch.notes.some((n) => /web search is off or not set up/.test(n)), "with a note on how to get links");
+  void OntologyMirror;
+  console.log("  PASS: no details in the mirror; reading links always on, with a note when search is not set up.");
+}
+
+// 6b. Compact usage line with coloured, named arrows.
+{
+  const usage = { ontology: { calls: 1, tokens: { input: 864, output: 2348, total: 3212 } }, path: { calls: 1, tokens: { input: 1272, output: 1326, total: 2598 } }, annotate: { calls: 1, tokens: { input: 544, output: 914, total: 1458 } }, questions: { calls: 2, tokens: null } };
+  assert.equal(usageLine(usage), "Tokens · Ontology 1 call ↑864 ↓2348 · Learning path 1 call ↑1272 ↓1326 · Questions 2 calls, not reported", "no repeated 'tokens', annotate not shown");
+  assert.equal(usageLine(null), "Tokens: no run recorded for this session yet.");
+  const { document } = parseHTML("<!doctype html><p id='u'></p>");
+  const el = document.getElementById("u");
+  renderUsage(el, usage);
+  assert.equal(el.textContent, usageLine(usage), "the DOM form reads the same");
+  assert.equal(el.querySelectorAll(".kg-tok-in").length, 2);
+  assert.equal(el.querySelectorAll(".kg-tok-out").length, 2);
+  assert.equal(el.querySelector(".kg-tok-in").getAttribute("aria-label"), "input tokens");
+  assert.equal(el.querySelector(".kg-tok-out").getAttribute("aria-label"), "output tokens");
+  const css = readFileSync("extension/styles.css", "utf8");
+  assert.match(css, /\.kg-tok-in \{ color: var\(--accent\); \}/);
+  assert.match(css, /\.kg-tok-out \{ color: var\(--badge-ro-text\); \}/);
+  const lum = (hex) => { const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+  let themes = 0;
+  for (const m of css.matchAll(/\[data-theme="(\w+)"\]\s*\{([^}]*)\}/g)) {
+    const v = Object.fromEntries([...m[2].matchAll(/--([\w-]+):\s*(#[0-9a-fA-F]{6})/g)].map((x) => [x[1], x[2]]));
+    if (!v.bg) continue;
+    themes += 1;
+    assert.ok(ratio(v.accent, v.bg) >= 3, `${m[1]}: input arrow contrast`);
+    assert.ok(ratio(v["badge-ro-text"], v.bg) >= 3, `${m[1]}: output arrow contrast`);
+    assert.notEqual(v.accent.toLowerCase(), v["badge-ro-text"].toLowerCase(), `${m[1]}: the arrows differ`);
+  }
+  assert.ok(themes >= 6);
+  console.log("  PASS: compact usage line; arrows coloured per theme, named, 3:1 contrast in every theme.");
 }
 
 // 7. Markup and bundling.
 {
   const html = readFileSync("extension/options.html", "utf8");
-  for (const id of ["annotateBtn", "questionsBtn", "readingLinks", "kgtab-questions", "kgpanel-questions"]) assert.ok(html.includes(`id="${id}"`), id);
-  assert.ok(!/id="readingLinks"[^>]*checked/.test(html), "reading links are off by default");
+  for (const id of ["questionsBtn", "kgtab-questions", "kgpanel-questions"]) assert.ok(html.includes(`id="${id}"`), id);
+  assert.ok(!html.includes('id="annotateBtn"') && !html.includes('id="readingLinks"'), "Annotate and the Reading links switch are gone");
   const js = readFileSync("extension/dist/options.js", "utf8");
-  assert.ok(js.includes("You add short general-knowledge details") && js.includes("You write study questions"), "both prompts are bundled");
+  assert.ok(js.includes("You write study questions") && !js.includes("You add short general-knowledge details"), "only the questions prompt is bundled");
   const css = readFileSync("extension/styles.css", "utf8");
   assert.match(css, /\.kg-links a \{ color: var\(--text\)/, "links use the text colour for contrast");
   console.log("  PASS: Study controls, Questions tab and bundled prompts.");
 }
 
-console.log("\nALL ANNOTATE AND QUESTIONS TESTS PASSED!");
+console.log("\nALL SUGGEST QUESTIONS TESTS PASSED!");

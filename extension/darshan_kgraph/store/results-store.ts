@@ -6,12 +6,11 @@ import { validateRecord } from "../core/record.ts";
 import type { OntologyRecord, StudySet } from "../core/types.ts";
 import type { StepUsage } from "../core/usage.ts";
 
-export type UsageStep = "ontology" | "path" | "annotate" | "questions";
+export type UsageStep = "ontology" | "path" | "questions";
 
 export interface StoredUsage {
   ontology?: StepUsage;
   path?: StepUsage;
-  annotate?: StepUsage;
   questions?: StepUsage;
   updatedAt: number;
 }
@@ -93,8 +92,8 @@ export function createResultsApi(db: IDBDatabase): ResultsApi {
       const tx = db.transaction(META_STORE, "readwrite");
       const done = txDone(tx);
       const meta = tx.objectStore(META_STORE);
-      const session = await reqDone(meta.get(SESSION_META_PREFIX + sessionId));
-      if (!session) {
+      const session = (await reqDone(meta.get(SESSION_META_PREFIX + sessionId))) as { value?: { deleted?: boolean } } | undefined;
+      if (!session || session.value?.deleted) {
         tx.abort();
         await done.catch(() => undefined);
         return false;

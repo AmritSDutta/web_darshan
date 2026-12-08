@@ -7,6 +7,20 @@ import type { Candidate } from "../core/past-search.ts";
 import { buildProfile, type SessionProfile } from "../core/profile.ts";
 import { loadPastSettings, type PastSettings } from "../past-settings.ts";
 import { executeKgraphTool, type KgraphSession, type PastSearchDeps } from "./index.ts";
+import type { ArchiveClient } from "../archive/client.ts";
+
+/** Archived sessions as search candidates; their records load only for the matches. */
+export async function archivedCandidates(archive: Pick<ArchiveClient, "list" | "loadRecord">): Promise<Candidate[]> {
+  const rows = await archive.list();
+  return rows.map((r) => ({
+    profile: { version: 1 as const, sessionId: r.sessionId, title: r.title, writtenAt: r.writtenAt, topWords: r.topWords },
+    source: "archived" as const,
+    loadRecord: async () => {
+      const loaded = await archive.loadRecord(r.sessionId);
+      return loaded?.ok ? loaded.record : null;
+    },
+  }));
+}
 
 type Store = Pick<SessionStore, "readSession" | "loadOntology" | "loadProfile" | "listProfiles" | "listSessions" | "listOntologyReady">;
 
@@ -15,8 +29,10 @@ export interface KgraphSidebarDeps {
   currentSessionId: () => string | null;
   loader: EngineLoader;
   pastSettings?: () => Promise<PastSettings>;
-  /** Archived sessions, once the archive exists. */
+  /** Archived sessions (the archive of deleted sessions). */
   archived?: () => Promise<Candidate[]>;
+  /** Whether the archive has anything, without starting its worker. */
+  archiveExists?: () => Promise<boolean>;
 }
 
 /**
@@ -48,7 +64,7 @@ export async function liveCandidates(store: Store): Promise<Candidate[]> {
   return out;
 }
 
-export function createKgraphSidebar({ getStore, currentSessionId, loader, pastSettings = () => loadPastSettings(), archived }: KgraphSidebarDeps) {
+export function createKgraphSidebar({ getStore, currentSessionId, loader, pastSettings = () => loadPastSettings(), archived, archiveExists }: KgraphSidebarDeps) {
   const mirror = new OntologyMirror(loader);
 
   async function load(): Promise<KgraphSession | null> {
@@ -73,12 +89,15 @@ export function createKgraphSidebar({ getStore, currentSessionId, loader, pastSe
     settings: pastSettings,
   };
 
-  /** True when there is another live session to compare with (archived ones join in PR 12). */
+  /** True when there is another session to compare with: a live one, or an archived one when Session search is on. */
   async function hasPast(): Promise<boolean> {
     const id = currentSessionId();
     const store = await getStore();
     const [profiles, ready] = await Promise.all([store.listProfiles(), store.listOntologyReady()]);
-    return profiles.some((p) => p.sessionId !== id) || [...ready].some((x) => x !== id);
+    if (profiles.some((p) => p.sessionId !== id) || [...ready].some((x) => x !== id)) return true;
+    if (!archiveExists) return false;
+    const settings = await pastSettings();
+    return settings.enabled && (await archiveExists().catch(() => false));
   }
 
   return {

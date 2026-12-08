@@ -10,7 +10,8 @@ import { sendPrompt, suggestPrompt } from "./providers.ts";
 import { warnIfStale } from "./build-check.ts";
 import { createSessionStore, type SessionStore } from "./darshan_kgraph/store/session-store.ts";
 import { createTurnRecorder } from "./darshan_kgraph/store/turn-recorder.ts";
-import { createKgraphSidebar } from "./darshan_kgraph/tools/session-context.ts";
+import { archivedCandidates, createKgraphSidebar } from "./darshan_kgraph/tools/session-context.ts";
+import { pageArchive } from "./darshan_kgraph/archive/shared.ts";
 import { ontologyContextBlock } from "./darshan_kgraph/tools/index.ts";
 import { browserEngineLoader } from "./darshan_kgraph/relate/engine.ts";
 import { summarizeSettings, toggleOptionsPage, type OptionsToggleEnv } from "./settings-summary.ts";
@@ -181,6 +182,9 @@ const kgraph = createKgraphSidebar({
   })),
   currentSessionId: () => turnRecorder.currentSessionId(),
   loader: browserEngineLoader,
+  // Archived (deleted) sessions join past-session search when Session search is on.
+  archived: () => archivedCandidates(pageArchive()),
+  archiveExists: () => pageArchive().exists(),
 });
 let trace: unknown[] = [];
 let lastSuggested = "";

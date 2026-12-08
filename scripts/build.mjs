@@ -54,6 +54,17 @@ export async function buildExtension() {
       define,
       logLevel: "silent",
     }),
+    // The archive worker: a module worker that imports the engine from dist/relate/ at run time.
+    build({
+      entryPoints: { "archive-worker": join(EXT_DIR, "darshan_kgraph", "archive", "worker.ts") },
+      outdir: DIST_DIR,
+      bundle: true,
+      format: "esm",
+      platform: "browser",
+      target: "chrome116",
+      loader: TEXT_LOADERS,
+      logLevel: "silent",
+    }),
     build({
       entryPoints: [
         join(EXT_DIR, "content.ts"),

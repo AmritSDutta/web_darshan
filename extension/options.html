@@ -264,6 +264,14 @@
             </label>
             <p class="field-hint">The side panel can look for earlier sessions on similar topics by comparing their top words (Jaccard similarity, no embeddings). Saved sessions are always searched; archived (deleted) sessions only when this is on. A session matches when its score is at least the threshold.</p>
           </fieldset>
+          <fieldset class="radio-group">
+            <legend>Archive of deleted sessions</legend>
+            <label>
+              Keep archived sessions for (days)
+              <input type="number" id="archiveRetentionDays" min="1" max="3650" step="1" />
+            </label>
+            <p class="field-hint">When you delete a session that has an ontology, its ontology and profile are kept in an archive on this device (Archive tab). "Clear saved conversations" also removes archived sessions older than this. Nothing else removes them, except Delete archive on the Archive tab.</p>
+          </fieldset>
           <div class="button-row options-actions">
             <button type="submit">Save</button>
             <span id="additionalSaveStatus"></span>
@@ -308,6 +316,39 @@
         </div>
       </section>
 
+      <!-- Archive: ontologies of deleted sessions (RelateDB store on this device) -->
+      <section id="page-archive" class="page-tabpanel" role="tabpanel" data-page-tab="Archive" hidden>
+        <h2>Archive of deleted sessions</h2>
+        <p class="field-hint">When you delete a session that has an ontology, its ontology and profile are kept here, in a RelateDB store on this device. Archived sessions are never restored as sessions; past-session search can use them when Session search is on (Settings). The conversation itself is not archived.</p>
+        <p id="archiveCount" class="archive-count" role="status" aria-live="polite"></p>
+        <div class="kg-tabs archive-tabs" role="tablist" aria-label="Archive">
+          <button type="button" id="archtab-export" class="kg-tab" role="tab" aria-selected="true" aria-controls="archpanel-export">Export</button>
+          <button type="button" id="archtab-import" class="kg-tab" role="tab" aria-selected="false" aria-controls="archpanel-import" tabindex="-1">Import</button>
+        </div>
+        <div id="archpanel-export" class="archive-panel" role="tabpanel" aria-labelledby="archtab-export">
+          <p class="field-hint">Download every archived session as one Cypher file (<code>darshan_kgraph_relatedb_&lt;date&gt;.cypher</code>). Saved sessions are not included. The file holds ontologies and profiles, no keys and no conversations.</p>
+          <div class="button-row">
+            <button type="button" id="archiveExportBtn">Download</button>
+            <span id="archiveExportStatus" aria-live="polite"></span>
+          </div>
+        </div>
+        <div id="archpanel-import" class="archive-panel" role="tabpanel" aria-labelledby="archtab-import" hidden>
+          <p class="field-hint">Merge a file downloaded from this archive (up to 2 MB). The whole file is checked first and imported all or nothing; nothing already archived is removed.</p>
+          <div class="button-row">
+            <button type="button" id="archiveImportBtn">Choose file…</button>
+            <input type="file" id="archiveImportFile" accept=".cypher,text/plain" hidden />
+            <span id="archiveImportStatus" aria-live="polite"></span>
+          </div>
+          <ul id="archiveImportResults" class="archive-results"></ul>
+        </div>
+        <h3>Archived sessions</h3>
+        <ul id="archiveList" class="archive-list"></ul>
+        <div class="button-row archive-danger">
+          <button type="button" id="archiveDeleteBtn" class="secondary small-btn">Delete archive</button>
+          <span id="archiveDeleteStatus" aria-live="polite"></span>
+        </div>
+      </section>
+
       <!-- Graph: ontology and learning path of the session picked on the Sessions tab -->
       <section id="page-graph" class="page-tabpanel" role="tabpanel" data-page-tab="Graph" hidden>
         <p id="graphEmpty" class="field-hint">Pick a session on the Sessions tab to see its graph.</p>
@@ -339,9 +380,7 @@
             <div class="kg-control" role="group" aria-labelledby="kgcap-study">
               <span id="kgcap-study" class="kg-caption">Study</span>
               <div class="kg-chips">
-                <button type="button" id="annotateBtn" class="kg-study-btn" title="Add up to three general-knowledge details to the picked topics (all topics when none is picked)">Annotate</button>
-                <button type="button" id="questionsBtn" class="kg-study-btn" title="Write study questions for the picked topics (up to 8), or for the selected topic">Suggest questions</button>
-                <label class="kg-chip" title="Search the web for the topic names to add reading links (off by default)"><input type="checkbox" id="readingLinks" /><span>Reading links</span></label>
+                <button type="button" id="questionsBtn" class="kg-study-btn" title="Write study questions, with reading links when web search is set up, for the picked topics (up to 8) or the selected topic">Suggest questions</button>
               </div>
             </div>
           </div>
