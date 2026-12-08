@@ -1,7 +1,8 @@
 // The query tool is read-only. The scan below ignores string literals, quoted names and comments, so a word
 // like "delete" inside a value does not count, and a write clause hidden behind a comment still does.
 
-const WRITE_CLAUSES = ["CREATE", "MERGE", "SET", "DELETE", "DETACH", "REMOVE", "DROP", "CALL", "LOAD", "FOREACH", "ALTER", "GRANT", "DENY", "REVOKE"] as const;
+// INSERT is the GQL form of CREATE; Relate runs it, so it is a write clause too.
+const WRITE_CLAUSES = ["CREATE", "INSERT", "MERGE", "SET", "DELETE", "DETACH", "REMOVE", "DROP", "CALL", "LOAD", "FOREACH", "ALTER", "GRANT", "DENY", "REVOKE"] as const;
 
 /** The query with string literals, `quoted names` and comments replaced by spaces. */
 export function stripLiteralsAndComments(query: string): string {

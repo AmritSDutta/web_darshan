@@ -1,6 +1,6 @@
 // Session profiles: the top words of a session, compared with Jaccard similarity on word sets.
 // No vectors, no embedding model and no embedding request of any kind.
-import { fold } from "./text.ts";
+import { fold, wellFormed } from "./text.ts";
 import type { OntologyRecord, SessionMessage } from "./types.ts";
 
 export const PROFILE_WORDS = 25;
@@ -60,7 +60,7 @@ export function topWords(record: OntologyRecord | null, messages: SessionMessage
 }
 
 export function buildProfile(input: { sessionId: string; title: string; record: OntologyRecord | null; messages: SessionMessage[]; now: number }): SessionProfile {
-  return { version: 1, sessionId: input.sessionId, title: input.title, writtenAt: input.now, topWords: topWords(input.record, input.messages) };
+  return { version: 1, sessionId: input.sessionId, title: wellFormed(input.title), writtenAt: input.now, topWords: topWords(input.record, input.messages).map(wellFormed) };
 }
 
 /** Jaccard similarity of two word sets: shared words over all words. 0 when both are empty. */
@@ -94,5 +94,5 @@ export function validateProfile(x: unknown, sessionId?: string): SessionProfile 
   if (p.version !== 1 || typeof p.sessionId !== "string" || !p.sessionId || (sessionId !== undefined && p.sessionId !== sessionId)) return null;
   if (typeof p.title !== "string" || typeof p.writtenAt !== "number" || !Number.isFinite(p.writtenAt)) return null;
   if (!Array.isArray(p.topWords) || p.topWords.length > PROFILE_WORDS || !p.topWords.every((w) => typeof w === "string" && w.length <= 80)) return null;
-  return { version: 1, sessionId: p.sessionId, title: p.title, writtenAt: p.writtenAt, topWords: [...(p.topWords as string[])] };
+  return { version: 1, sessionId: wellFormed(p.sessionId), title: wellFormed(p.title), writtenAt: p.writtenAt, topWords: (p.topWords as string[]).map(wellFormed) };
 }

@@ -1,4 +1,5 @@
 import { RELATION_TYPES, type OntologyRecord, type RelationType } from "../core/types.ts";
+import { wellFormed } from "../core/text.ts";
 
 /** Relationship names come from this fixed map, never from data. */
 export const REL_NAME: Record<RelationType | "LEADS_TO", string> = {
@@ -36,7 +37,7 @@ export function seedStatements(record: OntologyRecord, title: string): Statement
   const sid = record.sessionId;
   const out: Statement[] = [{ query: "MATCH (n) DETACH DELETE n", params: {} }];
   const labels = new Map(record.topics.map((t) => [t.id, t.label]));
-  out.push({ query: "CREATE (s:Source $props)", params: { props: props({ sessionId: sid, title, mainTopic: record.mainTopic ? labels.get(record.mainTopic) : undefined }) } });
+  out.push({ query: "CREATE (s:Source $props)", params: { props: props({ sessionId: sid, title: wellFormed(title), mainTopic: record.mainTopic ? labels.get(record.mainTopic) : undefined }) } });
   out.push({
     query: "UNWIND $rows AS row CREATE (t:Term) SET t = row",
     params: { rows: record.topics.map((t) => props({ id: t.id, label: t.label, definition: t.definition, origin: t.origin, status: t.status, onPath: t.onPath, sessionId: sid })) },

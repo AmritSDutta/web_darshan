@@ -12,6 +12,7 @@ import {
   txDone,
 } from "./db.ts";
 import { createReaderApi, type ReaderApi } from "./session-reader.ts";
+import { cutAt, wellFormed } from "../core/text.ts";
 import { createResultsApi, type ResultsApi } from "./results-store.ts";
 
 export interface SessionTurn {
@@ -50,8 +51,8 @@ interface MetaRow {
 }
 
 export function makeTitle(text: string | undefined): string {
-  const flat = (text ?? "").replace(/\s+/g, " ").trim();
-  return flat.length > TITLE_MAX ? `${flat.slice(0, TITLE_MAX - 1)}…` : flat;
+  const flat = wellFormed(text ?? "").replace(/\s+/g, " ").trim();
+  return flat.length > TITLE_MAX ? `${cutAt(flat, TITLE_MAX - 1)}…` : flat;
 }
 
 export function newSessionId(): string {
