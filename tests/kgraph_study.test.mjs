@@ -67,23 +67,30 @@ const signal = () => new AbortController().signal;
   assert.equal(r.study.links.length, 0, "reading links are off by default");
   assert.equal(rt.calls.length, 1);
 
-  const noSearch = await runQuestionsStep({ record: record(), topicIds: ["atoms"], existing: null, runtime: scripted({ questions: [{ topic: "Atoms", question: "Why?" }] }), prompts: PROMPTS, signal: signal(), withLinks: true });
+  const noSearch = await runQuestionsStep({ record: record(), topicIds: ["atoms"], existing: null, runtime: scripted({ questions: [{ topic: "Atoms", question: "Why?" }], search: [{ topic: "Atoms" }] }), prompts: PROMPTS, signal: signal(), withLinks: true });
   assert.ok(noSearch.notes.some((n) => /web search is off/.test(n)));
 
   const searched = [];
-  const withSearch = scripted({ questions: [{ topic: "Atoms", question: "Why?" }, { topic: "Glucose", question: "How?" }] }, {
+  const withSearch = scripted({ questions: [{ topic: "Atoms", question: "Why?" }, { topic: "Glucose", question: "How?" }], search: [{ topic: "Atoms" }, { topic: "Glucose", query: "Glucose in cells" }, { topic: "Atoms", query: "again" }, { topic: "Unpicked" }] }, {
     search: async (q) => {
       searched.push(q);
       if (q.startsWith("Glucose")) throw new Error("quota");
+      assert.equal(withSearch.calls.length, 1, "searches run only after the model call");
       return [{ title: "Atom", url: "https://example.org/atom" }, { title: "dup", url: "https://example.org/atom" }, { title: "http", url: "http://insecure.example/x" }, { title: "js", url: "javascript:alert(1)" }, { title: "B", url: "https://example.org/b" }, { title: "C", url: "https://example.org/c" }];
     },
   });
   const linked = await runQuestionsStep({ record: record(), topicIds: ["atoms", "glucose"], existing: null, runtime: withSearch, prompts: PROMPTS, signal: signal(), withLinks: true });
-  assert.deepEqual([...searched].sort(), ["Atoms explained", "Glucose explained"], "only topic names are searched");
+  assert.deepEqual([...searched].sort(), ["Atoms explained", "Glucose in cells"], "only the topics the model asked for, once each; a default query is the topic name");
   assert.deepEqual(linked.study.links.map((l) => l.url), ["https://example.org/atom", "https://example.org/b"], "https only, no duplicates, two per topic");
   assert.ok(linked.notes.some((n) => /No reading links for "Glucose": quota/.test(n)), "a failed search is a note, not a failure");
-  assert.match(withSearch.calls[0].prompt, /recent\[\d+\]\{topic,title,snippet\}:\n\s+Atoms,Atom,/, "the pages found for a topic are given to the model before the questions");
-  assert.ok(!rt.calls[0].prompt.includes("recent["), "nothing is searched, so nothing recent is given, without web search");
+  assert.ok(!withSearch.calls[0].prompt.includes("recent") && !withSearch.calls[0].prompt.includes("example.org"), "no web page text reaches the model");
+
+  const noAsk = [];
+  await runQuestionsStep({ record: record(), topicIds: ["atoms"], existing: null, runtime: scripted({ questions: [{ topic: "Atoms", question: "Why?" }] }, { search: async (q) => (noAsk.push(q), []) }), prompts: PROMPTS, signal: signal(), withLinks: true });
+  assert.deepEqual(noAsk, [], "the model asked for no search, so none runs");
+  const failed = [];
+  await assert.rejects(runQuestionsStep({ record: record(), topicIds: ["atoms"], existing: null, runtime: scripted({ questions: [], search: [{ topic: "Atoms" }] }, { search: async (q) => (failed.push(q), []) }), prompts: PROMPTS, signal: signal(), withLinks: true }), /no usable study questions/);
+  assert.deepEqual(failed, [], "a run that fails at the model step costs no search");
 
   await assert.rejects(runQuestionsStep({ record: record(), topicIds: [], existing: null, runtime: scripted({}), prompts: PROMPTS, signal: signal() }), /Select at least one topic/);
   await assert.rejects(runQuestionsStep({ record: record(), topicIds: ["atoms"], existing: null, runtime: scripted({ questions: [] }), prompts: PROMPTS, signal: signal() }), /no usable study questions/);
@@ -164,13 +171,13 @@ const signal = () => new AbortController().signal;
   const store = await createSessionStore(new IDBFactory(), () => 60);
   await store.appendTurn({ sessionId: "s1", userPrompt: "q", agentMessage: "a" });
   await store.saveRun("s1", { record: record() });
-  const rt = scripted({ questions: [{ topic: "Atoms", question: "What is an atom?" }] }, { search: async (q) => (searched.push(q), [{ title: "A", url: "https://example.org/a" }]) });
+  const rt = scripted({ questions: [{ topic: "Atoms", question: "What is an atom?" }], search: [{ topic: "Atoms" }] }, { search: async (q) => (searched.push(q), [{ title: "A", url: "https://example.org/a" }]) });
   const c = new RunController({ store, createRuntime: async () => rt, prompts: PROMPTS });
   const end = await c.startStudy("s1", "questions", { topicIds: ["atoms"] });
   assert.equal(end.phase, "done");
-  assert.deepEqual(searched, ["Atoms explained"], "reading links are fetched without a switch");
+  assert.deepEqual(searched, ["Atoms explained"], "reading links are fetched without a switch, for the topics the model asked for");
   assert.equal((await store.loadStudy("s1")).links.length, 1);
-  const noSearch = await new RunController({ store, createRuntime: async () => scripted({ questions: [{ topic: "Atoms", question: "Why atoms?" }] }), prompts: PROMPTS }).startStudy("s1", "questions", { topicIds: ["atoms"] });
+  const noSearch = await new RunController({ store, createRuntime: async () => scripted({ questions: [{ topic: "Atoms", question: "Why atoms?" }], search: [{ topic: "Atoms" }] }), prompts: PROMPTS }).startStudy("s1", "questions", { topicIds: ["atoms"] });
   assert.equal(noSearch.phase, "done", "questions are still written without a search provider");
   assert.ok(noSearch.notes.some((n) => /web search is off or not set up/.test(n)), "with a note on how to get links");
   void OntologyMirror;

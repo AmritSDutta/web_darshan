@@ -13,6 +13,7 @@ import { createTurnRecorder } from "./darshan_kgraph/store/turn-recorder.ts";
 import { rootAddressOf } from "./darshan_kgraph/core/root.ts";
 import { archivedCandidates, createKgraphSidebar } from "./darshan_kgraph/tools/session-context.ts";
 import { pageArchive } from "./darshan_kgraph/archive/shared.ts";
+import { MEMORY_CHANNEL } from "./darshan_kgraph/memory.ts";
 import { ontologyContextBlock } from "./darshan_kgraph/tools/index.ts";
 import { browserEngineLoader } from "./darshan_kgraph/relate/engine.ts";
 import { summarizeSettings, toggleOptionsPage, type OptionsToggleEnv } from "./settings-summary.ts";
@@ -1101,3 +1102,15 @@ document.querySelectorAll(".collapsible-header").forEach((header) => {
   });
 });
 void warnIfStale(document, "sidebar.html");
+
+// "Delete all conversations and memory" on the options page: clear the chat and start a new session, as the
+// Clear button does, and release the archive so it can be deleted.
+try {
+  new BroadcastChannel(MEMORY_CHANNEL).addEventListener("message", () => {
+    resetBtn.click();
+    void pageArchive().shutdown();
+    kgraph.dispose();
+  });
+} catch {
+  /* no BroadcastChannel: the next turn still starts a new session after the store is cleared */
+}

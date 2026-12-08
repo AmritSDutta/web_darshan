@@ -116,3 +116,8 @@ The Models section already exists (Settings tab with Test buttons), so it is reu
 - [x] 16.1 `.kiro/specs/session-root-address/requirements.md`: root address on profile and record, identity by root address and session id, Sessions tab groups, archive import keeps matches, 👻 Haunted.
 - [x] 16.2 `.kiro/specs/prompts-persona-date/requirements.md`: `extension/prompts/` with personas, month date and tool date.
 - [x] 16.3 Review notes (REVIEW-3-0-0 re-review): manifest description shortened to 128 characters (checked by a test); old wording in `requirements.md` and `design.md` updated. The two code comments that mention Annotate are kept: they explain why topic `details` from earlier builds are still accepted.
+
+## PR 17: Questions search on request (bugfix), Memory tab (feature)
+- [x] 17.1 `.kiro/specs/questions-search-on-request/bugfix.md`: questions first, no page text in the prompt, the model's optional `search` list decides which topics are searched, no search on a failed run.
+- [x] 17.2 `.kiro/specs/memory-tab/requirements.md`: Memory tab with store sizes; guarded "Delete all conversations and memory"; keeps API keys, vault key, settings and pause state; open side panels clear their chat.
+- [x] 17.3 Thinner tool call and tool result bubbles in the side panel.
