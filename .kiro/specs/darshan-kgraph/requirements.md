@@ -137,7 +137,7 @@ Phase 2 uses RelateDB (`@relate/relate-wasm`) and adds no embeddings: no vectors
 3. Each statement SHALL be self-contained: variables do not persist across statements, every relationship insert re-binds its ends with `MATCH`, relationship names come from a fixed map, and values are always parameters.
 4. A WebAssembly trap (`WebAssembly.RuntimeError`) SHALL be detected, and the mirror SHALL be rebuilt and re-seeded from the record. A trap SHALL NOT lose or change the saved record.
 5. The engine SHALL be loaded with a dynamic `import()` on first use, never when the options page or the service worker starts. The wasm file SHALL be bundled in the extension package; it SHALL NOT be fetched from a remote host.
-6. The mirror SHALL live in the options page, which stays alive while it is queried, not in the service worker.
+6. The mirror SHALL be hosted by whichever extension page needs it (the side panel for the tools, the options page for the Graph section), each with its own in-memory copy seeded from the saved record in IndexedDB. It SHALL NOT live in the service worker, and the tools SHALL work with the options page closed.
 7. Engine errors arrive in the result envelope and do not throw. The mirror SHALL surface them as errors with the engine's text.
 
 ### 11. Query and summary tools
@@ -145,7 +145,7 @@ Phase 2 uses RelateDB (`@relate/relate-wasm`) and adds no embeddings: no vectors
 1. The extension SHALL expose a read-only tool `darshan_kgraph_query` that runs openCypher over the mirror schema for the active session. Write clauses SHALL be refused after a scan that ignores strings and comments, and any query the engine reports as writing SHALL be rolled back and refused.
 2. Results SHALL be returned as TOON (`rows[N]{columns}:` then one comma-separated line per row); errors SHALL be returned as `{ error }`.
 3. The extension SHALL expose `darshan_kgraph_ontology_summary`: the summary text of the active session's ontology (main topic, discussed topics, covered, missed prior and next topics, general-knowledge topics, key relations).
-4. The tools SHALL be offered through the extension's existing tool registry (`tools.ts`, `buildAgentTools()` and `executeRouted()`), which keeps the per-tab pause and approval rules.
+4. The tools SHALL be offered through the extension's existing tool registry (`tools.ts`, `buildAgentTools()` and `executeRouted()`), which keeps the per-tab pause and approval rules. In the side panel, "the active session" for the tools is the side panel's current chat session. The tools read the saved record straight from IndexedDB and SHALL NOT depend on the options page being open.
 5. When the extension's assistant builds its system prompt for a session that has an ontology, it MAY append a "Session Ontology Context" block built from the summary, with the directive to test missed prerequisites before advancing and to use next topics for closing questions. This SHALL be a setting, on by default.
 6. The tools SHALL return an explicit "no ontology for this session" result when the session has none, and SHALL NOT invent content.
 7. Neither tool SHALL send conversation text to any model.
@@ -155,7 +155,7 @@ Phase 2 uses RelateDB (`@relate/relate-wasm`) and adds no embeddings: no vectors
 1. When a session that has an ontology is deleted, the extension SHALL first write its ontology and session profile (requirement 13.1) to an archive: a RelateDB store in the extension's origin-private file system, `opfs://darshan_kgraph_v1`.
 2. Archived sessions SHALL never be restored, and SHALL NOT appear in the Sessions list of requirement 3.1. They are used by past-session search (requirement 13) when Session search is on, and by the Session view (requirement 14), which always shows them.
 3. **Store schema**: a hidden `(:Session {sessionId, title, writtenAt, topWords, record})` node per session (`record` is the ontology JSON, validated when read), `(:Term)-[:IN_SESSION]->(:Session)`, the typed relations and `LEADS_TO` steps, all tagged with `sessionId`. There SHALL be no embedding fields.
-4. **Worker**: RelateDB opens OPFS only in a dedicated worker, created from the options page. The worker SHALL handle one request at a time, start only when there is work (reads and prunes skip it when the store folder does not exist), and be closed and terminated 5 seconds after the last call, or at once after a timeout.
+4. **Worker**: RelateDB opens OPFS only in a dedicated worker, created by the extension page that needs it (the options page or the side panel). The worker SHALL handle one request at a time, start only when there is work (reads and prunes skip it when the store folder does not exist), and be closed and terminated 5 seconds after the last call, or at once after a timeout.
 5. **Other tabs**: the store is held exclusively. A "locked" result SHALL be retried a few times, a few seconds apart. If another tab keeps it, the session SHALL be deleted anyway and a notice SHALL say it was not archived.
 6. **Order on delete**: mark the session as deleted (late saves are dropped), read its ontology and profile, complete the archive write, and only then remove its records. A failed archive write SHALL NOT block deletion; a notice SHALL say the session was not archived.
 7. **Size**: the store is written only on delete. When a prune leaves it empty, its folder SHALL be deleted. The extension SHALL NOT delete a non-empty store automatically to rebuild it.
@@ -231,13 +231,13 @@ These answers settle the open questions of the source text.
 | How the extension gets the core | Written in this repository (`extension/darshan_kgraph/`), one implementation, no package or copy. |
 | Extension IndexedDB layout | None existed. Phase 0 creates `darshan_sessions` with `session_turns` and `session_meta`. |
 | Existing vault and providers | Reused: `crypto.ts`, `storage.ts`, `providers.ts`, `connection-tester.ts`, `web/registry.ts`. |
-| Where runs execute | Options page only. Closing it cancels the run. Opened from the side panel, with a Close button at the top. |
+| Where runs execute | Options page only. Closing it cancels the run. Opened from the side panel, with a Close button at the top. The options page is for settings, runs and visualization; the query tools and the mirror do not need it. |
 | UI framework | None. Vanilla TypeScript and SVG; Canvas is later. |
 | Annotate and Suggest questions | Optional, as a later pull request in the same release. |
 | Store listing | Privacy text and the data-use disclosure for the Chrome Web Store need review wording (docs task). |
 | Tool exposure | Existing registry in `tools.ts`. |
 | Source project's `.cypher` files | Not imported. |
-| OPFS in a dedicated worker | Assumed to work in the options page origin; a spike task verifies it before the archive work. |
+| OPFS in a dedicated worker | Assumed to work from any page of the extension origin (side panel or options page); a spike task verifies it before the archive work. |
 | Permissions | Current permissions kept. No optional host permissions. |
 
 ## Risks

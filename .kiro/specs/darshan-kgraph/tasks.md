@@ -66,9 +66,9 @@ Every pull request targets `release/3.0.0` from its own branch, is reviewed afte
 - [ ] 10.1 Add `@relate/relate-wasm`; bundle wasm in `extension/dist`; add `'wasm-unsafe-eval'` to the CSP; update `THIRD_PARTY_NOTICES.md`, `permissions.mdx`, `security.mdx`.
 - [ ] 10.2 `relate/mirror.ts` with lazy `import()`, seed, trap recovery, error envelope.
 - [ ] 10.3 Read-only guard, TOON output, `darshan_kgraph_query`.
-- [ ] 10.4 `darshan_kgraph_ontology_summary`; register both in `tools.ts`; sidebar to options-page message bridge.
+- [ ] 10.4 `darshan_kgraph_ontology_summary`; register both in `tools.ts`, running in the side panel against IndexedDB (works with the options page closed).
 - [ ] 10.5 Optional "Session Ontology Context" system prompt block and its setting.
-- [ ] 10.6 Tests: write refusal with tricky strings and comments, trap rebuild, session switch race, no-ontology result.
+- [ ] 10.6 Tests: tools work with no options page; write refusal with tricky strings and comments, trap rebuild, session switch race, no-ontology result.
 
 ## PR 11: Phase 2b, profiles and past-session search (req 13)
 - [ ] 11.1 `store/profile.ts`: words, weights, top 25, Jaccard.
