@@ -1,0 +1,117 @@
+import { META_STORE, TURNS_BY_SESSION, TURNS_STORE, openSessionsDb, reqDone, txDone } from "./db.ts";
+
+export interface SessionTurn {
+  id: string;
+  sessionId: string;
+  turnNumber: number;
+  userPrompt?: string;
+  agentMessage?: string;
+  timestamp: number;
+}
+
+export interface SessionSummary {
+  sessionId: string;
+  title: string;
+  createdAt: number;
+  updatedAt: number;
+  turnCount: number;
+}
+
+export const SESSION_META_PREFIX = "session:";
+// Keys written next to a session by later features. They are removed with the session.
+export const DERIVED_KEY_PREFIXES = [
+  "darshan_kgraph_ontology:",
+  "darshan_kgraph_usage:",
+  "darshan_kgraph_study:",
+  "darshan_kgraph_profile:",
+] as const;
+
+const TITLE_MAX = 80;
+
+interface MetaRow {
+  key: string;
+  value: unknown;
+}
+
+export function makeTitle(text: string | undefined): string {
+  const flat = (text ?? "").replace(/\s+/g, " ").trim();
+  return flat.length > TITLE_MAX ? `${flat.slice(0, TITLE_MAX - 1)}…` : flat;
+}
+
+export function newSessionId(): string {
+  return crypto.randomUUID();
+}
+
+export interface SessionStore {
+  appendTurn(input: { sessionId: string; userPrompt?: string; agentMessage?: string }): Promise<SessionTurn>;
+  listSessions(): Promise<SessionSummary[]>;
+  deleteSession(sessionId: string): Promise<void>;
+  clearAll(): Promise<void>;
+  close(): void;
+}
+
+export async function createSessionStore(factory?: IDBFactory, now: () => number = Date.now): Promise<SessionStore> {
+  const db = await openSessionsDb(factory);
+
+  return {
+    async appendTurn({ sessionId, userPrompt, agentMessage }) {
+      const tx = db.transaction([TURNS_STORE, META_STORE], "readwrite");
+      const done = txDone(tx);
+      const meta = tx.objectStore(META_STORE);
+      const key = SESSION_META_PREFIX + sessionId;
+      const existing = (await reqDone(meta.get(key))) as MetaRow | undefined;
+      const prior = existing?.value as SessionSummary | undefined;
+      const timestamp = now();
+      const turnNumber = (prior?.turnCount ?? 0) + 1;
+      const turn: SessionTurn = {
+        id: `${sessionId}:${turnNumber}`,
+        sessionId,
+        turnNumber,
+        ...(userPrompt ? { userPrompt } : {}),
+        ...(agentMessage ? { agentMessage } : {}),
+        timestamp,
+      };
+      const summary: SessionSummary = {
+        sessionId,
+        title: prior?.title || makeTitle(userPrompt),
+        createdAt: prior?.createdAt ?? timestamp,
+        updatedAt: timestamp,
+        turnCount: turnNumber,
+      };
+      tx.objectStore(TURNS_STORE).put(turn);
+      meta.put({ key, value: summary } satisfies MetaRow);
+      await done;
+      return turn;
+    },
+
+    async listSessions() {
+      const tx = db.transaction(META_STORE, "readonly");
+      const range = IDBKeyRange.bound(SESSION_META_PREFIX, `${SESSION_META_PREFIX}\uffff`);
+      const rows = (await reqDone(tx.objectStore(META_STORE).getAll(range))) as MetaRow[];
+      return rows.map((row) => row.value as SessionSummary).sort((a, b) => b.updatedAt - a.updatedAt);
+    },
+
+    async deleteSession(sessionId) {
+      const tx = db.transaction([TURNS_STORE, META_STORE], "readwrite");
+      const done = txDone(tx);
+      const turns = tx.objectStore(TURNS_STORE);
+      const meta = tx.objectStore(META_STORE);
+      const turnKeys = await reqDone(turns.index(TURNS_BY_SESSION).getAllKeys(IDBKeyRange.only(sessionId)));
+      for (const key of turnKeys) turns.delete(key);
+      meta.delete(SESSION_META_PREFIX + sessionId);
+      for (const prefix of DERIVED_KEY_PREFIXES) meta.delete(prefix + sessionId);
+      await done;
+    },
+
+    async clearAll() {
+      const tx = db.transaction([TURNS_STORE, META_STORE], "readwrite");
+      tx.objectStore(TURNS_STORE).clear();
+      tx.objectStore(META_STORE).clear();
+      await txDone(tx);
+    },
+
+    close() {
+      db.close();
+    },
+  };
+}

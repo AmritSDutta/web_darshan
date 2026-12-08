@@ -1,3 +1,4 @@
+import { createSessionStore } from "./darshan_kgraph/store/session-store.ts";
 import {
   loadSettings,
   saveSettings,
@@ -224,6 +225,25 @@ form.onsubmit = async (event: SubmitEvent) => {
   }, 1600);
 };
 
+// --- Saved conversations ---
+const saveConversationsBox = $id("saveConversations") as HTMLInputElement;
+saveConversationsBox.checked = settings.saveConversations !== false;
+const clearConversationsStatus = $id("clearConversationsStatus") as HTMLElement;
+$id("clearConversationsBtn").onclick = async () => {
+  if (!window.confirm("Delete all saved conversations on this device? This cannot be undone.")) return;
+  try {
+    const store = await createSessionStore();
+    try {
+      await store.clearAll();
+    } finally {
+      store.close();
+    }
+    clearConversationsStatus.textContent = "Cleared.";
+  } catch (error) {
+    clearConversationsStatus.textContent = `Could not clear: ${error instanceof Error ? error.message : "storage error"}`;
+  }
+};
+
 // --- Additional Settings: its own Save ---
 const additionalForm = $id("additionalForm") as HTMLFormElement;
 const additionalSaveStatus = $id("additionalSaveStatus") as HTMLElement;
@@ -231,7 +251,7 @@ let additionalTimer: ReturnType<typeof setTimeout> | undefined;
 additionalForm.onsubmit = async (event: SubmitEvent) => {
   event.preventDefault();
   clearTimeout(additionalTimer);
-  await saveSettings({ highlightMode: selectedHighlightMode() });
+  await saveSettings({ highlightMode: selectedHighlightMode(), saveConversations: saveConversationsBox.checked });
   additionalSaveStatus.textContent = "Saved.";
   additionalTimer = setTimeout(() => {
     additionalSaveStatus.textContent = "";

@@ -7,12 +7,12 @@ Every pull request targets `release/3.0.0` from its own branch, is reviewed afte
 - [x] 1.2 Add `requirements.md`, `design.md`, `tasks.md` under `.kiro/specs/darshan-kgraph/`.
 
 ## PR 2: Phase 0, conversation storage (req 0)
-- [ ] 2.1 `store/db.ts`: open `darshan_sessions` v1 with `session_turns` and `session_meta`.
-- [ ] 2.2 `store/results-store.ts` basics: `appendTurn`, `listSessions`, `deleteSession`, `clearAll`.
-- [ ] 2.3 Sidebar: `currentSessionId`, save each completed turn, reset on clear chat and new chat; failure notice.
-- [ ] 2.4 Setting **Save conversations on this device** and **Clear saved conversations** on the options page.
-- [ ] 2.5 Update `privacy.html`, `PRIVACY.md`, `AGENTS.md`; keep the smoke test passing.
-- [ ] 2.6 Tests with a fake IndexedDB: append, order, delete, clear, setting off writes nothing.
+- [x] 2.1 `store/db.ts`: open `darshan_sessions` v1 with `session_turns` and `session_meta`.
+- [x] 2.2 `store/results-store.ts` basics: `appendTurn`, `listSessions`, `deleteSession`, `clearAll`.
+- [x] 2.3 Sidebar: `currentSessionId`, save each completed turn, reset on clear chat and new chat; failure notice.
+- [x] 2.4 Setting **Save conversations on this device** and **Clear saved conversations** on the options page.
+- [x] 2.5 Update `privacy.html`, `PRIVACY.md`, `AGENTS.md`; keep the smoke test passing.
+- [x] 2.6 Tests with a fake IndexedDB: append, order, delete, clear, setting off writes nothing.
 
 ## PR 3: Core part 1, types, record and ontology step (req 4.1 to 4.3, 8)
 - [ ] 3.1 Write `docs/kgraph.mdx` (ontology rules, record format, limits) and add it to `docs/docs.json`.

@@ -89,3 +89,7 @@ To prevent prompt injection payloads from tab A influencing actions on tab B:
 - **Tools Tab Pinning (`toolsTabId`)**: Recorded when tools are listed. Any execution attempt where `tab.id !== toolsTabId` throws an error prompting the user to wait for tool refresh.
 - **Chat History Scoping (`historyTabId`)**: When a user submits a prompt, `sidebar.ts` checks if the target tab matches `historyTabId`. If the user switched tabs, `history` is automatically cleared.
 - **Session Allowance Reset**: Clicking between tabs triggers `chrome.tabs.onActivated`, which immediately purges the `allowedOrigins` set. Even if the user selected **Always allow from this origin**, switching away resets all tool approvals.
+
+## Saved conversations
+
+When **Save conversations on this device** is on (the default), the side panel saves each finished turn (your prompt and the assistant's final reply) to IndexedDB (`darshan_sessions`). A new session starts after clear chat, a tab switch or a provider change. In-memory history sent to the model is still scoped to the active tab. **Clear saved conversations** on the options page deletes them all.

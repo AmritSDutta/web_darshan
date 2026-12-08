@@ -53,6 +53,7 @@ export interface ExtensionSettings {
   decisionOpenaiModel: string;
   decisionAsTool: boolean;
   highlightMode: HighlightMode;
+  saveConversations: boolean;
 }
 
 export interface ChatReply {

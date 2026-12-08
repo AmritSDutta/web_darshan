@@ -230,6 +230,18 @@
             </label>
             <p id="highlightModeHint" class="field-hint" aria-live="polite"></p>
           </fieldset>
+          <fieldset class="radio-group">
+            <legend>Saved conversations</legend>
+            <label class="check">
+              <input type="checkbox" id="saveConversations" />
+              Save conversations on this device
+            </label>
+            <p class="field-hint">Stores your prompts and the assistant's final replies in this browser's IndexedDB so they can be reused later. Nothing is sent anywhere by saving. Tool results, page content and keys are not stored.</p>
+            <div class="button-row">
+              <button type="button" id="clearConversationsBtn" class="secondary small-btn">Clear saved conversations</button>
+              <span id="clearConversationsStatus" aria-live="polite"></span>
+            </div>
+          </fieldset>
           <div class="button-row options-actions">
             <button type="submit">Save</button>
             <span id="additionalSaveStatus"></span>

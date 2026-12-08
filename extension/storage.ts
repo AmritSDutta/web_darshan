@@ -38,6 +38,7 @@ const DEFAULTS: ExtensionSettings = {
   decisionOpenaiModel: "gpt-6-luna",
   decisionAsTool: false,
   highlightMode: "local",
+  saveConversations: true,
 };
 
 export const THEMES = [

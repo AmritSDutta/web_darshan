@@ -71,7 +71,8 @@ A service is used only if you select it (and enter its key where one is needed),
 | API keys (Gemini, OpenAI, custom endpoint, Tavily, Firecrawl, TinyFish, Jev) | Encrypted with AES-GCM-256 in `chrome.storage.local`. The encryption key is non-extractable and kept in the browser's IndexedDB (`webmcp_darshan_secure_vault`) | Clear the field and save on the Settings page, or remove the Extension |
 | Settings and theme (providers, models, toggles, base URLs) | In `chrome.storage.local`, as plain values | Change them, or remove the Extension |
 | Per-tab pause state | In `chrome.storage.session`, until the browser restarts | Un-pause the tab, close the browser, or remove the Extension |
-| Chat history and "Always allow from this origin" choices | In memory only, scoped to the active tab and cleared when you switch tabs or close the browser | Switch tabs or close the browser |
+| "Always allow from this origin" choices and the chat history sent to the model | In memory only, scoped to the active tab and cleared when you switch tabs or close the browser | Switch tabs or close the browser |
+| Saved conversations (your prompts and the assistant's final replies, with a title and times; no tool results, page content or keys) | In the browser's IndexedDB (`darshan_sessions`) on this device, when "Save conversations on this device" is on (the default). They are not sent anywhere by saving | Turn the setting off, use "Clear saved conversations" on the options page, or remove the Extension |
 
 Anyone who can use your browser profile or your computer can read what is stored in it. Removing the Extension removes its stored data, including the encryption vault.
 

@@ -7,6 +7,8 @@ import {
 import { generateTemplateFromSchema } from "./schema.ts";
 import { loadSettings, saveSettings, THEMES, providerReady } from "./storage.ts";
 import { sendPrompt, suggestPrompt } from "./providers.ts";
+import { createSessionStore, type SessionStore } from "./darshan_kgraph/store/session-store.ts";
+import { createTurnRecorder } from "./darshan_kgraph/store/turn-recorder.ts";
 import { summarizeSettings, toggleOptionsPage, type OptionsToggleEnv } from "./settings-summary.ts";
 import { renderMarkdown } from "./markdown.ts";
 import { extractPage, pageReadResult, createPageBudget } from "./page-read.ts";
@@ -113,6 +115,7 @@ const pauseButton = pauseBtn
 function clearChatHistory() {
   history = [];
   historyTabId = null;
+  turnRecorder.reset();
   trace = [];
   if (promptResults) promptResults.textContent = "";
   chatMessages?.replaceChildren();
@@ -153,6 +156,16 @@ let settings: ExtensionSettings = await loadSettings();
 applyTheme(settings.theme);
 let history: ChatHistoryEntry[] = [];
 let historyTabId: number | null = null;
+// Saved conversations (Phase 0 of darshan_kgraph). A new chat starts a new session.
+let sessionStorePromise: Promise<SessionStore> | null = null;
+const turnRecorder = createTurnRecorder({
+  getStore: () => (sessionStorePromise ??= createSessionStore().catch((error) => {
+    sessionStorePromise = null;
+    throw error;
+  })),
+  isEnabled: () => settings.saveConversations !== false,
+  onError: (message) => appendChatMessage("error", message),
+});
 let trace: unknown[] = [];
 let lastSuggested = "";
 let suggestId = 0;
@@ -234,6 +247,7 @@ chrome.storage.onChanged.addListener(async (changes, area) => {
   if (settings.provider !== previousProvider) {
     history = [];
     historyTabId = null;
+    turnRecorder.reset();
   }
   crossOriginToggle.checked = settings.includeCrossOriginTools === true;
   if (themeSelect && settings.theme) themeSelect.value = settings.theme;
@@ -684,6 +698,7 @@ async function promptAI(): Promise<void> {
   if (historyTabId !== tab.id) {
     history = [];
     historyTabId = tab.id!;
+    turnRecorder.reset();
   }
   appendChatMessage("user", text);
   showThinking();
@@ -759,6 +774,7 @@ async function promptAI(): Promise<void> {
     if (res?.usage) {
       trace.push({ tokenUsage: res.usage });
     }
+    if (res?.text) void turnRecorder.record(text, res.text);
   } finally {
     hideThinking();
     refreshProviderUi();
@@ -768,6 +784,7 @@ async function promptAI(): Promise<void> {
 resetBtn.onclick = () => {
   history = [];
   historyTabId = null;
+  turnRecorder.reset();
   trace = [];
   userPromptText.value = "";
   lastSuggested = "";
