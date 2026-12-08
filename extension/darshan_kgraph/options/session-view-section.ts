@@ -353,9 +353,15 @@ export function initSessionViewSection(doc: Document): void {
 
   // ---------------------------------------------------------------- controls and refresh
   segmented(layoutBox, "svLayoutPick", layouts.list(), layoutId, (id) => ((layoutId = resolveId(id, layouts.list(), DEFAULT_LAYOUT)), drawAll()));
-  segmented(rendererBox, "svRendererPick", [{ id: rendererId, label: "SVG" }], rendererId, () => drawAll());
+  const rendererGroup = rendererBox.closest<HTMLElement>(".kg-control");
+  if (rendererGroup) rendererGroup.hidden = true;
   segmented(oneLayoutBox, "svOneLayoutPick", layouts.list(), oneLayoutId, (id) => ((oneLayoutId = resolveId(id, layouts.list(), DEFAULT_LAYOUT)), drawOne()));
-  segmented(oneRendererBox, "svOneRendererPick", renderers.list(), oneRendererId, (id) => ((oneRendererId = resolveId(id, renderers.list(), DEFAULT_RENDERER)), drawOne()));
+  const oneRendererItems = renderers.list();
+  const oneRendererGroup = oneRendererBox.closest<HTMLElement>(".kg-control");
+  if (oneRendererGroup) oneRendererGroup.hidden = oneRendererItems.length <= 1;
+  if (oneRendererItems.length > 1) {
+    segmented(oneRendererBox, "svOneRendererPick", oneRendererItems, oneRendererId, (id) => ((oneRendererId = resolveId(id, oneRendererItems, DEFAULT_RENDERER)), drawOne()));
+  }
 
   void loadPastSettings()
     .catch(() => ({ threshold: 0.5 }))

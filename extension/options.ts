@@ -3,7 +3,8 @@ import { initArchiveSection } from "./darshan_kgraph/options/archive-section.ts"
 import { initSessionViewSection } from "./darshan_kgraph/options/session-view-section.ts";
 import { initMemorySection } from "./darshan_kgraph/options/memory-section.ts";
 import { initSessionsSection } from "./darshan_kgraph/options/sessions-section.ts";
-import { initPageTabs } from "./darshan_kgraph/options/page-tabs.ts";
+import { initPageTabs, setPageTabDisabled } from "./darshan_kgraph/options/page-tabs.ts";
+import { optionsBus } from "./darshan_kgraph/options/bus.ts";
 import { warnIfStale } from "./build-check.ts";
 import { loadPastSettings, savePastSettings, clampThreshold } from "./darshan_kgraph/past-settings.ts";
 import { clearWithArchive, loadRetentionDays, saveRetentionDays, clampRetention } from "./darshan_kgraph/archive/flow.ts";
@@ -438,4 +439,8 @@ initArchiveSection(document);
 initSessionViewSection(document);
 initMemorySection(document);
 initPageTabs(document);
+const syncGraphTab = (id: string | null) =>
+  setPageTabDisabled(document, "graph", !id, "Select a session on the Sessions tab first");
+syncGraphTab(optionsBus.active());
+optionsBus.onActive(syncGraphTab);
 void warnIfStale(document, "options.html");

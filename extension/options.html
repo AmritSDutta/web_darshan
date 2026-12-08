@@ -290,9 +290,6 @@
         </section>
       </form>
 
-      <div class="settings-legal-notice">
-        By using WebMCP Darshan, you accept the <a href="terms.html" target="_blank" rel="noopener noreferrer">Terms of Service</a> &amp; <a href="privacy.html" target="_blank" rel="noopener noreferrer">Privacy Policy</a>. Words sent to dictionary look-ups go to api.dictionaryapi.dev and expressions to api.mathjs.org. AI outputs and tool executions are probabilistic; users bear sole responsibility for approving page mutations. <strong>Do not use on banking or other financial sites, or on sensitive government, federal or sovereign sites.</strong>
-      </div>
       </section>
 
       <!-- Sessions: saved conversations, build the ontology and learning path -->
@@ -328,7 +325,7 @@
       </section>
 
       <!-- Graph: ontology and learning path of the session picked on the Sessions tab -->
-      <section id="page-graph" class="page-tabpanel" role="tabpanel" data-page-tab="Graph" hidden>
+      <section id="page-graph" class="page-tabpanel" role="tabpanel" data-page-tab="Graph" data-tab-disabled="Select a session on the Sessions tab first" hidden>
         <p id="graphEmpty" class="field-hint">Pick a session on the Sessions tab to see its graph.</p>
         <div id="graphCard" class="kg-root" hidden>
           <div class="kg-head">
@@ -545,6 +542,10 @@
           <p id="memoryNotice" role="status" aria-live="polite"></p>
         </div>
       </section>
+
+      <footer class="settings-legal-notice">
+        By using WebMCP Darshan, you accept the <a href="terms.html" target="_blank" rel="noopener noreferrer">Terms of Service</a> &amp; <a href="privacy.html" target="_blank" rel="noopener noreferrer">Privacy Policy</a>. Words sent to dictionary look-ups go to api.dictionaryapi.dev and expressions to api.mathjs.org. AI outputs and tool executions are probabilistic; users bear sole responsibility for approving page mutations. <strong>Do not use on banking or other financial sites, or on sensitive government, federal or sovereign sites.</strong>
+      </footer>
     </div>
     <script type="module" src="dist/options.js"></script>
   </body>

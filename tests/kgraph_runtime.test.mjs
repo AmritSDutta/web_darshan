@@ -4,7 +4,8 @@ import { readFileSync } from "node:fs";
 import { createKgraphRuntime, assertLanguageModelReady } from "../extension/darshan_kgraph/runtime-factory.ts";
 import { runOntologyStep } from "../extension/darshan_kgraph/core/ontology.ts";
 import { KgraphStepError } from "../extension/darshan_kgraph/core/errors.ts";
-import { nextTabIndex, tabSlug } from "../extension/darshan_kgraph/options/page-tabs.ts";
+import { initPageTabs, nextTabIndex, setPageTabDisabled, tabSlug } from "../extension/darshan_kgraph/options/page-tabs.ts";
+import { parseHTML } from "linkedom";
 
 console.log("Running darshan_kgraph runtime and page tab tests...\n");
 
@@ -114,7 +115,30 @@ const signal = () => new AbortController().signal;
   const css = readFileSync("extension/styles.css", "utf8");
   assert.match(css, /body\.options-body\[data-active-tab\]\s*\{\s*max-width:\s*none/, "every tab uses the full width");
   assert.ok(!/<select id="graph(Layout|Renderer)"/.test(html), "Layout and Renderer are segmented controls, not selects");
-  console.log("  PASS: page tab keys, slugs and options markup.");
+  assert.ok(html.lastIndexOf("settings-legal-notice") > html.lastIndexOf("</section>"), "legal footer sits outside all tab panels");
+
+  const { document } = parseHTML(`<!doctype html><html><body>
+    <div id="pageTabs" role="tablist"></div>
+    <section id="page-settings" data-page-tab="Settings"></section>
+    <section id="page-sessions" data-page-tab="Sessions" hidden></section>
+    <section id="page-graph" data-page-tab="Graph" data-tab-disabled="Select a session on the Sessions tab first" hidden></section>
+  </body></html>`);
+  Object.defineProperty(document, "location", { value: { hash: "#graph" } });
+  initPageTabs(document);
+  const graphBtn = document.getElementById("pagetab-graph");
+  assert.equal(graphBtn.getAttribute("aria-disabled"), "true");
+  assert.equal(graphBtn.title, "Select a session on the Sessions tab first");
+  assert.equal(document.getElementById("pagetab-settings").getAttribute("aria-selected"), "true", "disabled #graph hash falls back to first enabled tab");
+  graphBtn.click();
+  assert.equal(document.getElementById("pagetab-settings").getAttribute("aria-selected"), "true", "clicking disabled Graph tab does nothing");
+  setPageTabDisabled(document, "graph", false);
+  assert.equal(graphBtn.getAttribute("aria-disabled"), null);
+  assert.equal(graphBtn.title, "");
+  graphBtn.click();
+  assert.equal(graphBtn.getAttribute("aria-selected"), "true", "Graph tab opens once a session is selected");
+  setPageTabDisabled(document, "graph", true, "Select a session on the Sessions tab first");
+  assert.equal(document.getElementById("pagetab-sessions").getAttribute("aria-selected"), "true", "clearing session while on Graph returns to Sessions");
+  console.log("  PASS: page tab keys, slugs, common footer, disabled Graph tab and options markup.");
 }
 
 console.log("\nALL KGRAPH RUNTIME TESTS PASSED!");

@@ -105,11 +105,18 @@ export function initGraphSection(doc: Document): void {
       saveViewOptions();
       draw();
     });
-    segmented(rendererBox, "graphRenderer", renderers.list(), rendererId, (id) => {
-      rendererId = resolveId(id, renderers.list(), DEFAULT_RENDERER);
-      saveViewOptions();
-      draw();
-    });
+    const rendererItems = renderers.list();
+    const rendererGroup = rendererBox.closest<HTMLElement>(".kg-control");
+    if (rendererGroup) rendererGroup.hidden = rendererItems.length <= 1;
+    if (rendererItems.length > 1) {
+      segmented(rendererBox, "graphRenderer", rendererItems, rendererId, (id) => {
+        rendererId = resolveId(id, rendererItems, DEFAULT_RENDERER);
+        saveViewOptions();
+        draw();
+      });
+    } else {
+      rendererBox.replaceChildren();
+    }
     featuresBox.replaceChildren(
       ...features.list().map((f) => {
         const label = el("label", "kg-chip");
@@ -466,7 +473,9 @@ export function initGraphSection(doc: Document): void {
       if (optionsBus.active() !== id) return; // another session was picked meanwhile
       renderUsage(usageEl, usage);
       study = savedStudy;
-      titleEl.textContent = sessions.find((s) => s.sessionId === id)?.title || "Session";
+      const fullTitle = sessions.find((s) => s.sessionId === id)?.title || "Session";
+      titleEl.textContent = fullTitle.length > 20 ? `${fullTitle.slice(0, 20)}…` : fullTitle;
+      titleEl.title = fullTitle;
       card.hidden = false;
       if (saved && saved.ok) {
         record = saved.record;
