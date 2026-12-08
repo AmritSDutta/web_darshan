@@ -110,13 +110,22 @@ export class ArchiveClient {
 
   /** Closes the worker and deletes the store folder. Only on an explicit request; never to rebuild a store. */
   async deleteStore(): Promise<void> {
-    await this.shutdown();
-    await this.o.removeStore();
+    await this.enqueue(async () => {
+      await this.closeNow();
+      await this.o.removeStore();
+    });
   }
 
-  /** Closes the store and stops the worker. */
+  /**
+   * Closes the store and stops the worker. It runs in the same queue as every request, so a request made
+   * while the worker is closing waits for the close and then starts a fresh worker, instead of being posted
+   * to a worker that is about to be terminated.
+   */
   async shutdown(): Promise<void> {
-    await this.queue.catch(() => undefined);
+    await this.enqueue(() => this.closeNow());
+  }
+
+  private async closeNow(): Promise<void> {
     if (!this.worker) return;
     this.clearIdle();
     try {
@@ -127,10 +136,17 @@ export class ArchiveClient {
     this.terminate();
   }
 
+  /** Runs `fn` after everything queued before it; later work waits for it. */
+  private enqueue<T>(fn: () => Promise<T>): Promise<T> {
+    const job = this.queue.then(fn);
+    this.queue = job.catch(() => undefined);
+    return job;
+  }
+
   // --- internals ---------------------------------------------------------------------------------------------
 
   private call(req: ArchiveOp, timeoutMs = this.o.timeoutMs): Promise<unknown> {
-    const job = this.queue.then(async () => {
+    return this.enqueue(async () => {
       for (let attempt = 0; ; attempt++) {
         const reply = await this.send(req, timeoutMs);
         if (reply.ok) return reply.result;
@@ -145,8 +161,6 @@ export class ArchiveClient {
         throw new Error(reply.error);
       }
     });
-    this.queue = job.catch(() => undefined);
-    return job;
   }
 
   private send(req: ArchiveOp, timeoutMs: number): Promise<ArchiveReply> {

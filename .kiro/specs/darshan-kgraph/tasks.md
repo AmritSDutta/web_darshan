@@ -105,3 +105,9 @@ The Models section already exists (Settings tab with Test buttons), so it is reu
 - [ ] 14.3 **Manual (maintainer):** merge `release/3.0.0` into `main`, then tag and push `v3.0.0` on the merge commit (`git tag v3.0.0 && git push origin v3.0.0`). The release workflow checks the version, runs the tests, builds the zip and attaches it to the GitHub Release. Not done by the agent.
 - [ ] 14.4 **Manual (maintainer):** in Chrome, check the OPFS archive (task 12.1): delete a session that has an ontology, confirm it appears on the Archive tab, Download, Import the file back, and open it in the Session view.
 - [ ] 14.5 **Manual (maintainer):** upload the zip to the Chrome Web Store with the copy in `docs/chrome-web-store-submission.mdx`. The manifest `description` is 142 characters; the store allows 132, so shorten it before uploading.
+
+## PR 15: Review fixes (REVIEW-3-0-0)
+- [x] 15.1 Archive client closes the worker inside its request queue (finding 1).
+- [x] 15.2 Privacy tables list every 3.0.0 data flow; exact title note (finding 2).
+- [x] 15.3 `INSERT` refused by the read-only scan (finding 3).
+- [x] 15.4 No lone surrogates from cutting text or in validated records and profiles (finding 4).

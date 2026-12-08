@@ -1,6 +1,7 @@
 // SVG renderer. Every piece of text from a conversation or a model goes in through textContent.
 import { neighborIds } from "../model.ts";
 import { keyIntent } from "../nav.ts";
+import { cutAt } from "../../core/text.ts";
 import { EDGE_STYLES, NODE_RADIUS, STATUS_INFO } from "../styles.ts";
 import type { GEdge, GNode, GraphModel, GraphRenderer, Point, RenderHandlers, Scene } from "../types.ts";
 
@@ -11,7 +12,7 @@ const MIN_H = 420;
 const LABEL_MAX = 24;
 
 export function shortLabel(label: string, max = LABEL_MAX): string {
-  return label.length > max ? `${label.slice(0, max - 1)}…` : label;
+  return label.length > max ? `${cutAt(label, max - 1)}…` : label;
 }
 
 /** Path from one topic to another, ending at the edge of each circle. `offset` bends parallel edges apart. */

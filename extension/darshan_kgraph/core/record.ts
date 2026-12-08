@@ -1,9 +1,17 @@
 import { MAX_DETAIL_CHARS, MAX_DETAILS_PER_TOPIC, MAX_RELATIONS, MAX_TOPICS } from "./limits.ts";
+import { wellFormed } from "./text.ts";
 import { RELATION_TYPES, TOPIC_STATUSES, type OntologyRecord, type Origin, type Relation, type Topic } from "./types.ts";
 
 export type ValidationResult = { ok: true; record: OntologyRecord } | { ok: false; reason: string };
 
 const MAX_TEXT = 2000;
+
+function deepWellFormed(x: unknown, depth = 0): unknown {
+  if (typeof x === "string") return wellFormed(x);
+  if (depth > 6 || typeof x !== "object" || x === null) return x;
+  if (Array.isArray(x)) return x.map((v) => deepWellFormed(v, depth + 1));
+  return Object.fromEntries(Object.entries(x as Record<string, unknown>).map(([k, v]) => [k, deepWellFormed(v, depth + 1)]));
+}
 
 export function relationId(from: string, type: string, to: string): string {
   return `${from}|${type}|${to}`;
@@ -19,7 +27,9 @@ const isOrigin = (x: unknown): x is Origin => x === "session" || x === "general"
 const isTime = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
 
 /** Checks a value of unknown origin (storage, import) and returns a clean copy or the reason it failed. */
-export function validateRecord(input: unknown): ValidationResult {
+export function validateRecord(raw: unknown): ValidationResult {
+  // Every string is made well-formed first, the same way everywhere, so ids and the references to them stay equal.
+  const input = deepWellFormed(raw);
   const fail = (reason: string): ValidationResult => ({ ok: false, reason });
   if (!isObj(input)) return fail("The record is not an object.");
   if (input.version !== 1) return fail("Unsupported record version (expected 1).");
