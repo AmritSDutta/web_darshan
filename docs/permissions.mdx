@@ -65,16 +65,16 @@ To prevent Cross-Site Scripting (XSS), data exfiltration, and unauthorized subre
 
 ```json
 "content_security_policy": {
-  "extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; img-src 'self' data:; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com"
+  "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; img-src 'self' data:; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com"
 }
 ```
 
 ### Policy Invariants
 
-- **`script-src 'self'`**: Strictly blocks inline `<script>` tags, inline event attributes (`onclick`), `eval()`, and remote script injection.
+- **`script-src 'self' 'wasm-unsafe-eval'`**: Strictly blocks inline `<script>` tags, inline event attributes (`onclick`), `eval()`, and remote script injection. `'wasm-unsafe-eval'` (added in 3.0.0) only lets extension pages compile WebAssembly; it is needed for the bundled RelateDB engine (`dist/relate/relate_bg.wasm`), which ships in the package and is loaded on first use of the session ontology tools. It does not allow `eval()` or remote code.
 - **`object-src 'none'`**: Disables Flash, Java applets, and legacy plugin vectors.
 - **`form-action 'none'`**: Prevents forms from posting data to external endpoints.
 - **`frame-src 'none'`**: Prevents remote or unauthorized framing inside the side panel.
-- **`style-src 'self' https://fonts.googleapis.com`**: Forbids inline `<style>` tags and `style="..."` attributes. All styles are defined in external CSS files (`extension/styles.css`); the extra origin permits fetching the Google Fonts stylesheet for the Lora typeface.
+- **`style-src 'self' https://fonts.googleapis.com`**: Forbids inline `<style>` tags and `style="..."` attributes (scripts set sizes through the style object, for example `svg.style.width`, never through a `style` attribute). All styles are defined in external CSS files (`extension/styles.css`); the extra origin permits fetching the Google Fonts stylesheet for the Lora typeface.
 - **`font-src 'self' https://fonts.gstatic.com`**: Allows the Lora font files to load from Google's font CDN. Only font assets are requested â€” no credentials, prompts, or other user data are transmitted. This font egress is disclosed in `PRIVACY.md` Â§4.
 - **No `connect-src` restriction**: Omitting `connect-src` allows the extension to make direct HTTP requests to configured LLM provider endpoints (OpenAI, Gemini, and OpenAI-compatible services).

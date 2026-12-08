@@ -7,6 +7,15 @@ import {
 import { generateTemplateFromSchema } from "./schema.ts";
 import { loadSettings, saveSettings, THEMES, providerReady } from "./storage.ts";
 import { sendPrompt, suggestPrompt } from "./providers.ts";
+import { warnIfStale } from "./build-check.ts";
+import { createSessionStore, type SessionStore } from "./darshan_kgraph/store/session-store.ts";
+import { createTurnRecorder } from "./darshan_kgraph/store/turn-recorder.ts";
+import { rootAddressOf } from "./darshan_kgraph/core/root.ts";
+import { archivedCandidates, createKgraphSidebar } from "./darshan_kgraph/tools/session-context.ts";
+import { pageArchive } from "./darshan_kgraph/archive/shared.ts";
+import { MEMORY_CHANNEL } from "./darshan_kgraph/memory.ts";
+import { ontologyContextBlock } from "./darshan_kgraph/tools/index.ts";
+import { browserEngineLoader } from "./darshan_kgraph/relate/engine.ts";
 import { summarizeSettings, toggleOptionsPage, type OptionsToggleEnv } from "./settings-summary.ts";
 import { renderMarkdown } from "./markdown.ts";
 import { extractPage, pageReadResult, createPageBudget } from "./page-read.ts";
@@ -61,6 +70,9 @@ const settingsSummaryTip = $id("settingsSummaryTip");
 const themeSelect = $id("themeSelect");
 const pauseBtn = $id("pauseBtn");
 const pausedNotice = $id("pausedNotice");
+// The header's subtitle: the root address of the tab the user is on, or this text when the tab has none.
+const siteSub = $id("siteSub");
+const SITE_SUB_FALLBACK = "Multi-provider agent";
 
 const APP_NAME = "WebMCP Darshan";
 const PAUSED_TOOL_ERROR = "This tab is paused. Resume it to read the page or use page tools.";
@@ -113,6 +125,7 @@ const pauseButton = pauseBtn
 function clearChatHistory() {
   history = [];
   historyTabId = null;
+  turnRecorder.reset();
   trace = [];
   if (promptResults) promptResults.textContent = "";
   chatMessages?.replaceChildren();
@@ -129,6 +142,7 @@ async function syncVisibility(tab?: chrome.tabs.Tab) {
   }
   activeTabId = tab?.id ?? null;
   activeTabUrl = tab?.url || "";
+  if (siteSub) siteSub.textContent = rootAddressOf(activeTabUrl) || SITE_SUB_FALLBACK;
   const paused = isPaused();
   pauseButton?.setEnabled(activeTabId != null);
   pauseButton?.set(paused);
@@ -153,6 +167,31 @@ let settings: ExtensionSettings = await loadSettings();
 applyTheme(settings.theme);
 let history: ChatHistoryEntry[] = [];
 let historyTabId: number | null = null;
+// Saved conversations (Phase 0 of darshan_kgraph). A new chat starts a new session.
+let sessionStorePromise: Promise<SessionStore> | null = null;
+const sessionsChannel = typeof BroadcastChannel === "function" ? new BroadcastChannel("darshan_sessions") : null;
+const turnRecorder = createTurnRecorder({
+  getStore: () => (sessionStorePromise ??= createSessionStore().catch((error) => {
+    sessionStorePromise = null;
+    throw error;
+  })),
+  isEnabled: () => settings.saveConversations !== false,
+  onError: (message) => appendChatMessage("error", message),
+  // Lets an open options page refresh its Sessions list.
+  onSaved: () => sessionsChannel?.postMessage("changed"),
+});
+// Read-only ontology tools for the current chat session (they read IndexedDB; the options page may be closed).
+const kgraph = createKgraphSidebar({
+  getStore: () => (sessionStorePromise ??= createSessionStore().catch((error) => {
+    sessionStorePromise = null;
+    throw error;
+  })),
+  currentSessionId: () => turnRecorder.currentSessionId(),
+  loader: browserEngineLoader,
+  // Archived (deleted) sessions join past-session search when Session search is on.
+  archived: () => archivedCandidates(pageArchive()),
+  archiveExists: () => pageArchive().exists(),
+});
 let trace: unknown[] = [];
 let lastSuggested = "";
 let suggestId = 0;
@@ -234,6 +273,7 @@ chrome.storage.onChanged.addListener(async (changes, area) => {
   if (settings.provider !== previousProvider) {
     history = [];
     historyTabId = null;
+    turnRecorder.reset();
   }
   crossOriginToggle.checked = settings.includeCrossOriginTools === true;
   if (themeSelect && settings.theme) themeSelect.value = settings.theme;
@@ -684,6 +724,7 @@ async function promptAI(): Promise<void> {
   if (historyTabId !== tab.id) {
     history = [];
     historyTabId = tab.id!;
+    turnRecorder.reset();
   }
   appendChatMessage("user", text);
   showThinking();
@@ -733,7 +774,10 @@ async function promptAI(): Promise<void> {
     };
     const paused = pauses.isPaused(tab?.id);
     const canReadPage = Boolean(tab?.id && !paused && (!tab.url || /^https?:\/\//i.test(tab.url)));
-    const tools = buildAgentTools({ pageTools: paused ? [] : currentTools, settings, canReadPage });
+    const kgSession = await kgraph.load().catch(() => null);
+    const kgRecord = kgSession?.record && kgSession.record.topics.length > 0 ? kgSession.record : null;
+    const hasPast = settings.saveConversations !== false && (await kgraph.hasPast().catch(() => false));
+    const tools = buildAgentTools({ pageTools: paused ? [] : currentTools, settings, canReadPage, hasOntology: kgRecord !== null, hasPast });
     const res = await sendPrompt({
       settings,
       message: text,
@@ -752,13 +796,17 @@ async function promptAI(): Promise<void> {
           },
           runRead,
           runView,
+          runKgraph: (name: string, inputArgs: unknown) => kgraph.run(name, inputArgs),
           egress,
         }),
       log: logPrompt,
+      systemExtra: kgRecord && settings.kgraphOntologyContext !== false ? ontologyContextBlock(kgRecord) : [],
     });
     if (res?.usage) {
       trace.push({ tokenUsage: res.usage });
     }
+    // The page's address goes with the turn; only its root address (scheme, host, port) is saved.
+    if (res?.text) void turnRecorder.record(text, res.text, tab?.url);
   } finally {
     hideThinking();
     refreshProviderUi();
@@ -768,6 +816,7 @@ async function promptAI(): Promise<void> {
 resetBtn.onclick = () => {
   history = [];
   historyTabId = null;
+  turnRecorder.reset();
   trace = [];
   userPromptText.value = "";
   lastSuggested = "";
@@ -1052,3 +1101,16 @@ document.querySelectorAll(".collapsible-header").forEach((header) => {
     header.nextElementSibling?.classList.toggle("is-hidden");
   });
 });
+void warnIfStale(document, "sidebar.html");
+
+// "Delete all conversations and memory" on the options page: clear the chat and start a new session, as the
+// Clear button does, and release the archive so it can be deleted.
+try {
+  new BroadcastChannel(MEMORY_CHANNEL).addEventListener("message", () => {
+    resetBtn.click();
+    void pageArchive().shutdown();
+    kgraph.dispose();
+  });
+} catch {
+  /* no BroadcastChannel: the next turn still starts a new session after the store is cleared */
+}

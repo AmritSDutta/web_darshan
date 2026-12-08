@@ -1,10 +1,30 @@
+import { initGraphSection } from "./darshan_kgraph/options/graph-section.ts";
+import { initArchiveSection } from "./darshan_kgraph/options/archive-section.ts";
+import { initSessionViewSection } from "./darshan_kgraph/options/session-view-section.ts";
+import { initMemorySection } from "./darshan_kgraph/options/memory-section.ts";
+import { initHelpSection } from "./darshan_kgraph/options/help-section.ts";
+import { initSessionsSection } from "./darshan_kgraph/options/sessions-section.ts";
+import { initPageTabs, setPageTabDisabled } from "./darshan_kgraph/options/page-tabs.ts";
+import { optionsBus } from "./darshan_kgraph/options/bus.ts";
+import { warnIfStale } from "./build-check.ts";
+import { loadPastSettings, savePastSettings, clampThreshold } from "./darshan_kgraph/past-settings.ts";
+import { clearWithArchive, loadRetentionDays, saveRetentionDays, clampRetention } from "./darshan_kgraph/archive/flow.ts";
+import { announceArchiveChange, pageArchive } from "./darshan_kgraph/archive/shared.ts";
+import { registerThisPage } from "./darshan_kgraph/page-root.ts";
+import { asPersona } from "./prompts/index.ts";
+import { createSessionStore } from "./darshan_kgraph/store/session-store.ts";
 import {
+  getConfiguredKeys,
+  isSensitiveKey,
+  loadKey,
   loadSettings,
   saveSettings,
+  selectedKeyNames,
   PROVIDERS,
   GEMINI_TEXT_MODELS,
   GEMINI_DECISION_MODELS,
   JEV_MODELS,
+  type SensitiveKey,
 } from "./storage.ts";
 import { isTrustworthyUrl } from "./utils.ts";
 import { testProviderConnection, testWebConnection, testDecisionConnection } from "./connection-tester.ts";
@@ -37,6 +57,9 @@ function applyTheme(theme?: string) {
 }
 
 const settings: ExtensionSettings = await loadSettings();
+const configuredKeys = await getConfiguredKeys();
+const loadedOrEditedKeys = new Set<SensitiveKey>(selectedKeyNames(settings));
+const loadingKeys = new Set<SensitiveKey>();
 applyTheme(settings.theme);
 let statusTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -93,8 +116,19 @@ const fields = [
 ] as const;
 const baseUrlIds = ["openaiBaseUrl", "customBaseUrl"] as const;
 for (const id of fields) {
-  const el = $id(id);
-  if (el) el.value = String(settings[id] ?? "");
+  const el = $id(id) as HTMLInputElement | null;
+  if (!el) continue;
+  if (isSensitiveKey(id)) {
+    if (loadedOrEditedKeys.has(id)) {
+      el.value = String(settings[id] ?? "");
+    } else {
+      el.value = "";
+      if (configuredKeys.has(id)) el.placeholder = "Saved (select provider to load, or type to replace)";
+    }
+    el.addEventListener("input", () => loadedOrEditedKeys.add(id));
+  } else {
+    el.value = String(settings[id] ?? "");
+  }
 }
 
 ($id("suggestUserPrompt") as HTMLInputElement).checked = settings.suggestUserPrompt !== false;
@@ -156,30 +190,56 @@ function val(id: string): string {
   return ($id(id) as HTMLInputElement | HTMLSelectElement | null)?.value.trim() || "";
 }
 
+function hasKey(key: SensitiveKey): boolean {
+  return loadedOrEditedKeys.has(key) ? Boolean(val(key)) : configuredKeys.has(key);
+}
+
+function ensureSelectedKeysLoaded() {
+  const selected = selectedKeyNames({
+    provider: asProviderId(val("provider")),
+    webSearchEnabled: ($id("webSearchEnabled") as HTMLInputElement).checked,
+    webSearchProvider: asWebSearchProvider(val("webSearchProvider") || "none"),
+    decisionProvider: asDecisionProvider(val("decisionProvider") || "none"),
+  });
+  for (const key of selected) {
+    if (loadedOrEditedKeys.has(key) || !configuredKeys.has(key) || loadingKeys.has(key)) continue;
+    loadingKeys.add(key);
+    void loadKey(key)
+      .then((decrypted) => {
+        const el = $id(key) as HTMLInputElement | null;
+        if (el && !loadedOrEditedKeys.has(key)) el.value = decrypted;
+        loadedOrEditedKeys.add(key);
+        refreshVisibility();
+      })
+      .finally(() => loadingKeys.delete(key));
+  }
+}
+
 function refreshVisibility() {
+  ensureSelectedKeysLoaded();
   const llm = val("provider");
   for (const el of document.querySelectorAll<HTMLElement>("[data-llm-panel]")) {
     el.hidden = el.dataset.llmPanel !== llm;
   }
-  setBadge("badge-llm-gemini", Boolean(val("geminiApiKey")));
-  setBadge("badge-llm-openai", Boolean(val("openaiApiKey")));
+  setBadge("badge-llm-gemini", hasKey("geminiApiKey"));
+  setBadge("badge-llm-openai", hasKey("openaiApiKey"));
   setBadge("badge-llm-custom", Boolean(val("customBaseUrl")));
 
   const web = val("webSearchProvider");
   for (const el of document.querySelectorAll<HTMLElement>("[data-web-panel]")) {
     el.hidden = el.dataset.webPanel !== web;
   }
-  setBadge("badge-web-tavily", Boolean(val("tavilyApiKey")), true);
-  setBadge("badge-web-firecrawl", Boolean(val("firecrawlApiKey")));
-  setBadge("badge-web-tinyfish", Boolean(val("tinyfishApiKey")));
+  setBadge("badge-web-tavily", hasKey("tavilyApiKey"), true);
+  setBadge("badge-web-firecrawl", hasKey("firecrawlApiKey"));
+  setBadge("badge-web-tinyfish", hasKey("tinyfishApiKey"));
 
   const dec = val("decisionProvider");
   for (const el of document.querySelectorAll<HTMLElement>("[data-decision-panel]")) {
     el.hidden = el.dataset.decisionPanel !== dec;
   }
-  setBadge("badge-dec-jev", Boolean(val("jevApiKey")));
-  setBadge("badge-dec-gemini", Boolean(val("geminiApiKey")));
-  setBadge("badge-dec-openai", Boolean(val("openaiApiKey")));
+  setBadge("badge-dec-jev", hasKey("jevApiKey"));
+  setBadge("badge-dec-gemini", hasKey("geminiApiKey"));
+  setBadge("badge-dec-openai", hasKey("openaiApiKey"));
 }
 
 form.addEventListener("input", refreshVisibility);
@@ -214,14 +274,58 @@ form.onsubmit = async (event: SubmitEvent) => {
   for (const id of fields) {
     const el = $id(id);
     if (!el) continue;
-    if (id === "maxWebResults") patch.maxWebResults = Math.min(10, Math.max(1, Number(el.value) || 5));
-    else patch[id] = el.value.trim();
+    if (id === "maxWebResults") {
+      patch.maxWebResults = Math.min(10, Math.max(1, Number(el.value) || 5));
+    } else if (isSensitiveKey(id) && !loadedOrEditedKeys.has(id) && el.value.trim() === "") {
+      continue;
+    } else {
+      const trimmed = el.value.trim();
+      patch[id] = trimmed;
+      if (isSensitiveKey(id)) {
+        if (trimmed) configuredKeys.add(id);
+        else configuredKeys.delete(id);
+      }
+    }
   }
   await saveSettings(patch);
   saveStatus.textContent = "Saved.";
   statusTimer = setTimeout(() => {
     saveStatus.textContent = "";
   }, 1600);
+};
+
+// --- Saved conversations ---
+const personaRadios = Array.from(document.querySelectorAll<HTMLInputElement>('input[name="persona"]'));
+for (const radio of personaRadios) radio.checked = radio.value === asPersona(settings.persona);
+const selectedPersona = () => asPersona(personaRadios.find((r) => r.checked)?.value);
+const saveConversationsBox = $id("saveConversations") as HTMLInputElement;
+saveConversationsBox.checked = settings.saveConversations !== false;
+const ontologyContextBox = $id("kgraphOntologyContext") as HTMLInputElement;
+const pastEnabledBox = $id("pastSearchEnabled") as HTMLInputElement;
+const pastThresholdInput = $id("pastSearchThreshold") as HTMLInputElement;
+const retentionInput = $id("archiveRetentionDays") as HTMLInputElement;
+void loadRetentionDays().then((d) => (retentionInput.value = String(d)));
+void loadPastSettings().then((p) => {
+  pastEnabledBox.checked = p.enabled;
+  pastThresholdInput.value = String(p.threshold);
+});
+ontologyContextBox.checked = settings.kgraphOntologyContext !== false;
+const clearConversationsStatus = $id("clearConversationsStatus") as HTMLElement;
+$id("clearConversationsBtn").onclick = async () => {
+  if (!window.confirm("Delete all saved conversations on this device? Sessions with an ontology are kept in the archive, and archived sessions older than the retention period are removed. This cannot be undone.")) return;
+  clearConversationsStatus.textContent = "Clearing…";
+  try {
+    const store = await createSessionStore();
+    try {
+      const result = await clearWithArchive({ store, archive: pageArchive(), retentionDays: await loadRetentionDays() });
+      clearConversationsStatus.textContent = result.notice;
+      announceArchiveChange();
+    } finally {
+      store.close();
+    }
+  } catch (error) {
+    clearConversationsStatus.textContent = `Could not clear: ${error instanceof Error ? error.message : "storage error"}`;
+  }
 };
 
 // --- Additional Settings: its own Save ---
@@ -231,7 +335,11 @@ let additionalTimer: ReturnType<typeof setTimeout> | undefined;
 additionalForm.onsubmit = async (event: SubmitEvent) => {
   event.preventDefault();
   clearTimeout(additionalTimer);
-  await saveSettings({ highlightMode: selectedHighlightMode() });
+  await saveSettings({ highlightMode: selectedHighlightMode(), saveConversations: saveConversationsBox.checked, kgraphOntologyContext: ontologyContextBox.checked, persona: selectedPersona() });
+  await savePastSettings({ enabled: pastEnabledBox.checked, threshold: clampThreshold(pastThresholdInput.value) });
+  await saveRetentionDays(clampRetention(retentionInput.value));
+  retentionInput.value = String(clampRetention(retentionInput.value));
+  pastThresholdInput.value = String(clampThreshold(pastThresholdInput.value));
   additionalSaveStatus.textContent = "Saved.";
   additionalTimer = setTimeout(() => {
     additionalSaveStatus.textContent = "";
@@ -298,6 +406,7 @@ if (testConnectionBtn) {
           apiKey: keyMap[p] || "",
           baseUrl: urlMap[p] || "",
           model: modelMap[p] || "",
+          persona: settings.persona,
         });
         testConnectionStatus.className = "test-status-box passed";
         testConnectionStatus.textContent = `✓ Connected in ${res.latencyMs}ms: "${res.reply}"`;
@@ -322,3 +431,18 @@ if (testConnectionBtn) {
     }
   };
 }
+
+// The options page is an extension page: it never counts as the page the user is on.
+registerThisPage();
+initSessionsSection(document);
+initGraphSection(document);
+initArchiveSection(document);
+initSessionViewSection(document);
+initMemorySection(document);
+initHelpSection(document);
+initPageTabs(document);
+const syncGraphTab = (id: string | null) =>
+  setPageTabDisabled(document, "graph", !id, "Select a session on the Sessions tab first");
+syncGraphTab(optionsBus.active());
+optionsBus.onActive(syncGraphTab);
+void warnIfStale(document, "options.html");

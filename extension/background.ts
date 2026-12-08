@@ -1,11 +1,15 @@
 import { getFrameOrigins } from "./utils.ts";
 import { loadSettings } from "./storage.ts";
 import { createPauseStore } from "./pause.ts";
+import { trackActiveTabs } from "./darshan_kgraph/page-root.ts";
 
 const pauses = createPauseStore({ area: chrome.storage.session, app: "darshan", changes: chrome.storage.onChanged });
 pauses.load().catch(() => {});
 
 chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
+
+// Remembers which web page each recently active tab shows, for the Sessions tab of the options page.
+trackActiveTabs();
 
 chrome.runtime.onInstalled.addListener(async () => {
   const tabs = await chrome.tabs.query({});
@@ -38,7 +42,7 @@ async function updateBadge(tabId: number) {
   chrome.action.setBadgeText({ text: "", tabId });
   chrome.action.setBadgeBackgroundColor({ color: "#2563eb" });
   const { origins } = await getFrameOrigins(tab.id);
-  const { includeCrossOriginTools } = await loadSettings();
+  const { includeCrossOriginTools } = await loadSettings({ decrypt: "none" });
   const fromOrigins = includeCrossOriginTools ? origins : undefined;
   chrome.tabs
     .sendMessage(tabId, { action: "LIST_TOOLS", fromOrigins }, { frameId: 0 })

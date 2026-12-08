@@ -1,3 +1,4 @@
+import { renderPrompt, toolDateLine } from "./prompts/index.ts";
 import { encodeToolName } from "./utils.ts";
 import type { WebMcpTool } from "./types.ts";
 
@@ -180,20 +181,13 @@ function prepare(tools: WebMcpTool[]): { list: WebMcpTool[]; describe: (tool: We
   return { list, describe };
 }
 
-export function systemInstruction(extra: string[] = []): string {
-  const today = new Date().toLocaleDateString("en-US", {
-    weekday: "long",
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
-  return [
-    "You are an assistant embedded in a browser tab.",
-    "User prompts typically refer to the current tab unless stated otherwise.",
-    "Use builtin_read_page to read the current page's text, and use the provided WebMCP or built-in tools to query and act when needed.",
-    `Today's date is: ${today}`,
-    "Whenever the user gives a relative date, convert it to an exact calendar date.",
-    "Do not invent tools. Only call the tools that were provided.",
-    ...extra,
-  ].join("\n");
+/** The chat's system prompt (extension/prompts/chat-system.md) for the chosen persona, at month resolution. */
+export function systemInstruction(extra: string[] = [], persona?: unknown, date?: Date | string | number): string {
+  return [renderPrompt("chatSystem", { persona, date }), ...extra].join("\n");
+}
+
+/** Every tool's text carries the same month-resolution date as the prompts (extension/prompts/parts/tool-date.md). */
+export function withToolDate(tools: WebMcpTool[], date?: Date | string | number): WebMcpTool[] {
+  const line = toolDateLine(date);
+  return tools.map((t) => ({ ...t, description: `${t.description || t.name} ${line}` }));
 }

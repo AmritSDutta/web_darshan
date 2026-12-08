@@ -13,6 +13,11 @@
       </div>
       <p class="sub">Keys are encrypted on this device and sent only to the provider you select.</p>
 
+      <!-- Page tabs. Each panel with data-page-tab becomes a tab; the bar stays hidden while there is only one. -->
+      <div id="pageTabs" class="page-tabs" role="tablist" aria-label="Options pages" hidden></div>
+
+      <section id="page-settings" class="page-tabpanel" role="tabpanel" data-page-tab="Settings">
+
       <form id="settingsForm">
         <div class="settings-tabs" role="tablist" aria-label="Settings sections">
           <button id="tab-llm" type="button" class="settings-tab" role="tab" aria-selected="true" aria-controls="panel-llm" tabindex="0">Language model</button>
@@ -219,16 +224,64 @@
         <section id="additional-settings" class="settings-section" aria-labelledby="additional-settings-title">
           <h2 id="additional-settings-title">Additional Settings</h2>
           <fieldset class="radio-group">
+            <legend>Persona</legend>
+            <div class="radio-row">
+              <label class="check"><input type="radio" name="persona" value="technologist" /> Technologist</label>
+              <label class="check"><input type="radio" name="persona" value="general" /> General</label>
+              <label class="check"><input type="radio" name="persona" value="student" /> Student</label>
+            </div>
+            <p class="field-hint">Every prompt the extension sends (except the decision model's) starts with a couple of lines written for this reader. Technologist is the default.</p>
+          </fieldset>
+          <fieldset class="radio-group">
             <legend>Highlight related content on the page</legend>
-            <label class="check">
-              <input type="radio" name="highlightMode" value="local" />
-              Without AI
-            </label>
-            <label class="check">
-              <input type="radio" name="highlightMode" value="llm" />
-              With the AI model
-            </label>
+            <div class="radio-row">
+              <label class="check">
+                <input type="radio" name="highlightMode" value="local" />
+                Without AI
+              </label>
+              <label class="check">
+                <input type="radio" name="highlightMode" value="llm" />
+                With the AI model
+              </label>
+            </div>
             <p id="highlightModeHint" class="field-hint" aria-live="polite"></p>
+          </fieldset>
+          <fieldset class="radio-group">
+            <legend>Saved conversations</legend>
+            <label class="check">
+              <input type="checkbox" id="saveConversations" />
+              Save conversations on this device
+            </label>
+            <p class="field-hint">Stores your prompts and the assistant's final replies in this browser's IndexedDB so they can be reused later. Nothing is sent anywhere by saving. Tool results, page content and keys are not stored.</p>
+            <div class="button-row">
+              <button type="button" id="clearConversationsBtn" class="secondary small-btn">Clear saved conversations</button>
+              <span id="clearConversationsStatus" aria-live="polite"></span>
+            </div>
+            <label class="check">
+              <input type="checkbox" id="kgraphOntologyContext" />
+              Add the session ontology to the chat's instructions
+            </label>
+            <p class="field-hint">When the current chat session has an ontology (built on the Sessions tab), the side panel adds its summary to the model's instructions and offers two read-only tools to query it. Nothing extra is sent beyond that summary.</p>
+          </fieldset>
+          <fieldset class="radio-group">
+            <legend>Session search options</legend>
+            <label class="check">
+              <input type="checkbox" id="pastSearchEnabled" />
+              Session search: also search archived sessions
+            </label>
+            <label>
+              Similarity threshold (0 to 1)
+              <input type="number" id="pastSearchThreshold" min="0" max="1" step="0.05" />
+            </label>
+            <p class="field-hint">The side panel can look for earlier sessions on similar topics by comparing their top words (Jaccard similarity, no embeddings). Saved sessions are always searched; archived (deleted) sessions only when this is on. A session matches when its score is at least the threshold.</p>
+          </fieldset>
+          <fieldset class="radio-group">
+            <legend>Archive of deleted sessions</legend>
+            <label>
+              Keep archived sessions for (days)
+              <input type="number" id="archiveRetentionDays" min="1" max="3650" step="1" />
+            </label>
+            <p class="field-hint">When you delete a session that has an ontology, its ontology and profile are kept in an archive on this device (Archive tab). "Clear saved conversations" also removes archived sessions older than this. Nothing else removes them, except Delete archive on the Archive tab.</p>
           </fieldset>
           <div class="button-row options-actions">
             <button type="submit">Save</button>
@@ -237,9 +290,276 @@
         </section>
       </form>
 
-      <div class="settings-legal-notice">
-        By using WebMCP Darshan, you accept the <a href="terms.html" target="_blank" rel="noopener noreferrer">Terms of Service</a> &amp; <a href="privacy.html" target="_blank" rel="noopener noreferrer">Privacy Policy</a>. Words sent to dictionary look-ups go to api.dictionaryapi.dev and expressions to api.mathjs.org. AI outputs and tool executions are probabilistic; users bear sole responsibility for approving page mutations.
-      </div>
+      </section>
+
+      <!-- Sessions: saved conversations, build the ontology and learning path -->
+      <section id="page-sessions" class="page-tabpanel" role="tabpanel" data-page-tab="Sessions" hidden>
+        <h2>Saved sessions</h2>
+        <p class="field-hint">Conversations saved on this device (turn this on or off in Settings, Saved conversations). Pick one to build its ontology and learning path.</p>
+        <p id="sessionsEmpty" class="field-hint" hidden>No saved sessions yet. Chat in the side panel, then come back here.</p>
+        <div id="sessionList" class="session-groups"></div>
+
+        <div id="sessionActions" class="settings-section" hidden>
+          <h3 id="sessionSelectedTitle"></h3>
+          <label class="check">
+            <input type="checkbox" id="pathReadsChat" />
+            Learning path also reads the chat
+          </label>
+          <div class="button-row">
+            <button type="button" id="runUpdateBtn">Update</button>
+            <button type="button" id="runCancelBtn" class="secondary" hidden>Cancel</button>
+            <button type="button" id="runRetryBtn" class="secondary" hidden></button>
+            <button type="button" id="deleteSessionBtn" class="secondary">Delete session</button>
+          </div>
+          <div class="button-row">
+            <button type="button" id="exportOntologyBtn" class="secondary small-btn">Export ontology</button>
+            <button type="button" id="importOntologyBtn" class="secondary small-btn">Import ontology…</button>
+            <input type="file" id="importOntologyFile" accept=".json,application/json" hidden />
+          </div>
+          <p class="field-hint">Export saves this session's ontology and learning path as a JSON file (no keys and no conversation beyond the sentences in the ontology). Import merges such a file (up to 2 MB) into this session; nothing already saved is removed.</p>
+          <p id="runStatus" role="status" aria-live="polite"></p>
+          <ul id="runNotes" class="field-hint run-notes"></ul>
+          <p id="runUsage" class="field-hint"></p>
+          <p class="field-hint">Keep this page open during a run. Closing it cancels the run.</p>
+        </div>
+      </section>
+
+      <!-- Graph: ontology and learning path of the session picked on the Sessions tab -->
+      <section id="page-graph" class="page-tabpanel" role="tabpanel" data-page-tab="Graph" data-tab-disabled="Select a session on the Sessions tab first" hidden>
+        <p id="graphEmpty" class="field-hint">Pick a session on the Sessions tab to see its graph.</p>
+        <div id="graphCard" class="kg-root" hidden>
+          <div class="kg-head">
+            <h2 id="graphTitle"></h2>
+            <p id="graphUsage" class="kg-usage"></p>
+          </div>
+          <div class="kg-toolbar">
+            <div class="kg-control" role="radiogroup" aria-labelledby="kgcap-view">
+              <span id="kgcap-view" class="kg-caption">View</span>
+              <div class="kg-seg">
+                <label class="kg-seg-item"><input type="radio" name="graphView" value="ontology" checked /><span>Ontology</span></label>
+                <label class="kg-seg-item"><input type="radio" name="graphView" value="path" /><span>Learning path</span></label>
+              </div>
+            </div>
+            <div class="kg-control" role="radiogroup" aria-labelledby="kgcap-layout">
+              <span id="kgcap-layout" class="kg-caption">Layout</span>
+              <div id="graphLayout" class="kg-seg"></div>
+            </div>
+            <div class="kg-control" role="radiogroup" aria-labelledby="kgcap-renderer">
+              <span id="kgcap-renderer" class="kg-caption">Renderer</span>
+              <div id="graphRenderer" class="kg-seg"></div>
+            </div>
+            <div class="kg-control" role="group" aria-labelledby="kgcap-options">
+              <span id="kgcap-options" class="kg-caption">Options</span>
+              <div id="graphFeatures" class="kg-chips"></div>
+            </div>
+            <div class="kg-control" role="group" aria-labelledby="kgcap-study">
+              <span id="kgcap-study" class="kg-caption">Study</span>
+              <div class="kg-chips">
+                <button type="button" id="questionsBtn" class="kg-study-btn" title="Write study questions, with reading links when web search is set up, for the picked topics (up to 8) or the selected topic">Suggest questions</button>
+              </div>
+            </div>
+          </div>
+          <details class="kg-filters">
+            <summary>Filters</summary>
+            <div id="graphFilters" class="kg-filter-groups"></div>
+          </details>
+          <p id="graphShortcuts" class="field-hint" hidden>Tab moves into the graph. Arrow keys move between topics, and between the related ones after Enter. Enter focuses a topic's relations. Space selects it and opens Details. Escape clears the focus.</p>
+          <div id="graphNotice" class="kg-notice" role="status" aria-live="polite">
+            <span id="graphNoticeText"></span>
+            <button type="button" id="graphActionBtn" hidden></button>
+          </div>
+          <div class="kg-main">
+            <div id="graphFrame" class="kg-frame">
+              <div id="graphHost" class="kg-host"></div>
+              <div class="kg-overlay" role="group" aria-label="Graph view controls">
+                <div class="kg-seg kg-seg-buttons" role="group" aria-label="Zoom">
+                  <button type="button" id="graphZoomOut" class="kg-seg-btn" aria-label="Zoom out">&minus;</button>
+                  <button type="button" id="graphZoomReset" class="kg-seg-btn" aria-label="Reset zoom">100%</button>
+                  <button type="button" id="graphZoomIn" class="kg-seg-btn" aria-label="Zoom in">+</button>
+                </div>
+                <button type="button" id="graphExpandBtn" class="kg-overlay-btn" aria-pressed="false">Expand</button>
+              </div>
+            </div>
+            <aside class="kg-panel" aria-label="Topic panel">
+              <div class="kg-tabs" role="tablist" aria-label="Topic panel">
+                <button type="button" id="kgtab-details" class="kg-tab" role="tab" aria-selected="true" aria-controls="kgpanel-details">Details</button>
+                <button type="button" id="kgtab-topics" class="kg-tab" role="tab" aria-selected="false" aria-controls="kgpanel-topics" tabindex="-1">Topics</button>
+                <button type="button" id="kgtab-glossary" class="kg-tab" role="tab" aria-selected="false" aria-controls="kgpanel-glossary" tabindex="-1">Glossary</button>
+                <button type="button" id="kgtab-questions" class="kg-tab" role="tab" aria-selected="false" aria-controls="kgpanel-questions" tabindex="-1">Questions</button>
+              </div>
+              <div id="kgpanel-details" class="kg-tabpanel" role="tabpanel" aria-labelledby="kgtab-details"></div>
+              <div id="kgpanel-topics" class="kg-tabpanel" role="tabpanel" aria-labelledby="kgtab-topics" hidden></div>
+              <div id="kgpanel-glossary" class="kg-tabpanel" role="tabpanel" aria-labelledby="kgtab-glossary" hidden></div>
+              <div id="kgpanel-questions" class="kg-tabpanel" role="tabpanel" aria-labelledby="kgtab-questions" hidden></div>
+            </aside>
+          </div>
+          <div id="graphLegend" class="kg-legend" aria-label="Legend"></div>
+        </div>
+      </section>
+
+      <!-- Session view: all sessions (live and archived) and a read-only screen for one session -->
+      <section id="page-session-view" class="page-tabpanel" role="tabpanel" data-page-tab="Session view" hidden>
+        <div id="svAll" class="kg-root sv-root">
+          <div class="kg-head">
+            <h2>All sessions</h2>
+            <p id="svSummary" class="kg-usage" aria-live="polite"></p>
+          </div>
+          <div class="kg-toolbar">
+            <div class="kg-control" role="radiogroup" aria-labelledby="svcap-layout">
+              <span id="svcap-layout" class="kg-caption">Layout</span>
+              <div id="svLayout" class="kg-seg"></div>
+            </div>
+            <div class="kg-control" role="radiogroup" aria-labelledby="svcap-renderer">
+              <span id="svcap-renderer" class="kg-caption">Renderer</span>
+              <div id="svRenderer" class="kg-seg"></div>
+            </div>
+            <div class="kg-control">
+              <label for="svThreshold" class="kg-caption">Link threshold <output id="svThresholdValue" for="svThreshold"></output></label>
+              <input type="range" id="svThreshold" class="sv-slider" min="0" max="1" step="0.05" />
+            </div>
+          </div>
+          <p id="svNotice" class="kg-notice" role="status" aria-live="polite"></p>
+          <div class="kg-main sv-main">
+            <div id="svFrame" class="kg-frame">
+              <div id="svHost" class="kg-host"></div>
+              <div class="kg-overlay" role="group" aria-label="Graph view controls">
+                <div class="kg-seg kg-seg-buttons" role="group" aria-label="Zoom">
+                  <button type="button" id="svZoomOut" class="kg-seg-btn" aria-label="Zoom out">&minus;</button>
+                  <button type="button" id="svZoomReset" class="kg-seg-btn" aria-label="Reset zoom">100%</button>
+                  <button type="button" id="svZoomIn" class="kg-seg-btn" aria-label="Zoom in">+</button>
+                </div>
+                <button type="button" id="svExpandBtn" class="kg-overlay-btn" aria-pressed="false">Expand</button>
+              </div>
+            </div>
+            <aside class="kg-panel" aria-label="Session details">
+              <div id="svDetails" class="kg-tabpanel"></div>
+            </aside>
+          </div>
+          <p class="field-hint">Solid circles are live sessions, dashed ones archived (deleted) sessions; size follows the number of topics, and the active session has a second ring. Sessions are linked when the Jaccard similarity of their top words reaches the threshold. Click a session for details; double-click it, or press Open session, to see its graph.</p>
+        </div>
+
+        <div id="svOne" class="kg-root sv-root" hidden>
+          <div class="kg-head">
+            <button type="button" id="svBack" class="kg-ghost-btn">&larr; All sessions</button>
+            <h2 id="svOneTitle"></h2>
+            <p id="svOneMeta" class="kg-usage"></p>
+          </div>
+          <div class="kg-toolbar">
+            <div class="kg-control" role="radiogroup" aria-labelledby="sv1cap-view">
+              <span id="sv1cap-view" class="kg-caption">View</span>
+              <div class="kg-seg">
+                <label class="kg-seg-item"><input type="radio" name="svView" value="ontology" checked /><span>Ontology</span></label>
+                <label class="kg-seg-item" id="svPathOption"><input type="radio" name="svView" value="path" /><span>Learning path</span></label>
+              </div>
+            </div>
+            <div class="kg-control" role="radiogroup" aria-labelledby="sv1cap-layout">
+              <span id="sv1cap-layout" class="kg-caption">Layout</span>
+              <div id="svOneLayout" class="kg-seg"></div>
+            </div>
+            <div class="kg-control" role="radiogroup" aria-labelledby="sv1cap-renderer">
+              <span id="sv1cap-renderer" class="kg-caption">Renderer</span>
+              <div id="svOneRenderer" class="kg-seg"></div>
+            </div>
+          </div>
+          <p id="svOneNotice" class="kg-notice" role="status" aria-live="polite"></p>
+          <div class="kg-main sv-main">
+            <div id="svOneFrame" class="kg-frame">
+              <div id="svOneHost" class="kg-host"></div>
+              <div class="kg-overlay" role="group" aria-label="Graph view controls">
+                <div class="kg-seg kg-seg-buttons" role="group" aria-label="Zoom">
+                  <button type="button" id="svOneZoomOut" class="kg-seg-btn" aria-label="Zoom out">&minus;</button>
+                  <button type="button" id="svOneZoomReset" class="kg-seg-btn" aria-label="Reset zoom">100%</button>
+                  <button type="button" id="svOneZoomIn" class="kg-seg-btn" aria-label="Zoom in">+</button>
+                </div>
+                <button type="button" id="svOneExpandBtn" class="kg-overlay-btn" aria-pressed="false">Expand</button>
+              </div>
+            </div>
+            <aside class="kg-panel" aria-label="Topic panel">
+              <div class="kg-tabs" role="tablist" aria-label="Topic panel">
+                <button type="button" id="sv1tab-details" class="kg-tab" role="tab" aria-selected="true" aria-controls="sv1panel-details">Details</button>
+                <button type="button" id="sv1tab-topics" class="kg-tab" role="tab" aria-selected="false" aria-controls="sv1panel-topics" tabindex="-1">Topics</button>
+                <button type="button" id="sv1tab-glossary" class="kg-tab" role="tab" aria-selected="false" aria-controls="sv1panel-glossary" tabindex="-1">Glossary</button>
+              </div>
+              <div id="sv1panel-details" class="kg-tabpanel" role="tabpanel" aria-labelledby="sv1tab-details"></div>
+              <div id="sv1panel-topics" class="kg-tabpanel" role="tabpanel" aria-labelledby="sv1tab-topics" hidden></div>
+              <div id="sv1panel-glossary" class="kg-tabpanel" role="tabpanel" aria-labelledby="sv1tab-glossary" hidden></div>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- Archive: ontologies of deleted sessions (RelateDB store on this device) -->
+      <section id="page-archive" class="page-tabpanel" role="tabpanel" data-page-tab="Archive" hidden>
+        <h2>Archive of deleted sessions</h2>
+        <p class="field-hint">When you delete a session that has an ontology, its ontology and profile are kept here, in a RelateDB store on this device. Archived sessions are never restored as sessions; past-session search can use them when Session search is on (Settings). The conversation itself is not archived.</p>
+        <p id="archiveCount" class="archive-count" role="status" aria-live="polite"></p>
+        <div class="kg-tabs archive-tabs" role="tablist" aria-label="Archive">
+          <button type="button" id="archtab-export" class="kg-tab" role="tab" aria-selected="true" aria-controls="archpanel-export">Export</button>
+          <button type="button" id="archtab-import" class="kg-tab" role="tab" aria-selected="false" aria-controls="archpanel-import" tabindex="-1">Import</button>
+        </div>
+        <div id="archpanel-export" class="archive-panel" role="tabpanel" aria-labelledby="archtab-export">
+          <p class="field-hint">Download every archived session as one Cypher file (<code>darshan_kgraph_relatedb_&lt;date&gt;.cypher</code>). Saved sessions are not included. The file holds ontologies and profiles, no keys and no conversations.</p>
+          <div class="button-row">
+            <button type="button" id="archiveExportBtn">Download</button>
+            <span id="archiveExportStatus" aria-live="polite"></span>
+          </div>
+        </div>
+        <div id="archpanel-import" class="archive-panel" role="tabpanel" aria-labelledby="archtab-import" hidden>
+          <p class="field-hint">Merge a file downloaded from this archive (up to 2 MB). The whole file is checked first and imported all or nothing; nothing already archived is removed.</p>
+          <div class="button-row">
+            <button type="button" id="archiveImportBtn">Choose file…</button>
+            <input type="file" id="archiveImportFile" accept=".cypher,text/plain" hidden />
+            <span id="archiveImportStatus" aria-live="polite"></span>
+          </div>
+          <ul id="archiveImportResults" class="archive-results"></ul>
+        </div>
+        <h3>Archived sessions</h3>
+        <ul id="archiveList" class="archive-list"></ul>
+        <div class="button-row archive-danger">
+          <button type="button" id="archiveDeleteBtn" class="secondary small-btn">Delete archive</button>
+          <span id="archiveDeleteStatus" aria-live="polite"></span>
+        </div>
+      </section>
+
+      <!-- Memory: how much the extension stores, and one guarded delete of every memory but the API keys and settings -->
+      <section id="page-memory" class="page-tabpanel" role="tabpanel" data-page-tab="Memory" hidden>
+        <h2>Memory</h2>
+        <p class="field-hint">What the extension keeps on this device. Nothing here leaves the device. Sizes are read when this tab opens and again after a delete.</p>
+        <table class="memory-table">
+          <thead><tr><th scope="col">Store</th><th scope="col">Size</th></tr></thead>
+          <tbody id="memoryRows"></tbody>
+          <tfoot><tr><th scope="row">Total</th><td id="memoryTotal"></td></tr></tfoot>
+        </table>
+        <p id="memoryBrowser" class="field-hint"></p>
+        <div class="settings-section memory-danger">
+          <h3>Delete all conversations and memory</h3>
+          <p class="field-hint">Deletes every saved conversation with its ontology, learning path, token usage, study questions and profile, the list of recently active tabs, and the chat in an open side panel. Tick the OPFS option below to also delete the archive of deleted sessions (no copy is kept first, unlike "Clear saved conversations"). It keeps the API keys, the key that decrypts them, every setting and the pause state of each tab. This cannot be undone.</p>
+          <label class="check"><input type="checkbox" id="memoryIncludeOpfs" autocomplete="off" /> Also delete the archive of deleted sessions (OPFS)</label>
+          <label class="check"><input type="checkbox" id="memoryConfirm" autocomplete="off" /> I understand that this deletes all conversations and memory</label>
+          <div class="button-row">
+            <button type="button" id="memoryDeleteBtn" disabled>Delete all conversations and memory</button>
+          </div>
+          <p id="memoryNotice" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <!-- Help: short, searchable directions (topics in darshan_kgraph/options/help-content.ts); the full guide is UserManual.md -->
+      <section id="page-help" class="page-tabpanel" role="tabpanel" data-page-tab="Help" hidden>
+        <h2>Help</h2>
+        <form id="helpSearchForm" class="help-search" role="search">
+          <label for="helpSearch" class="visually-hidden">Search help</label>
+          <input type="search" id="helpSearch" placeholder="Search help, for example: key, pause, graph" autocomplete="off" />
+          <button type="submit" id="helpSearchBtn">Search</button>
+          <button type="button" id="helpClearBtn" class="secondary">Clear</button>
+        </form>
+        <p id="helpStatus" class="field-hint" role="status" aria-live="polite"></p>
+        <div id="helpTopics" class="help-topics"></div>
+        <p class="field-hint">Need more detail? Read the <a id="helpManualLink" target="_blank" rel="noopener noreferrer">User Manual</a>, a step-by-step guide written for everyone.</p>
+      </section>
+
+      <footer class="settings-legal-notice">
+        By using WebMCP Darshan, you accept the <a href="terms.html" target="_blank" rel="noopener noreferrer">Terms of Service</a> &amp; <a href="privacy.html" target="_blank" rel="noopener noreferrer">Privacy Policy</a>. Words sent to dictionary look-ups go to api.dictionaryapi.dev and expressions to api.mathjs.org. AI outputs and tool executions are probabilistic; users bear sole responsibility for approving page mutations. <strong>Do not use on banking or other financial sites, or on sensitive government, federal or sovereign sites.</strong>
+      </footer>
     </div>
     <script type="module" src="dist/options.js"></script>
   </body>

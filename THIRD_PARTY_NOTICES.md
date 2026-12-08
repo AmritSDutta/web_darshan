@@ -2,7 +2,9 @@
 
 WebMCP Darshan bundles the open-source packages below into `extension/dist/` (through `markdown-it`, used for safe Markdown rendering in the side panel). Each package keeps its own license, reproduced unchanged from the installed package. The license for WebMCP Darshan's own code is in `LICENSE`, and the terms of use are in `extension/terms.html`.
 
-Development tools (`esbuild`, `typescript`, `chrome-types` and `@types/markdown-it`) are not shipped with the extension. `argparse` is installed with `markdown-it` for its command-line tool only and is not bundled.
+Since 3.0.0 the RelateDB engine (`@relate/relate-wasm`) is also shipped, copied unchanged into `extension/dist/relate/`.
+
+Development tools (`esbuild`, `typescript`, `chrome-types`, `@types/markdown-it`, `fake-indexeddb` and `linkedom`) are not shipped with the extension. `argparse` is installed with `markdown-it` for its command-line tool only and is not bundled.
 
 ---
 
@@ -203,3 +205,12 @@ Redistributions in binary form must reproduce the above copyright notice, this l
 THIS IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS,
 EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
+
+---
+
+## @relate/relate-wasm 1.5.0
+
+- License: Apache-2.0 (declared in the package's `package.json`; the package ships no separate license file)
+- Source: <https://github.com/relatedb/relate>
+- License text: <https://www.apache.org/licenses/LICENSE-2.0>
+- Shipped files: `relate.js`, `relate_bg.wasm`, `trap.js` and `snippets/`, unchanged.

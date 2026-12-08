@@ -1,4 +1,5 @@
-import { toOpenAITools, toGeminiDeclarations, capTools, systemInstruction } from "./schema.ts";
+import { toOpenAITools, toGeminiDeclarations, capTools, systemInstruction, withToolDate } from "./schema.ts";
+import { renderPrompt } from "./prompts/index.ts";
 import type { ChatHistoryEntry, ChatReply, ExtensionSettings, SendPromptArgs, TokenUsage, WebMcpTool } from "./types.ts";
 import { assertSecureBaseUrl } from "./utils.ts";
 
@@ -73,7 +74,7 @@ async function runToolLoop({ calls, executeTool, log }: { calls: ToolCall[]; exe
   return responses;
 }
 
-async function geminiChat({ settings, message, history, tools, executeTool, log }: SendPromptArgs): Promise<ChatReply> {
+async function geminiChat({ settings, message, history, tools, executeTool, log, systemExtra = [] }: SendPromptArgs): Promise<ChatReply> {
   const model = settings.geminiModel || "gemini-3.8-flash";
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
   // The key travels in a header rather than the URL query, where it could be
@@ -84,7 +85,7 @@ async function geminiChat({ settings, message, history, tools, executeTool, log 
     { role: "user", parts: [{ text: message }] },
   ];
   const bodyBase: Record<string, unknown> = {
-    systemInstruction: { parts: [{ text: systemInstruction() }] },
+    systemInstruction: { parts: [{ text: systemInstruction(systemExtra, settings.persona) }] },
     tools: [{ functionDeclarations: toGeminiDeclarations(tools) }],
   };
 
@@ -154,6 +155,8 @@ async function openaiCompatibleChat({
   tools,
   executeTool,
   log,
+  systemExtra = [],
+  persona,
 }: {
   baseUrl: string;
   apiKey: string;
@@ -163,11 +166,13 @@ async function openaiCompatibleChat({
   tools: WebMcpTool[];
   executeTool: SendPromptArgs["executeTool"];
   log: SendPromptArgs["log"];
+  systemExtra?: string[];
+  persona?: unknown;
 }) {
   assertSecureBaseUrl(baseUrl);
   const url = `${baseUrl.replace(/\/$/, "")}/chat/completions`;
   const messages: Array<Record<string, unknown>> = [
-    { role: "system", content: systemInstruction() },
+    { role: "system", content: systemInstruction(systemExtra, persona) },
     ...history.map((entry) => ({ ...entry })),
     { role: "user", content: message },
   ];
@@ -282,11 +287,10 @@ export async function suggestPrompt({ settings, tools }: { settings: ExtensionSe
           role: "user",
           parts: [
             {
-              text: [
-                "Generate one natural user query that would use a range of the tools below, ideally chaining them.",
-                "Output the query text only.",
-                JSON.stringify(safeTools.map(({ name, description, inputSchema }) => ({ name, description, inputSchema }))),
-              ].join("\n"),
+              text: renderPrompt("suggestQuery", {
+                persona: settings.persona,
+                values: { tools: JSON.stringify(safeTools.map(({ name, description, inputSchema }) => ({ name, description, inputSchema }))) },
+              }),
             },
           ],
         },
@@ -296,10 +300,12 @@ export async function suggestPrompt({ settings, tools }: { settings: ExtensionSe
   return data.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("")?.trim() || "";
 }
 
-export async function sendPrompt({ settings, message, history, tools, executeTool, log }: SendPromptArgs): Promise<ChatReply> {
+export async function sendPrompt({ settings, message, history, tools: rawTools, executeTool, log, systemExtra }: SendPromptArgs): Promise<ChatReply> {
   const provider = settings.provider;
+  // The tool text sent with each request carries the month-resolution date.
+  const tools = withToolDate(rawTools);
   if (provider === "gemini") {
-    return geminiChat({ settings, message, history, tools, executeTool, log });
+    return geminiChat({ settings, message, history, tools, executeTool, log, systemExtra });
   }
   if (provider === "openai") {
     return openaiCompatibleChat({
@@ -311,6 +317,8 @@ export async function sendPrompt({ settings, message, history, tools, executeToo
       tools,
       executeTool,
       log,
+      systemExtra,
+      persona: settings.persona,
     });
   }
   if (provider === "custom") {
@@ -323,6 +331,8 @@ export async function sendPrompt({ settings, message, history, tools, executeToo
       tools,
       executeTool,
       log,
+      systemExtra,
+      persona: settings.persona,
     });
   }
   throw new Error(`Unknown provider: ${provider}`);

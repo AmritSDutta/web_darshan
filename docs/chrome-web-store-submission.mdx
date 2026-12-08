@@ -18,7 +18,7 @@ Before submitting:
    npm run package
    # equivalent to: node scripts/build.mjs && node scripts/package-extension.mjs
    ```
-   Pushing a version tag such as `v2.0.1` does the same in GitHub Actions and attaches the zip to the GitHub Release (see `README.md`).
+   Pushing a version tag such as `v3.0.0` does the same in GitHub Actions and attaches the zip to the GitHub Release (see `README.md`). Tagging is a manual maintainer step.
 
    This generates `dist/webmcp-darshan-v<version>.zip` with `manifest.json` placed cleanly at the root of the archive (version read from `extension/manifest.json`).
 3. **Public Privacy Policy & Terms URLs**: Provide public URLs in the Developer Dashboard pointing to your hosted policy files (for example: `https://github.com/AmritSDutta/webmcp_darshan/blob/main/PRIVACY.md` and `https://github.com/AmritSDutta/webmcp_darshan/blob/main/TERMS.md`). The root `PRIVACY.md` and `TERMS.md` are the full public copies of `extension/privacy.html` and `extension/terms.html`; keep them in step.
@@ -33,8 +33,10 @@ Copy and paste the following metadata into the **Store Listing** tab:
 * **Extension Name**: `WebMCP Darshan`
 * **Summary (132 characters max)**:
   ```text
-  Inspect and run WebMCP tools locally with Gemini, OpenAI, and OpenAI-compatible endpoints.
+  Inspect and run WebMCP tools, read pages, search the web and map what you learn, with Gemini, OpenAI or OpenAI-compatible models
   ```
+
+  The same text is the manifest `description` (at most 132 characters; checked by `tests/release.test.mjs`).
 * **Category**: `Developer Tools`
 * **Language**: `English`
 
@@ -53,10 +55,14 @@ KEY FEATURES
 • AES-GCM-256 Encrypted Vault: API keys are encrypted client-side using the Web Cryptography API with a non-extractable key in IndexedDB before saving to local storage.
 • Live Token Usage Badges: Compact provider/model pills, directional token counts (↑ Y/↓ Z), and cached token pills (♻️ X).
 • "⚡ Test Connection" Diagnostic Probe: Measure provider round-trip latency and verify credentials in milliseconds.
-• Theme Engine: Choose from 6 vibrant palettes (Aurora, Ocean Teal, Sunset Cyberpunk, Haunted, Vibrant Light, Classic Dark) with Lora serif typography.
+• Theme Engine: Vibrant palettes (Aurora, Ocean Teal, Sunset Cyberpunk, Haunted in Kiro purple, Vibrant Light, Classic Dark) with Lora serif typography.
+• Session Ontology & Learning Path: Build a concept map and a learning path from a saved conversation on the options page, view it as a graph, write study questions, search past sessions (no embeddings), and keep the ontologies of deleted sessions in an on-device archive.
+
+IMPORTANT: Do not use WebMCP Darshan on sensitive sites, such as online banking, payment, brokerage or other financial sites, or sensitive government, federal or sovereign sites (for example tax, identity, health-record, defence or classified portals). Content from a page you use it on can be sent to the AI and web services you selected. On such sites, close the side panel or press Pause for the tab.
 
 SECURITY & PRIVACY
 • Zero centralized servers or tracking telemetry.
+• Saved conversations, ontologies and the archive of deleted sessions stay in your browser (IndexedDB and the origin-private file system).
 • Credentials never leave your machine except when sent directly to your configured provider.
 • Universal HTTPS or loopback HTTP enforcement across all endpoints.
 
@@ -109,7 +115,7 @@ Required to safely coordinate tool execution and frame-isolated messaging betwee
 
 #### 4. Permission: `storage`
 ```text
-Used to persist user settings, provider selections, and AES-GCM-256 encrypted provider API keys locally within the user's browser profile.
+Used to persist user settings, provider selections, view options, and AES-GCM-256 encrypted provider API keys locally within the user's browser profile. Saved conversations and session ontologies are kept in the extension's IndexedDB, and the archive of deleted sessions in the extension's origin-private file system; none of these leave the device unless the user runs a model step or search.
 ```
 
 #### 5. Permission: `sidePanel`
@@ -121,7 +127,9 @@ Provides the core user interface: a side-by-side side panel allowing the user to
 Under the Data Usage section:
 * **Does this extension collect or transmit user data?**: Select **Yes**.
 * Check **Authentication information**: API keys are stored locally in encrypted form via AES-GCM-256 and transmitted directly to the user-selected AI provider endpoint.
-* Check **User content**: Prompts and tool metadata are transmitted solely to the user's selected AI provider to generate completions.
+* Check **User content**: Prompts and tool metadata are transmitted solely to the user's selected AI provider to generate completions. When the user presses Update or Suggest questions, the selected session's conversation (Update) or the picked topics (Suggest questions) are sent to the user's language model provider, after a one-time confirmation per provider; reading links send only topic names to the user's web search provider.
+* Leave **Web history** unchecked: the extension does not collect browsing history. Saved conversations are the user's own chat turns, stored only on the device.
+* **Content Security Policy**: extension pages add only `'wasm-unsafe-eval'` to `script-src`, so the bundled RelateDB WebAssembly engine (`dist/relate/relate_bg.wasm`, shipped in the package) can run. No remote code is loaded.
 * **Third-party font CDN**: Extension UI loads the Lora font from Google Fonts (`fonts.googleapis.com` / `fonts.gstatic.com`). Only font stylesheets and font files are requested; no credentials, prompts, or other user data are transmitted. This is disclosed in the linked privacy policy.
 * Certify compliance:
   * "The extension does not sell user data to third parties."

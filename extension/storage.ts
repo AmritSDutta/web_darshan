@@ -1,7 +1,7 @@
 import { encryptString, decryptString } from "./crypto.ts";
 import type { ExtensionSettings } from "./types.ts";
 
-const SENSITIVE_KEYS = [
+export const SENSITIVE_KEYS = [
   "geminiApiKey",
   "openaiApiKey",
   "customApiKey",
@@ -10,6 +10,35 @@ const SENSITIVE_KEYS = [
   "tinyfishApiKey",
   "jevApiKey",
 ] as const;
+
+export type SensitiveKey = (typeof SENSITIVE_KEYS)[number];
+
+const SENSITIVE_KEY_SET = new Set<string>(SENSITIVE_KEYS);
+
+export function isSensitiveKey(key: string): key is SensitiveKey {
+  return SENSITIVE_KEY_SET.has(key);
+}
+
+export function selectedKeyNames(
+  settings: Pick<ExtensionSettings, "provider" | "webSearchEnabled" | "webSearchProvider" | "decisionProvider">,
+): Set<SensitiveKey> {
+  const keys = new Set<SensitiveKey>();
+  if (settings.provider === "gemini") keys.add("geminiApiKey");
+  else if (settings.provider === "openai") keys.add("openaiApiKey");
+  else if (settings.provider === "custom") keys.add("customApiKey");
+
+  if (settings.webSearchEnabled) {
+    if (settings.webSearchProvider === "tavily") keys.add("tavilyApiKey");
+    else if (settings.webSearchProvider === "firecrawl") keys.add("firecrawlApiKey");
+    else if (settings.webSearchProvider === "tinyfish") keys.add("tinyfishApiKey");
+  }
+
+  if (settings.decisionProvider === "jev") keys.add("jevApiKey");
+  else if (settings.decisionProvider === "gemini") keys.add("geminiApiKey");
+  else if (settings.decisionProvider === "openai") keys.add("openaiApiKey");
+
+  return keys;
+}
 
 const DEFAULTS: ExtensionSettings = {
   provider: "gemini",
@@ -38,13 +67,16 @@ const DEFAULTS: ExtensionSettings = {
   decisionOpenaiModel: "gpt-6-luna",
   decisionAsTool: false,
   highlightMode: "local",
+  saveConversations: true,
+  kgraphOntologyContext: true,
+  persona: "technologist",
 };
 
 export const THEMES = [
   { id: "aurora", label: "🌈 Aurora" },
   { id: "ocean", label: "🌊 Ocean" },
   { id: "sunset", label: "🌸 Sunset" },
-  { id: "haunted", label: "🌫️ Haunted" },
+  { id: "haunted", label: "👻 Haunted" },
   { id: "light", label: "☀️ Light" },
   { id: "dark", label: "🖤 Classic" },
 ] as const;
@@ -69,16 +101,36 @@ export const GEMINI_TEXT_MODELS = [
 export const GEMINI_DECISION_MODELS = ["gemini-decision-1"] as const;
 export const JEV_MODELS = ["jev-1.13", "jev-1.14", "jev-latest"] as const;
 
-export async function loadSettings(): Promise<ExtensionSettings> {
+export async function loadSettings(options: { decrypt?: "selected" | "none" } = {}): Promise<ExtensionSettings> {
   const stored = await chrome.storage.local.get(Object.keys(DEFAULTS));
   const settings = { ...DEFAULTS, ...(stored as Partial<ExtensionSettings>) };
+  const decryptMode = options.decrypt ?? "selected";
+  const toDecrypt = decryptMode === "none" ? new Set<SensitiveKey>() : selectedKeyNames(settings);
   for (const key of SENSITIVE_KEYS) {
     const val = settings[key as keyof ExtensionSettings];
-    if (typeof val === "string" && val) {
+    if (toDecrypt.has(key) && typeof val === "string" && val) {
       (settings as Record<string, unknown>)[key] = await decryptString(val);
+    } else {
+      (settings as Record<string, unknown>)[key] = "";
     }
   }
   return settings;
+}
+
+export async function getConfiguredKeys(): Promise<Set<SensitiveKey>> {
+  const stored = await chrome.storage.local.get([...SENSITIVE_KEYS]);
+  const configured = new Set<SensitiveKey>();
+  for (const key of SENSITIVE_KEYS) {
+    const val = stored[key];
+    if (typeof val === "string" && val.length > 0) configured.add(key);
+  }
+  return configured;
+}
+
+export async function loadKey(key: SensitiveKey): Promise<string> {
+  const stored = await chrome.storage.local.get(key);
+  const val = stored[key];
+  return typeof val === "string" && val ? decryptString(val) : "";
 }
 
 export async function saveSettings(patch: Partial<ExtensionSettings>): Promise<void> {

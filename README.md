@@ -2,13 +2,18 @@
 
 WebMCP Darshan is a local Chrome extension for discovering and running `document.modelContext` tools on the active page. It can execute tools manually and drive them through text models.
 
+> [!WARNING]
+> **Sensitive sites.** Do not use WebMCP Darshan on sensitive sites, such as online banking, payment, brokerage or other financial sites, or sensitive government, federal or sovereign sites (for example tax, identity, health-record, defence or classified portals). Content from a page you use it on can be sent to the AI and web services you selected. On such sites, close the side panel or press Pause for the tab.
+
+New to the extension? Read the [User Manual](UserManual.md), a plain-language guide for everyone. The options page also has a searchable **Help** tab.
+
 The repository also contains a small local playground site. The playground includes a WebMCP polyfill, so the extension can be tested without relying on browser-native WebMCP support.
 
 ## Features
 
 - Chrome Manifest V3 side panel with a one-line summary of the selected providers (full details on hover); all settings live on the options page
 - Lora serif font for a distinctive extension UI
-- Top-right theme picker with six vibrant palettes: 🌈 Aurora (default vibrant dark), 🌊 Ocean Teal, 🌸 Sunset Cyberpunk, ☀️ Vibrant Light, 🖤 Classic Dark, and 🌫️ Haunted
+- Top-right theme picker with six vibrant palettes: 🌈 Aurora (default vibrant dark), 🌊 Ocean Teal, 🌸 Sunset Cyberpunk, ☀️ Vibrant Light, 🖤 Classic Dark, and 👻 Haunted
 - Live "⚡ Test Connection" latency probe to verify provider endpoints and credentials instantly
 - Collapsible WebMCP tools & manual execution accordion with live tool count badge
 - Full chat-like conversation window with user bubbles, assistant response cards, in-stream collapsible tool activity cards, and docked input
@@ -29,6 +34,19 @@ The repository also contains a small local playground site. The playground inclu
   - Any OpenAI-compatible endpoint
 - An approval prompt before the model runs a tool that can change the page; tools marked read-only run instantly
 - Tools from the page's own origin by default, with an opt-in for tools from other origins
+- Session ontology and learning path (3.0.0), all on the options page and all on this device:
+  - **Saved conversations**: the side panel saves each finished turn per session in IndexedDB (a setting turns this off; "Clear saved conversations" removes them)
+  - **Sessions** tab: pick a saved session and press **Update** to build its ontology (topics and typed relations; the model proposes, code verifies) and its learning path (Covered, Missed prior, Cover next and ordered "leads to" steps), with Cancel, Retry and a one-time confirmation per provider
+  - **Graph** tab: Ontology and Learning path views, Rings and Force layouts, filters, zoom and Expand inside the graph, relation names on hover, Details, Topics, Glossary and Questions panels, and a compact token line (`↑` in, `↓` out)
+  - **Suggest questions**: study questions with hints for the topics you pick, with reading links when web search is set up
+  - **Export** and **Import** of one session's ontology as JSON
+  - **Side panel tools** for the current chat session: an ontology summary, a read-only openCypher query over an in-memory RelateDB mirror, and past-session search (Jaccard on top words, no embeddings), all answering in TOON
+  - **Archive** tab: deleted sessions keep their ontology in a RelateDB store in the browser's origin-private file system, with a Cypher Download and an all-or-nothing Import
+  - **Site grouping**: each session remembers the root address of its page (for example `https://en.wikipedia.org`, never the full address); the Sessions tab lists the sessions of the site you are on first
+  - **Memory** tab: shows how much each store holds (saved conversations, miscellaneous, `chrome.storage.session` and the archive) and the total; a size the browser does not report exactly is marked as an estimate, and one it cannot read is shown as not available. Its button **Delete all conversations and memory**, which works only after its tickbox is selected, deletes every saved conversation with its ontology, learning path, token usage, study questions and profile, the whole archive of deleted sessions (no copy is kept first, unlike "Clear saved conversations"), the list of recently active tabs and the chat in an open side panel. It keeps the API keys, the key that decrypts them, every setting and the pause state of each tab.
+  - **Session view** tab: a graph of all live and archived sessions linked by word overlap, and a read-only screen for each one
+- **Help** tab (last on the options page): short how-to topics with a search box (case and accents ignored, every word must match, matches marked); the full guide is [`UserManual.md`](UserManual.md)
+- **Persona** (Settings, Additional Settings): Technologist (default), General or Student. Every prompt except the decision model's lives in `extension/prompts/`, starts with the persona's lines and carries the month and year, not the exact date
 - Local playground with sample tools such as `get_page_info`, `append_note`, `set_theme`, `increment_counter`, and `search_catalog`
 
 ## Prerequisites
@@ -64,7 +82,7 @@ The extension uses `markdown-it` (runtime) and `esbuild`, `typescript`, and `chr
 The playground page explains the same loading steps and exposes sample tools for testing.
 
 > [!NOTE]
-> After changing anything in `extension/`, run `npm run build` first — the manifest loads the bundled files from `extension/dist/`. The `extension/` folder holds the TypeScript sources; `extension/dist/` holds the generated bundle.
+> After changing anything in `extension/`, run `npm run build` first — the manifest loads the bundled files from `extension/dist/`. The `extension/` folder holds the TypeScript sources; `extension/dist/` holds the generated bundle. If the options page or side panel shows a banner saying the scripts were not rebuilt, run `npm run build` and reload the extension.
 
 ## Build and run
 
@@ -157,6 +175,7 @@ The extension can read and act on every page, so it is worth knowing what it doe
 - **Tool calls made by the model.** A tool the page marks as read-only runs immediately provided the target frame independently verifies its genuine annotations; any other tool waits in the side panel with its origin, name, and full scrollable arguments until you allow or decline it. **Always allow from this origin** covers that origin until you switch tabs, and origin freshness is verified in real time. To turn the prompts off, untick **Ask before running tools that can change the page** in Settings. Running a tool by hand with **Execute Tool** never prompts.
 - **Where tools come from.** By default only tools from the page's own origin are listed. Tools in iframes on other origins appear after you tick **Include tools from other origins**, and that choice is remembered. Cross-origin executions are refused unless this toggle is on.
 - **Permissions.** HTTPS and loopback host access, `scripting` and `webNavigation` are what make discovery work in any frame of any HTTPS or loopback page and drive the toolbar badge. The extension does not ask for access to your browsing history.
+- **Sensitive sites.** Do not use WebMCP Darshan on sensitive sites, such as online banking, payment, brokerage or other financial sites, or sensitive government, federal or sovereign sites (for example tax, identity, health-record, defence or classified portals). Content from a page you use it on can be sent to the AI and web services you selected. On such sites, close the side panel or press Pause for the tab.
 - **Keys.** Encrypted at rest using AES-GCM-256 via the Web Cryptography API with a non-extractable master key in IndexedDB before storing in `chrome.storage.local`, and sent only to the endpoint configured for their provider.
 
 Tool annotations are written by the page. The prompt protects you from injected content on an honest site. A page that mislabels a tool can still change its own content, which it can do with or without this extension. The full findings matrix, including the accepted risks, is on the [Security & Trust Model](/docs/security) documentation page and asserted by `tests/security_remediation.test.mjs`.
@@ -200,7 +219,7 @@ Use this to give the extension to people who should not enable Developer mode.
 
 Pushing a tag that starts with `v` runs `.github/workflows/release.yml`. It checks that the tag (for example `v2.0.1`) equals `version` in `extension/manifest.json` and `package.json`, runs `npm run typecheck` and `npm test`, builds the zip with `npm run package`, and attaches it to the GitHub Release for that tag. If you created the release on GitHub first, the zip is added to it; otherwise the workflow creates the release with generated notes. A failing check publishes nothing.
 
-To cut a release:
+To cut a release (the maintainer does this by hand; for 3.0.0 see the checklist in `.kiro/specs/darshan-kgraph/tasks.md`, PR 14):
 
 1. Raise `version` in both `extension/manifest.json` and `package.json`.
 2. Merge the change to `main`.
@@ -234,7 +253,7 @@ To roll the extension out across an organisation, pack it with **Pack extension*
 
 ## Documentation
 
-Comprehensive project documentation is built with docs7 in the `docs/` directory.
+Comprehensive project documentation is built with docs7 in the `docs/` directory. The session ontology, learning path, archive and Session view are described in [`docs/kgraph.mdx`](docs/kgraph.mdx).
 
 To run the documentation preview server:
 
@@ -253,6 +272,7 @@ npm run docs:dev
 ```text
 docs/          docs7 documentation site (MDX pages, diagrams, configuration)
 extension/     Chrome MV3 extension source and icons
+extension/darshan_kgraph/  Session ontology, learning path, graph view, RelateDB mirror, archive and Session view
 public/        Playground HTML, CSS, JavaScript, and WebMCP polyfill
 server.js      Dependency-free static playground server
 package.json   npm scripts and project metadata

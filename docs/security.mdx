@@ -75,6 +75,7 @@ The following findings were documented during the audit and remediated in the co
 | **Finding B6** | Low | `toolsChanged` event triggered without checking message sender. | Enforced sender validation: only messages from the top frame of the active tab are processed. |
 | **Finding B7** | Low | Auto-suggest invoked Gemini with unthrottled page events. | Rate-limited auto-suggestions to at most one request every 15 seconds. |
 | **Finding B8** | Low | Missing explicit Content Security Policy in manifest. | Added strict CSP: `script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'`. |
+| **3.0.0 note** | Info | The session ontology tools run the RelateDB WebAssembly engine in extension pages. | Added only `'wasm-unsafe-eval'` to `script-src`; the `.wasm` file ships in the package and is never fetched from a remote host. Query tools are read-only (write clauses refused after a scan that ignores strings and comments, and any write that reaches the engine is undone by rebuilding the mirror from the saved record). |
 | **Finding B9** | Low | Non-trustworthy origins in `fromOrigins` caused native WebMCP rejection. | Filtered frame origins to include only HTTPS and loopback HTTP. |
 | **Finding B11** | Low | Tool name interpolated directly into CSS selector in `injected.ts`. | Sanitized tool names with `CSS.escape`. |
 

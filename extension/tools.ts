@@ -1,5 +1,6 @@
 // Unified tool list and routing for page tools and built-in tools (page read, web search, decision).
 
+import { getKgraphTools, isKgraphTool } from "./darshan_kgraph/tools/index.ts";
 import { capTools } from "./schema.ts";
 import type { ExtensionSettings, WebMcpTool } from "./types.ts";
 import { PAGE_READ_TOOL, isPageReadTool } from "./page-read.ts";
@@ -11,7 +12,7 @@ import { getMathTools, isMathTool, executeMathTool } from "./math/index.ts";
 
 const asBuiltin = (tool: WebMcpTool): WebMcpTool => ({ ...tool, source: "builtin" });
 
-export function buildAgentTools({ pageTools = [], settings = {} as ExtensionSettings, canReadPage = false }: { pageTools?: WebMcpTool[]; settings?: ExtensionSettings; canReadPage?: boolean } = {}): WebMcpTool[] {
+export function buildAgentTools({ pageTools = [], settings = {} as ExtensionSettings, canReadPage = false, hasOntology = false, hasPast = false }: { pageTools?: WebMcpTool[]; settings?: ExtensionSettings; canReadPage?: boolean; hasOntology?: boolean; hasPast?: boolean } = {}): WebMcpTool[] {
   const page: WebMcpTool[] = (pageTools || []).map((t) => ({ ...t, source: "page" as const }));
   const builtIns = [
     ...(canReadPage ? [PAGE_READ_TOOL] : []),
@@ -21,11 +22,13 @@ export function buildAgentTools({ pageTools = [], settings = {} as ExtensionSett
     ...getMathTools(),
     ...getWebTools(settings),
     ...getDecisionTools(settings),
+    // Ontology tools only when the chat session has a saved ontology; past-session search only when other sessions exist.
+    ...getKgraphTools({ hasOntology, hasPast }),
   ].map(asBuiltin);
   return capTools([...page, ...builtIns]);
 }
 
-export function routeTool(name: string, frameId: number | null | undefined): "page" | "read" | "view" | "dictionary" | "math" | "web" | "decision" {
+export function routeTool(name: string, frameId: number | null | undefined): "page" | "read" | "view" | "dictionary" | "math" | "web" | "decision" | "kgraph" {
   if (frameId !== null && frameId !== undefined) return "page";
   if (isPageReadTool(name)) return "read";
   if (isPageViewTool(name)) return "view";
@@ -33,6 +36,7 @@ export function routeTool(name: string, frameId: number | null | undefined): "pa
   if (isMathTool(name)) return "math";
   if (isWebTool(name)) return "web";
   if (isDecisionTool(name)) return "decision";
+  if (isKgraphTool(name)) return "kgraph";
   return "page";
 }
 
@@ -48,6 +52,7 @@ export async function executeRouted({
   runDecision = executeDecisionTool,
   runDictionary = executeDictionaryTool,
   runMath = executeMathTool,
+  runKgraph,
   egress,
 }: {
   name: string;
@@ -61,6 +66,7 @@ export async function executeRouted({
   runDecision?: (name: string, args: unknown, settings: ExtensionSettings) => Promise<unknown>;
   runDictionary?: (name: string, args: unknown, settings: ExtensionSettings) => Promise<unknown>;
   runMath?: (name: string, args: unknown) => Promise<unknown>;
+  runKgraph?: (name: string, args: unknown) => Promise<unknown>;
   egress?: { run(name: string, args: Record<string, unknown>, execute: () => Promise<unknown>): Promise<unknown> };
 }) {
   switch (routeTool(name, frameId)) {
@@ -80,6 +86,9 @@ export async function executeRouted({
     }
     case "decision":
       return runDecision(name, args ?? {}, settings);
+    case "kgraph":
+      if (typeof runKgraph !== "function") throw new Error("The session ontology tools are not available.");
+      return runKgraph(name, args ?? {});
     case "page":
     default:
       return runPage(name, args ?? {}, frameId ?? 0);

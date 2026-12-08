@@ -75,5 +75,7 @@ export async function executeDecisionTool(
   if (!args || typeof args !== "object" || Array.isArray(args)) throw new Error("Decision: arguments must be an object.");
   const input = args as Record<string, unknown>;
   const state = validateState(input.state, MAX_TOOL_STATE_CHARS);
-  return decide({ settings, state, question: input.question });
+  // Token usage is for the extension's own counters; the chat model gets the answer only.
+  const { usage: _usage, ...result } = await decide({ settings, state, question: input.question });
+  return result;
 }
