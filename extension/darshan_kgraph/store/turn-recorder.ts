@@ -7,6 +7,8 @@ export interface TurnRecorderOptions {
   isEnabled: () => boolean;
   /** Called with a short message when a write fails. The chat keeps working. */
   onError?: (message: string) => void;
+  /** Called after a turn was written, so other pages can refresh their session list. */
+  onSaved?: () => void;
   makeId?: () => string;
 }
 
@@ -18,7 +20,7 @@ export interface TurnRecorder {
   record(userPrompt: string, agentMessage: string): Promise<void>;
 }
 
-export function createTurnRecorder({ getStore, isEnabled, onError, makeId = newSessionId }: TurnRecorderOptions): TurnRecorder {
+export function createTurnRecorder({ getStore, isEnabled, onError, onSaved, makeId = newSessionId }: TurnRecorderOptions): TurnRecorder {
   let sessionId: string | null = null;
   // Turns are appended one at a time so their numbers stay in order.
   let queue: Promise<void> = Promise.resolve();
@@ -39,6 +41,7 @@ export function createTurnRecorder({ getStore, isEnabled, onError, makeId = newS
         try {
           const store = await getStore();
           await store.appendTurn({ sessionId: id, userPrompt, agentMessage });
+          onSaved?.();
         } catch (error) {
           onError?.(`Could not save this conversation: ${error instanceof Error ? error.message : "storage error"}`);
         }

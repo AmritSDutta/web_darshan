@@ -7,6 +7,11 @@ export const TURNS_STORE = "session_turns";
 export const META_STORE = "session_meta";
 export const TURNS_BY_SESSION = "bySession";
 
+// Keys in session_meta. Everything keyed by a session id ends with ":<sessionId>".
+export const SESSION_META_PREFIX = "session:";
+export const ONTOLOGY_KEY_PREFIX = "darshan_kgraph_ontology:";
+export const USAGE_KEY_PREFIX = "darshan_kgraph_usage:";
+
 export function openSessionsDb(factory: IDBFactory = indexedDB): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = factory.open(SESSIONS_DB_NAME, SESSIONS_DB_VERSION);

@@ -73,6 +73,7 @@ A service is used only if you select it (and enter its key where one is needed),
 | Per-tab pause state | In `chrome.storage.session`, until the browser restarts | Un-pause the tab, close the browser, or remove the Extension |
 | "Always allow from this origin" choices and the chat history sent to the model | In memory only, scoped to the active tab and cleared when you switch tabs or close the browser | Switch tabs or close the browser |
 | Saved conversations (your prompts and the assistant's final replies, with a title and times; no tool results, page content or keys) | In the browser's IndexedDB (`darshan_sessions`) on this device, when "Save conversations on this device" is on (the default). They are not sent anywhere by saving | Turn the setting off, use "Clear saved conversations" on the options page, or remove the Extension |
+| Session ontologies and learning paths (topics, relations, definitions and sentences taken from a saved conversation, plus token counts), created only when you press Update on the Sessions tab | In the browser's IndexedDB (`darshan_sessions`) on this device. Pressing Update sends that session's conversation to the language model provider you selected, after a one-time confirmation per provider | Delete the session on the Sessions tab, use "Clear saved conversations", or remove the Extension |
 
 Anyone who can use your browser profile or your computer can read what is stored in it. Removing the Extension removes its stored data, including the encryption vault.
 

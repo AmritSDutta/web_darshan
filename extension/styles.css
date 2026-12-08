@@ -1483,3 +1483,13 @@ body.doc-body {
 .page-tab:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .page-tab[aria-selected="true"] { opacity: 1; font-weight: 600; border-bottom-color: currentColor; }
 .page-tabpanel[hidden] { display: none; }
+
+/* Options page: Sessions tab. */
+.session-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.session-item { display: flex; flex-direction: column; gap: 0.15rem; padding: 0.55rem 0.75rem; border: 1px solid rgba(127, 127, 127, 0.35); border-radius: 8px; cursor: pointer; }
+.session-item:hover { border-color: currentColor; }
+.session-item:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.session-item[aria-selected="true"] { border-width: 2px; padding: calc(0.55rem - 1px) calc(0.75rem - 1px); font-weight: 600; }
+.session-item .session-meta { font-weight: 400; font-size: 0.88rem; opacity: 0.8; }
+.session-badge { align-self: flex-start; font-size: 0.78rem; font-weight: 600; padding: 0.05rem 0.5rem; border: 1px solid currentColor; border-radius: 999px; }
+.run-notes { margin: 0; padding-left: 1.1rem; }
