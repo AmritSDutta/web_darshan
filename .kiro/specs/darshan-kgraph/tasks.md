@@ -76,16 +76,16 @@ The Models section already exists (Settings tab with Test buttons), so it is reu
 - [x] 10.7 TOON for all structured model input (req 11.8): tool results, the context block, the learning path step's ontology, the ontology step's known topics.
 
 ## PR 11: Phase 2b, profiles and past-session search (req 13)
-- [ ] 11.1 `store/profile.ts`: words, weights, top 25, Jaccard.
-- [ ] 11.2 Save profile at end of each build, including path-step failure; delete with session or cleared ontology.
-- [ ] 11.3 `darshan_kgraph_search_past_sessions` with live and archived rules, 12 KB cap.
-- [ ] 11.4 **Session search options** (on/off, threshold) under `darshan_kgraph_past_`.
-- [ ] 11.5 Tests: matching, cap, off note, no embedding fields anywhere.
+- [x] 11.1 `core/profile.ts`: words, weights, top 25, Jaccard; validation refuses embedding fields.
+- [x] 11.2 Save profile at end of each build, including path-step failure; delete with the session.
+- [x] 11.3 `darshan_kgraph_search_past_sessions` with live and archived rules (archived source plugs in with PR 12), 12 KB cap, TOON.
+- [x] 11.4 **Session search options** (on/off, off by default; threshold) under `darshan_kgraph_past_`.
+- [x] 11.5 Tests: matching, cap, off note, query first, no embedding fields anywhere.
 
 ## PR 12: Phase 2c, archive, export and import (req 12)
 - [ ] 12.1 Spike: confirm OPFS access in a dedicated worker started from the options page; record the Chrome version in the spec notes.
 - [ ] 12.2 `archive-worker.ts` and `archive-client.ts`: lifecycle, lock retry, timeouts.
-- [ ] 12.3 Delete flow order, archive write, notices, empty-folder cleanup.
+- [ ] 12.3 Delete flow order, archive write, notices, empty-folder cleanup. Plug the archive into past-session search (`archived` in `createKgraphSidebar`).
 - [ ] 12.4 Retention setting tied to "Clear memory".
 - [ ] 12.5 Cypher export, validated import with journal and rollback, per-session result list.
 - [ ] 12.6 **RelateDB** area with Export and Import tabs.

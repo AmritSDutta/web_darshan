@@ -766,7 +766,8 @@ async function promptAI(): Promise<void> {
     const canReadPage = Boolean(tab?.id && !paused && (!tab.url || /^https?:\/\//i.test(tab.url)));
     const kgSession = await kgraph.load().catch(() => null);
     const kgRecord = kgSession?.record && kgSession.record.topics.length > 0 ? kgSession.record : null;
-    const tools = buildAgentTools({ pageTools: paused ? [] : currentTools, settings, canReadPage, hasOntology: kgRecord !== null });
+    const hasPast = settings.saveConversations !== false && (await kgraph.hasPast().catch(() => false));
+    const tools = buildAgentTools({ pageTools: paused ? [] : currentTools, settings, canReadPage, hasOntology: kgRecord !== null, hasPast });
     const res = await sendPrompt({
       settings,
       message: text,
