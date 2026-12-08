@@ -246,6 +246,11 @@
               <button type="button" id="clearConversationsBtn" class="secondary small-btn">Clear saved conversations</button>
               <span id="clearConversationsStatus" aria-live="polite"></span>
             </div>
+            <label class="check">
+              <input type="checkbox" id="kgraphOntologyContext" />
+              Add the session ontology to the chat's instructions
+            </label>
+            <p class="field-hint">When the current chat session has an ontology (built on the Sessions tab), the side panel adds its summary to the model's instructions and offers two read-only tools to query it. Nothing extra is sent beyond that summary.</p>
           </fieldset>
           <div class="button-row options-actions">
             <button type="submit">Save</button>

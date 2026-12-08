@@ -1,0 +1,124 @@
+// Read-only tools over the current chat session's saved ontology, offered to the side panel's model through
+// the extension's tool registry. Results go to the model as TOON; errors as { error }. Neither tool sends
+// conversation text anywhere.
+import { summaryData } from "../core/summary.ts";
+import { encodeToon, toonTable } from "../core/toon.ts";
+import type { OntologyRecord } from "../core/types.ts";
+import { MirrorError, type OntologyMirror } from "../relate/mirror.ts";
+import { findWriteClause } from "../relate/readonly.ts";
+import { MIRROR_SCHEMA } from "../relate/schema.ts";
+import type { WebMcpTool } from "../../types.ts";
+
+export const QUERY_TOOL = "darshan_kgraph_query";
+export const SUMMARY_TOOL = "darshan_kgraph_ontology_summary";
+export const NO_ONTOLOGY = "no ontology for this session";
+
+export const QUERY_LIMITS = Object.freeze({ maxQuery: 2000, maxRows: 100, maxChars: 12000 });
+
+const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
+
+export function getKgraphTools(): WebMcpTool[] {
+  return [
+    {
+      name: SUMMARY_TOOL,
+      description:
+        "Summary of the ontology built from this chat session: main topic, discussed topics, covered, missed prior and next topics, " +
+        "general knowledge topics, the learning path and key relations. Returned as TOON. Use it to see what the learner covered " +
+        "and what to test or teach next. Takes no arguments.",
+      inputSchema: { type: "object", properties: {}, additionalProperties: false },
+      annotations: READ_ONLY,
+    },
+    {
+      name: QUERY_TOOL,
+      description:
+        "Run one read-only openCypher query over this chat session's ontology graph. Write clauses are refused. Results come back " +
+        `as a TOON table (rows[N]{columns}: then one row per line), at most ${QUERY_LIMITS.maxRows} rows. Schema:\n${MIRROR_SCHEMA}\n` +
+        "Example: MATCH (a:Term)-[:REQUIRES]->(b:Term) RETURN a.label AS topic, b.label AS needs",
+      inputSchema: {
+        type: "object",
+        properties: {
+          query: { type: "string", description: "One openCypher read statement.", maxLength: QUERY_LIMITS.maxQuery },
+          params: { type: "object", description: "Optional query parameters, used as $name in the query." },
+        },
+        required: ["query"],
+        additionalProperties: false,
+      },
+      annotations: READ_ONLY,
+    },
+  ];
+}
+
+export function isKgraphTool(name: string): boolean {
+  return name === QUERY_TOOL || name === SUMMARY_TOOL;
+}
+
+export interface KgraphSession {
+  sessionId: string;
+  title: string;
+  record: OntologyRecord | null;
+}
+
+/** Engine values (nodes, relationships, paths) become plain property maps before they are written as cells. */
+export function plainValue(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(plainValue);
+  if (typeof v === "object" && v !== null) {
+    const o = v as Record<string, unknown>;
+    if (o.kind === "node" && typeof o.properties === "object") return o.properties;
+    if (o.kind === "relationship" && typeof o.properties === "object") return { type: o.type, ...(o.properties as object) };
+    return Object.fromEntries(Object.entries(o).map(([k, x]) => [k, plainValue(x)]));
+  }
+  return v;
+}
+
+/** Rows as a TOON table, cut to the row and size limits with a note. */
+export function rowsToToon(columns: string[], rows: Record<string, unknown>[]): string {
+  const plain = rows.slice(0, QUERY_LIMITS.maxRows).map((r) => Object.fromEntries(columns.map((c) => [c, plainValue(r[c])])));
+  let shown = plain.length;
+  let text = toonTable("rows", columns, plain);
+  while (text.length > QUERY_LIMITS.maxChars && shown > 1) {
+    shown = Math.max(1, Math.floor(shown / 2));
+    text = toonTable("rows", columns, plain.slice(0, shown));
+  }
+  if (shown < rows.length) text += `\nnote: showing ${shown} of ${rows.length} rows; narrow the query or add LIMIT`;
+  return text;
+}
+
+export interface KgraphToolDeps {
+  /** The current chat session and its saved ontology, read when the tool runs. */
+  getSession: () => Promise<KgraphSession | null>;
+  mirror: Pick<OntologyMirror, "ensure" | "query">;
+}
+
+export async function executeKgraphTool(name: string, args: unknown, deps: KgraphToolDeps): Promise<string | { error: string }> {
+  const session = await deps.getSession();
+  if (!session?.record || session.record.topics.length === 0) return encodeToon({ result: NO_ONTOLOGY });
+  const record = session.record;
+
+  if (name === SUMMARY_TOOL) return encodeToon({ ontologySummary: summaryData(record) });
+
+  if (name !== QUERY_TOOL) return { error: `Unknown tool: ${name}` };
+  const a = (typeof args === "object" && args !== null ? args : {}) as Record<string, unknown>;
+  const query = typeof a.query === "string" ? a.query.trim() : "";
+  if (!query) return { error: 'Give "query" as one openCypher read statement.' };
+  if (query.length > QUERY_LIMITS.maxQuery) return { error: `The query is longer than ${QUERY_LIMITS.maxQuery} characters.` };
+  const params = typeof a.params === "object" && a.params !== null && !Array.isArray(a.params) ? (a.params as Record<string, unknown>) : {};
+  const write = findWriteClause(query);
+  if (write) return { error: `This tool is read-only: the query contains ${write}.` };
+  try {
+    await deps.mirror.ensure(record, session.title);
+    const result = await deps.mirror.query(query, params);
+    if (result.wrote) return { error: "This tool is read-only: the query changed the graph, so it was undone and refused." };
+    return rowsToToon(result.columns, result.rows);
+  } catch (error) {
+    if (error instanceof MirrorError) return { error: error.message };
+    return { error: `The query failed: ${error instanceof Error ? error.message : "unknown error"}` };
+  }
+}
+
+export const ONTOLOGY_DIRECTIVE =
+  "Teaching directive: before moving to new material, test the learner on the Missed prior topics; use the Cover next topics for closing questions or next steps.";
+
+/** The "Session Ontology Context" block appended to the system prompt, in TOON. */
+export function ontologyContextBlock(record: OntologyRecord): string[] {
+  return ["Session Ontology Context (TOON, from the saved ontology of this chat session):", encodeToon({ ontologySummary: summaryData(record) }), ONTOLOGY_DIRECTIVE];
+}

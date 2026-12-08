@@ -5,6 +5,7 @@ import { buildTranscript } from "./ontology.ts";
 import { validateRecord } from "./record.ts";
 import type { KgraphRuntime } from "./runtime.ts";
 import { clip, topicId } from "./text.ts";
+import { encodeToon } from "./toon.ts";
 import { TOPIC_STATUSES, type OntologyRecord, type PathStep, type SessionSources, type Topic, type TopicStatus } from "./types.ts";
 import { UsageTracker, type StepUsage } from "./usage.ts";
 
@@ -34,15 +35,13 @@ export function fillPathPrompt(template: string): string {
   return template.replaceAll("{{MAX_STEPS}}", String(MAX_PATH_STEPS));
 }
 
-function describeOntology(record: OntologyRecord): string {
+/** The ontology handed to the model, in TOON. */
+export function describeOntology(record: OntologyRecord): string {
   const byId = new Map(record.topics.map((t) => [t.id, t]));
-  const topics = record.topics
-    .map((t) => `- ${t.label} [${t.origin}]${t.status ? ` (${t.status})` : ""}${t.definition ? `: ${t.definition}` : ""}`)
-    .join("\n");
-  const relations = record.relations
-    .map((r) => `- ${byId.get(r.from)?.label ?? r.from} ${r.type} ${byId.get(r.to)?.label ?? r.to}`)
-    .join("\n");
-  return `Topics:\n${topics || "(none)"}\n\nRelations:\n${relations || "(none)"}`;
+  return encodeToon({
+    topics: record.topics.map((t) => ({ label: t.label, origin: t.origin, status: t.status ?? null, definition: t.definition })),
+    relations: record.relations.map((r) => ({ from: byId.get(r.from)?.label ?? r.from, type: r.type, to: byId.get(r.to)?.label ?? r.to })),
+  });
 }
 
 /** Orders steps so that every prerequisite comes before what depends on it. Returns null when there is a cycle. */
@@ -148,7 +147,7 @@ export async function runPathStep({ record, runtime, prompts, signal, readChat =
   }
   signal.throwIfAborted();
   const notes: string[] = [];
-  let prompt = describeOntology(record);
+  let prompt = `Ontology (TOON):\n${describeOntology(record)}`;
   if (readChat && sources) {
     const transcript = buildTranscript(sources);
     if (transcript.truncated) notes.push("The conversation was cut to its newest part for the learning path.");

@@ -33,6 +33,6 @@ export function runStatusText(state: RunState): string {
 
 /** The token line of the Graph header: what the saved runs reported, never an estimate. */
 export function usageLine(usage: { ontology?: StepUsage; path?: StepUsage } | null): string {
-  if (!usage || (!usage.ontology && !usage.path)) return "";
+  if (!usage || (!usage.ontology && !usage.path)) return "Tokens: no run recorded for this session yet.";
   return `Tokens. Ontology: ${formatUsage(usage.ontology)}. Learning path: ${formatUsage(usage.path)}.`;
 }

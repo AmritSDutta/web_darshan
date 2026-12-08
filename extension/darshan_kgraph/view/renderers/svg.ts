@@ -212,7 +212,9 @@ export function createSvgRenderer(host: HTMLElement, handlers: RenderHandlers): 
       svg.setAttribute("viewBox", `${box.minX} ${box.minY} ${box.width} ${box.height}`);
       // At 100% the whole graph fits its box; zooming in makes the drawing larger and the box scrolls.
       svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
-      svg.setAttribute("style", `width:${Math.round(scene.zoom * 100)}%;height:${Math.round(scene.zoom * 100)}%`);
+      // Set through the style object: the extension's CSP (style-src 'self') refuses inline style attributes.
+      (svg as unknown as ElementCSSInlineStyle).style.width = `${Math.round(scene.zoom * 100)}%`;
+      (svg as unknown as ElementCSSInlineStyle).style.height = `${Math.round(scene.zoom * 100)}%`;
       svg.setAttribute("aria-label", scene.view === "path" ? "Learning path graph" : "Ontology graph");
 
       const related = scene.anchorId ? new Set([scene.anchorId, ...neighborIds(model, scene.anchorId)]) : null;

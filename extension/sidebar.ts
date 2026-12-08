@@ -7,8 +7,12 @@ import {
 import { generateTemplateFromSchema } from "./schema.ts";
 import { loadSettings, saveSettings, THEMES, providerReady } from "./storage.ts";
 import { sendPrompt, suggestPrompt } from "./providers.ts";
+import { warnIfStale } from "./build-check.ts";
 import { createSessionStore, type SessionStore } from "./darshan_kgraph/store/session-store.ts";
 import { createTurnRecorder } from "./darshan_kgraph/store/turn-recorder.ts";
+import { createKgraphSidebar } from "./darshan_kgraph/tools/session-context.ts";
+import { ontologyContextBlock } from "./darshan_kgraph/tools/index.ts";
+import { browserEngineLoader } from "./darshan_kgraph/relate/engine.ts";
 import { summarizeSettings, toggleOptionsPage, type OptionsToggleEnv } from "./settings-summary.ts";
 import { renderMarkdown } from "./markdown.ts";
 import { extractPage, pageReadResult, createPageBudget } from "./page-read.ts";
@@ -168,6 +172,15 @@ const turnRecorder = createTurnRecorder({
   onError: (message) => appendChatMessage("error", message),
   // Lets an open options page refresh its Sessions list.
   onSaved: () => sessionsChannel?.postMessage("changed"),
+});
+// Read-only ontology tools for the current chat session (they read IndexedDB; the options page may be closed).
+const kgraph = createKgraphSidebar({
+  getStore: () => (sessionStorePromise ??= createSessionStore().catch((error) => {
+    sessionStorePromise = null;
+    throw error;
+  })),
+  currentSessionId: () => turnRecorder.currentSessionId(),
+  loader: browserEngineLoader,
 });
 let trace: unknown[] = [];
 let lastSuggested = "";
@@ -751,7 +764,9 @@ async function promptAI(): Promise<void> {
     };
     const paused = pauses.isPaused(tab?.id);
     const canReadPage = Boolean(tab?.id && !paused && (!tab.url || /^https?:\/\//i.test(tab.url)));
-    const tools = buildAgentTools({ pageTools: paused ? [] : currentTools, settings, canReadPage });
+    const kgSession = await kgraph.load().catch(() => null);
+    const kgRecord = kgSession?.record && kgSession.record.topics.length > 0 ? kgSession.record : null;
+    const tools = buildAgentTools({ pageTools: paused ? [] : currentTools, settings, canReadPage, hasOntology: kgRecord !== null });
     const res = await sendPrompt({
       settings,
       message: text,
@@ -770,9 +785,11 @@ async function promptAI(): Promise<void> {
           },
           runRead,
           runView,
+          runKgraph: (name: string, inputArgs: unknown) => kgraph.run(name, inputArgs),
           egress,
         }),
       log: logPrompt,
+      systemExtra: kgRecord && settings.kgraphOntologyContext !== false ? ontologyContextBlock(kgRecord) : [],
     });
     if (res?.usage) {
       trace.push({ tokenUsage: res.usage });
@@ -1072,3 +1089,4 @@ document.querySelectorAll(".collapsible-header").forEach((header) => {
     header.nextElementSibling?.classList.toggle("is-hidden");
   });
 });
+void warnIfStale(document, "sidebar.html");

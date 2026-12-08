@@ -60,18 +60,20 @@ The Models section already exists (Settings tab with Test buttons), so it is reu
 - [x] 8.2 Import with 2 MB limit, validation, target session choice, merge.
 - [x] 8.3 Tests: oversize, invalid, mismatched id, merge keeps data.
 
-## PR 9: Optional Annotate and Suggest questions (req 7)
+## PR 9: Optional Annotate and Suggest questions (req 7) (after PR 10; their model input is TOON too)
 - [ ] 9.1 Annotate module and prompt (up to three details per topic).
 - [ ] 9.2 Suggest questions module, reading links off by default, `darshan_kgraph_study:<id>` storage.
 - [ ] 9.3 UI actions, tests. May be dropped from 3.0.0 without affecting later PRs.
 
-## PR 10: Phase 2a, RelateDB mirror and tools (req 10, 11)
-- [ ] 10.1 Add `@relate/relate-wasm`; bundle wasm in `extension/dist`; add `'wasm-unsafe-eval'` to the CSP; update `THIRD_PARTY_NOTICES.md`, `permissions.mdx`, `security.mdx`.
-- [ ] 10.2 `relate/mirror.ts` with lazy `import()`, seed, trap recovery, error envelope.
-- [ ] 10.3 Read-only guard, TOON output, `darshan_kgraph_query`.
-- [ ] 10.4 `darshan_kgraph_ontology_summary`; register both in `tools.ts`, running in the side panel against IndexedDB (works with the options page closed).
-- [ ] 10.5 Optional "Session Ontology Context" system prompt block and its setting.
-- [ ] 10.6 Tests: tools work with no options page; write refusal with tricky strings and comments, trap rebuild, session switch race, no-ontology result.
+## PR 10: Phase 2a, RelateDB mirror and tools (req 10, 11), with the CSP and stale-build bugfix
+- [x] 10.0 Bugfix `.kiro/specs/darshan-kgraph-build-csp/bugfix.md`: no inline style attribute (CSP), stale-build banner, usage placeholder.
+- [x] 10.1 Add `@relate/relate-wasm`; copy the engine into `extension/dist/relate/` (not bundled); add `'wasm-unsafe-eval'` to the CSP; update `THIRD_PARTY_NOTICES.md`, `permissions.mdx`, `security.mdx`.
+- [x] 10.2 `relate/mirror.ts` with lazy `import()`, seed, trap recovery, error envelope.
+- [x] 10.3 Read-only guard, TOON output, `darshan_kgraph_query`.
+- [x] 10.4 `darshan_kgraph_ontology_summary`; register both in `tools.ts`, running in the side panel against IndexedDB (works with the options page closed), offered only when the chat session has an ontology.
+- [x] 10.5 Optional "Session Ontology Context" system prompt block and its setting (Additional Settings).
+- [x] 10.6 Tests on the real engine under Node: write refusal with tricky strings and comments, write undo, trap rebuild, session switch, no-ontology result, TOON.
+- [x] 10.7 TOON for all structured model input (req 11.8): tool results, the context block, the learning path step's ontology, the ontology step's known topics.
 
 ## PR 11: Phase 2b, profiles and past-session search (req 13)
 - [ ] 11.1 `store/profile.ts`: words, weights, top 25, Jaccard.

@@ -73,7 +73,7 @@ async function runToolLoop({ calls, executeTool, log }: { calls: ToolCall[]; exe
   return responses;
 }
 
-async function geminiChat({ settings, message, history, tools, executeTool, log }: SendPromptArgs): Promise<ChatReply> {
+async function geminiChat({ settings, message, history, tools, executeTool, log, systemExtra = [] }: SendPromptArgs): Promise<ChatReply> {
   const model = settings.geminiModel || "gemini-3.8-flash";
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
   // The key travels in a header rather than the URL query, where it could be
@@ -84,7 +84,7 @@ async function geminiChat({ settings, message, history, tools, executeTool, log 
     { role: "user", parts: [{ text: message }] },
   ];
   const bodyBase: Record<string, unknown> = {
-    systemInstruction: { parts: [{ text: systemInstruction() }] },
+    systemInstruction: { parts: [{ text: systemInstruction(systemExtra) }] },
     tools: [{ functionDeclarations: toGeminiDeclarations(tools) }],
   };
 
@@ -154,6 +154,7 @@ async function openaiCompatibleChat({
   tools,
   executeTool,
   log,
+  systemExtra = [],
 }: {
   baseUrl: string;
   apiKey: string;
@@ -163,11 +164,12 @@ async function openaiCompatibleChat({
   tools: WebMcpTool[];
   executeTool: SendPromptArgs["executeTool"];
   log: SendPromptArgs["log"];
+  systemExtra?: string[];
 }) {
   assertSecureBaseUrl(baseUrl);
   const url = `${baseUrl.replace(/\/$/, "")}/chat/completions`;
   const messages: Array<Record<string, unknown>> = [
-    { role: "system", content: systemInstruction() },
+    { role: "system", content: systemInstruction(systemExtra) },
     ...history.map((entry) => ({ ...entry })),
     { role: "user", content: message },
   ];
@@ -296,10 +298,10 @@ export async function suggestPrompt({ settings, tools }: { settings: ExtensionSe
   return data.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("")?.trim() || "";
 }
 
-export async function sendPrompt({ settings, message, history, tools, executeTool, log }: SendPromptArgs): Promise<ChatReply> {
+export async function sendPrompt({ settings, message, history, tools, executeTool, log, systemExtra }: SendPromptArgs): Promise<ChatReply> {
   const provider = settings.provider;
   if (provider === "gemini") {
-    return geminiChat({ settings, message, history, tools, executeTool, log });
+    return geminiChat({ settings, message, history, tools, executeTool, log, systemExtra });
   }
   if (provider === "openai") {
     return openaiCompatibleChat({
@@ -311,6 +313,7 @@ export async function sendPrompt({ settings, message, history, tools, executeToo
       tools,
       executeTool,
       log,
+      systemExtra,
     });
   }
   if (provider === "custom") {
@@ -323,6 +326,7 @@ export async function sendPrompt({ settings, message, history, tools, executeToo
       tools,
       executeTool,
       log,
+      systemExtra,
     });
   }
   throw new Error(`Unknown provider: ${provider}`);

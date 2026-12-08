@@ -64,7 +64,7 @@ The extension uses `markdown-it` (runtime) and `esbuild`, `typescript`, and `chr
 The playground page explains the same loading steps and exposes sample tools for testing.
 
 > [!NOTE]
-> After changing anything in `extension/`, run `npm run build` first — the manifest loads the bundled files from `extension/dist/`. The `extension/` folder holds the TypeScript sources; `extension/dist/` holds the generated bundle.
+> After changing anything in `extension/`, run `npm run build` first — the manifest loads the bundled files from `extension/dist/`. The `extension/` folder holds the TypeScript sources; `extension/dist/` holds the generated bundle. If the options page or side panel shows a banner saying the scripts were not rebuilt, run `npm run build` and reload the extension.
 
 ## Build and run
 

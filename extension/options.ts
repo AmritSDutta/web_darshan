@@ -1,6 +1,7 @@
 import { initGraphSection } from "./darshan_kgraph/options/graph-section.ts";
 import { initSessionsSection } from "./darshan_kgraph/options/sessions-section.ts";
 import { initPageTabs } from "./darshan_kgraph/options/page-tabs.ts";
+import { warnIfStale } from "./build-check.ts";
 import { createSessionStore } from "./darshan_kgraph/store/session-store.ts";
 import {
   loadSettings,
@@ -231,6 +232,8 @@ form.onsubmit = async (event: SubmitEvent) => {
 // --- Saved conversations ---
 const saveConversationsBox = $id("saveConversations") as HTMLInputElement;
 saveConversationsBox.checked = settings.saveConversations !== false;
+const ontologyContextBox = $id("kgraphOntologyContext") as HTMLInputElement;
+ontologyContextBox.checked = settings.kgraphOntologyContext !== false;
 const clearConversationsStatus = $id("clearConversationsStatus") as HTMLElement;
 $id("clearConversationsBtn").onclick = async () => {
   if (!window.confirm("Delete all saved conversations on this device? This cannot be undone.")) return;
@@ -254,7 +257,7 @@ let additionalTimer: ReturnType<typeof setTimeout> | undefined;
 additionalForm.onsubmit = async (event: SubmitEvent) => {
   event.preventDefault();
   clearTimeout(additionalTimer);
-  await saveSettings({ highlightMode: selectedHighlightMode(), saveConversations: saveConversationsBox.checked });
+  await saveSettings({ highlightMode: selectedHighlightMode(), saveConversations: saveConversationsBox.checked, kgraphOntologyContext: ontologyContextBox.checked });
   additionalSaveStatus.textContent = "Saved.";
   additionalTimer = setTimeout(() => {
     additionalSaveStatus.textContent = "";
@@ -349,3 +352,4 @@ if (testConnectionBtn) {
 initSessionsSection(document);
 initGraphSection(document);
 initPageTabs(document);
+void warnIfStale(document, "options.html");
