@@ -54,6 +54,8 @@ export interface ExtensionSettings {
   decisionAsTool: boolean;
   highlightMode: HighlightMode;
   saveConversations: boolean;
+  /** Append the "Session Ontology Context" block to the system prompt when the chat session has an ontology. */
+  kgraphOntologyContext: boolean;
 }
 
 export interface ChatReply {
@@ -79,6 +81,8 @@ export interface SendPromptArgs {
   tools: WebMcpTool[];
   executeTool: (name: string, args: Record<string, unknown>, frameId: number | null) => Promise<unknown>;
   log: (text: string, meta?: Record<string, unknown>) => void;
+  /** Extra system prompt lines (for example the Session Ontology Context). */
+  systemExtra?: string[];
 }
 
 export interface FrameOrigins {

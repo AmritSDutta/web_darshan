@@ -26,4 +26,4 @@ Rules:
   - CAUSES: "from" leads to "to". CONTRASTS_WITH: the two are compared. RELATED_TO: only when no other type fits.
 - A relation has origin "session" when the conversation states it, and "general" when it comes from background knowledge. "evidence" is one sentence that supports it, taken from the conversation when origin is "session".
 - Do not repeat a topic or a relation. Do not relate a topic to itself.
-- Topics already known for this session are listed in the request. Reuse their labels when you mean the same idea.
+- Topics already known for this session are listed in the request in TOON (`knownTopics[N]: a,b,...`). Reuse their labels when you mean the same idea.

@@ -28,3 +28,32 @@ export function summarizeOntology(record: OntologyRecord | null): string {
   lines.push(`Key relations: ${shown.length ? shown.join("; ") : "none"}`);
   return lines.join("\n");
 }
+
+export interface OntologySummaryData {
+  mainTopic: string | null;
+  discussedTopics: string[];
+  covered: string[];
+  missedPrior: string[];
+  coverNext: string[];
+  generalKnowledge: string[];
+  learningPath: { from: string; to: string }[];
+  keyRelations: { from: string; type: string; to: string }[];
+}
+
+/** The summary as data, for TOON. Same content as summarizeOntology. */
+export function summaryData(record: OntologyRecord): OntologySummaryData {
+  const byId = new Map(record.topics.map((t) => [t.id, t]));
+  const label = (id: string) => byId.get(id)?.label ?? id;
+  const labels = (items: Topic[]) => items.map((t) => t.label);
+  const ranked = [...record.relations].sort((a, b) => Number(b.origin === "session") - Number(a.origin === "session"));
+  return {
+    mainTopic: record.mainTopic ? label(record.mainTopic) : null,
+    discussedTopics: labels(record.topics.filter((t) => t.origin === "session")),
+    covered: labels(record.topics.filter((t) => t.status === "covered")),
+    missedPrior: labels(record.topics.filter((t) => t.status === "missed_prior")),
+    coverNext: labels(record.topics.filter((t) => t.status === "cover_next")),
+    generalKnowledge: labels(record.topics.filter((t) => t.origin === "general")),
+    learningPath: (record.path?.steps ?? []).map((s) => ({ from: label(s.from), to: label(s.to) })),
+    keyRelations: ranked.slice(0, MAX_RELATIONS_SHOWN).map((r) => ({ from: label(r.from), type: r.type, to: label(r.to) })),
+  };
+}

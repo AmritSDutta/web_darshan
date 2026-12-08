@@ -39,6 +39,7 @@ const DEFAULTS: ExtensionSettings = {
   decisionAsTool: false,
   highlightMode: "local",
   saveConversations: true,
+  kgraphOntologyContext: true,
 };
 
 export const THEMES = [

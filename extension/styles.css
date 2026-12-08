@@ -1684,3 +1684,6 @@ body.options-body[data-active-tab] .container { padding: 12px 28px 24px; }
 .kg-node:focus-visible .kg-shape { stroke: var(--text); stroke-width: 4; }
 .kg-badge { fill: var(--tone); font: 700 13px ui-sans-serif, system-ui, sans-serif; pointer-events: none; }
 .kg-label { fill: var(--text); font-size: 12px; font-weight: 600; paint-order: stroke; stroke: var(--panel); stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
+
+/* Shown when the HTML is newer than the built scripts (see build-check.ts). */
+.stale-build-banner { margin: 0 0 0.75rem; padding: 0.6rem 0.9rem; border: 1px solid var(--danger); border-radius: 8px; background: color-mix(in srgb, var(--danger) 14%, var(--panel)); color: var(--text); font-size: 0.82rem; font-weight: 600; }

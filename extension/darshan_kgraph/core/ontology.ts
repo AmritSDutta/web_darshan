@@ -12,6 +12,7 @@ import {
 import { emptyRecord, mergeRecords, relationId, validateRecord } from "./record.ts";
 import type { KgraphRuntime } from "./runtime.ts";
 import { clip, fold, topicId } from "./text.ts";
+import { encodeToon } from "./toon.ts";
 import { RELATION_TYPES, type OntologyRecord, type Origin, type Relation, type RelationType, type SessionSources, type Topic } from "./types.ts";
 import { UsageTracker, type StepUsage } from "./usage.ts";
 
@@ -179,8 +180,9 @@ export async function runOntologyStep({ sources, existing, runtime, prompts, sig
   const notes: string[] = [];
   if (transcript.truncated) notes.push(`The conversation is longer than ${ONTOLOGY_CHAR_BUDGET} characters; only the newest part was used.`);
 
-  const knownList = (existing?.topics ?? []).map((t) => `- ${t.label}`).join("\n") || "(none yet)";
-  const prompt = `Topics already known for this session:\n${knownList}\n\nConversation:\n<<<\n${transcript.text}\n>>>`;
+  // Data for the model is TOON.
+  const known = encodeToon({ knownTopics: (existing?.topics ?? []).map((t) => t.label) });
+  const prompt = `Topics already known for this session (TOON):\n${known}\n\nConversation:\n<<<\n${transcript.text}\n>>>`;
 
   const usage = new UsageTracker();
   const result = await runtime.generate({ system: fillPrompt(prompts.ontology), prompt, signal });
