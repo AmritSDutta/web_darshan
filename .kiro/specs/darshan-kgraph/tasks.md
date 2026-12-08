@@ -35,14 +35,15 @@ The Models section already exists (Settings tab with Test buttons), so it is reu
 - [ ] (moved to PR 6) per-provider consent prompt before the first run.
 
 ## PR 6: Sessions list and run controller (req 3, 4, 6.1 to 6.4)
-- [ ] 6.1 `store/session-reader.ts` and `toSources` with budget.
-- [ ] 6.2 Options **Sessions** list, selection, ontology-ready marker, refresh on focus and storage change.
-- [ ] 6.3 `options/run-controller.ts`: Update, progress, cancel, Retry, Retry the learning path, usage display.
-- [ ] 6.4 Per-provider consent prompt (stored as `darshan_kgraph_consent`, a list of confirmed provider ids).
-- [ ] 6.8 Add the **Sessions** and **Graph** tabs as `data-page-tab` panels.
-- [ ] 6.5 Save results by session id; drop late runs for deleted sessions; delete derived data with a session.
-- [ ] 6.6 Keep the Close button at the top of the options page; note that closing cancels a run.
-- [ ] 6.7 Tests: cancel writes nothing, stale session, session not found, retry paths.
+- [x] 6.1 `store/session-reader.ts` returns `SessionSources` (the character budget is applied by the core).
+- [x] 6.2 Options **Sessions** list, selection, ontology-ready marker, refresh on focus and storage change.
+- [x] 6.3 `options/run-controller.ts`: Update, progress, cancel, Retry, Retry the learning path, usage display.
+- [x] 6.4 Per-provider consent prompt (stored as `darshan_kgraph_consent`, a list of confirmed provider ids).
+- [x] 6.8 Add the **Sessions** tab as a `data-page-tab` panel (the Graph tab comes in PR 7).
+- [x] 6.9 Delete session button and a `BroadcastChannel` so an open options page refreshes when the side panel saves a turn.
+- [x] 6.5 Save results by session id; drop late runs for deleted sessions; delete derived data with a session.
+- [x] 6.6 Keep the Close button at the top of the options page; note that closing cancels a run.
+- [x] 6.7 Tests: cancel writes nothing, stale session, session not found, retry paths.
 
 ## PR 7: Graph view (req 5, 9.1)
 - [ ] 7.1 `view/registry.ts` for layouts, renderers, features.

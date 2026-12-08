@@ -1,3 +1,4 @@
+import { initSessionsSection } from "./darshan_kgraph/options/sessions-section.ts";
 import { initPageTabs } from "./darshan_kgraph/options/page-tabs.ts";
 import { createSessionStore } from "./darshan_kgraph/store/session-store.ts";
 import {
@@ -344,4 +345,5 @@ if (testConnectionBtn) {
   };
 }
 
+initSessionsSection(document);
 initPageTabs(document);

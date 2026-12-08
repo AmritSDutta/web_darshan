@@ -1,4 +1,16 @@
-import { META_STORE, TURNS_BY_SESSION, TURNS_STORE, openSessionsDb, reqDone, txDone } from "./db.ts";
+import {
+  META_STORE,
+  ONTOLOGY_KEY_PREFIX,
+  SESSION_META_PREFIX,
+  TURNS_BY_SESSION,
+  TURNS_STORE,
+  USAGE_KEY_PREFIX,
+  openSessionsDb,
+  reqDone,
+  txDone,
+} from "./db.ts";
+import { createReaderApi, type ReaderApi } from "./session-reader.ts";
+import { createResultsApi, type ResultsApi } from "./results-store.ts";
 
 export interface SessionTurn {
   id: string;
@@ -17,11 +29,11 @@ export interface SessionSummary {
   turnCount: number;
 }
 
-export const SESSION_META_PREFIX = "session:";
+export { SESSION_META_PREFIX };
 // Keys written next to a session by later features. They are removed with the session.
 export const DERIVED_KEY_PREFIXES = [
-  "darshan_kgraph_ontology:",
-  "darshan_kgraph_usage:",
+  ONTOLOGY_KEY_PREFIX,
+  USAGE_KEY_PREFIX,
   "darshan_kgraph_study:",
   "darshan_kgraph_profile:",
 ] as const;
@@ -42,7 +54,7 @@ export function newSessionId(): string {
   return crypto.randomUUID();
 }
 
-export interface SessionStore {
+export interface SessionStore extends ReaderApi, ResultsApi {
   appendTurn(input: { sessionId: string; userPrompt?: string; agentMessage?: string }): Promise<SessionTurn>;
   listSessions(): Promise<SessionSummary[]>;
   deleteSession(sessionId: string): Promise<void>;
@@ -54,6 +66,8 @@ export async function createSessionStore(factory?: IDBFactory, now: () => number
   const db = await openSessionsDb(factory);
 
   return {
+    ...createReaderApi(db),
+    ...createResultsApi(db),
     async appendTurn({ sessionId, userPrompt, agentMessage }) {
       const tx = db.transaction([TURNS_STORE, META_STORE], "readwrite");
       const done = txDone(tx);

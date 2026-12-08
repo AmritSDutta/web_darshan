@@ -158,6 +158,7 @@ let history: ChatHistoryEntry[] = [];
 let historyTabId: number | null = null;
 // Saved conversations (Phase 0 of darshan_kgraph). A new chat starts a new session.
 let sessionStorePromise: Promise<SessionStore> | null = null;
+const sessionsChannel = typeof BroadcastChannel === "function" ? new BroadcastChannel("darshan_sessions") : null;
 const turnRecorder = createTurnRecorder({
   getStore: () => (sessionStorePromise ??= createSessionStore().catch((error) => {
     sessionStorePromise = null;
@@ -165,6 +166,8 @@ const turnRecorder = createTurnRecorder({
   })),
   isEnabled: () => settings.saveConversations !== false,
   onError: (message) => appendChatMessage("error", message),
+  // Lets an open options page refresh its Sessions list.
+  onSaved: () => sessionsChannel?.postMessage("changed"),
 });
 let trace: unknown[] = [];
 let lastSuggested = "";

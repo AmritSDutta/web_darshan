@@ -7,7 +7,7 @@ description: How the extension turns a saved conversation into an ontology and a
 
 The `darshan_kgraph` core turns one saved conversation (a **session**) into an **ontology**: topics and typed relations between them. A later step adds a **learning path**. The core lives in `extension/darshan_kgraph/core/`, imports nothing from the chat or provider code, and never reads keys, storage or the clock. The host passes a runtime.
 
-> The ontology step, the learning path step and the record format are available now. The options page and the graph arrive in later pull requests of the 3.0.0 line (see `.kiro/specs/darshan-kgraph/tasks.md`).
+> The ontology step, the learning path step, the record format and the **Sessions** tab of the options page (list, Update, Cancel, Retry) are available. The graph arrives in a later pull request of the 3.0.0 line (see `.kiro/specs/darshan-kgraph/tasks.md`).
 
 ## The model proposes, code verifies
 
@@ -91,3 +91,14 @@ Usage is summed per step only from what providers report. A step with no reporte
 ## Prompts
 
 Prompts (`ontology.md`, `learning-path.md`) are Markdown files in `extension/darshan_kgraph/prompts/`. The build bundles them as text and `prompts.ts` exports them. The conversation goes into the user prompt between `<<<` and `>>>` markers and the system prompt tells the model to treat it as data.
+
+## Running it: the Sessions tab
+
+Open the options page (the gear in the side panel) and choose the **Sessions** tab. It lists saved sessions, newest first, with an "Ontology ready" marker. Select one and press **Update**:
+
+1. The first time, the page asks you to confirm that the session's conversation is sent to your language model provider. It asks once per provider.
+2. Step 1 builds the ontology and saves it at once. Step 2 builds the learning path. The option "Learning path also reads the chat" controls whether step 2 sees the conversation.
+3. **Cancel** stops the run and writes nothing for the step in progress. A failed ontology step offers **Retry**. A failed learning path step keeps the ontology and offers **Retry the learning path**.
+4. Each step shows its language model calls and tokens, or "not reported" when the provider sends no usage.
+
+The run lives in the options page, so keep it open. Closing it cancels the run. A result is saved under the session it was started for, even if you select another session meanwhile, and it is dropped if that session was deleted.

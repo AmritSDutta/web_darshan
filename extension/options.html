@@ -258,6 +258,32 @@
         By using WebMCP Darshan, you accept the <a href="terms.html" target="_blank" rel="noopener noreferrer">Terms of Service</a> &amp; <a href="privacy.html" target="_blank" rel="noopener noreferrer">Privacy Policy</a>. Words sent to dictionary look-ups go to api.dictionaryapi.dev and expressions to api.mathjs.org. AI outputs and tool executions are probabilistic; users bear sole responsibility for approving page mutations.
       </div>
       </section>
+
+      <!-- Sessions: saved conversations, build the ontology and learning path -->
+      <section id="page-sessions" class="page-tabpanel" role="tabpanel" data-page-tab="Sessions" hidden>
+        <h2>Saved sessions</h2>
+        <p class="field-hint">Conversations saved on this device (turn this on or off in Settings, Saved conversations). Pick one to build its ontology and learning path.</p>
+        <p id="sessionsEmpty" class="field-hint" hidden>No saved sessions yet. Chat in the side panel, then come back here.</p>
+        <ul id="sessionList" class="session-list" role="listbox" aria-label="Saved sessions"></ul>
+
+        <div id="sessionActions" class="settings-section" hidden>
+          <h3 id="sessionSelectedTitle"></h3>
+          <label class="check">
+            <input type="checkbox" id="pathReadsChat" />
+            Learning path also reads the chat
+          </label>
+          <div class="button-row">
+            <button type="button" id="runUpdateBtn">Update</button>
+            <button type="button" id="runCancelBtn" class="secondary" hidden>Cancel</button>
+            <button type="button" id="runRetryBtn" class="secondary" hidden></button>
+            <button type="button" id="deleteSessionBtn" class="secondary">Delete session</button>
+          </div>
+          <p id="runStatus" role="status" aria-live="polite"></p>
+          <ul id="runNotes" class="field-hint run-notes"></ul>
+          <p id="runUsage" class="field-hint"></p>
+          <p class="field-hint">Keep this page open during a run. Closing it cancels the run.</p>
+        </div>
+      </section>
     </div>
     <script type="module" src="dist/options.js"></script>
   </body>
