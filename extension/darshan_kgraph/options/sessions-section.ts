@@ -5,6 +5,7 @@ import { createSessionStore, type SessionStore, type SessionSummary } from "../s
 import { loadSettings } from "../../storage.ts";
 import { consentMessage, loadConfirmed, needsConsent, saveConfirmed, withConsent } from "./consent.ts";
 import { formatUsage, runStatusText, sessionRow } from "./format.ts";
+import { exportFileName, MAX_IMPORT_BYTES, parseRecordFile, planImport, recordToJson } from "../store/record-file.ts";
 import { optionsBus } from "./bus.ts";
 import { RunController, type RunState } from "./run-controller.ts";
 
@@ -30,6 +31,9 @@ export function initSessionsSection(doc: Document): void {
   const status = must(doc, "runStatus");
   const notes = must(doc, "runNotes");
   const usageLine = must(doc, "runUsage");
+  const exportBtn = must<HTMLButtonElement>(doc, "exportOntologyBtn");
+  const importBtn = must<HTMLButtonElement>(doc, "importOntologyBtn");
+  const importFile = must<HTMLInputElement>(doc, "importOntologyFile");
 
   let storePromise: Promise<SessionStore> | null = null;
   const getStore = () => (storePromise ??= createSessionStore().catch((e) => ((storePromise = null), Promise.reject(e))));
@@ -49,6 +53,12 @@ export function initSessionsSection(doc: Document): void {
   let selectedId: string | null = null;
   let storedUsage: Awaited<ReturnType<SessionStore["loadUsage"]>> = null;
   let savedProblem = "";
+  // Result of the last Export or Import, kept until another session is picked.
+  let notice = "";
+  const say = (text: string) => {
+    notice = text;
+    status.textContent = text;
+  };
 
   const channel = typeof BroadcastChannel === "function" ? new BroadcastChannel(SESSIONS_CHANNEL) : null;
 
@@ -99,6 +109,8 @@ export function initSessionsSection(doc: Document): void {
     title.textContent = summary ? summary.title || "(no title)" : "";
     updateBtn.disabled = running;
     deleteBtn.disabled = false;
+    exportBtn.disabled = running || selectedId === null || !ready.has(selectedId);
+    importBtn.disabled = running || selectedId === null;
     cancelBtn.hidden = !running;
     retryBtn.hidden = !(mine && state.phase === "failed" && state.failedStep !== null);
     retryBtn.textContent = state.failedStep === "path" ? "Retry the learning path" : "Retry";
@@ -108,7 +120,7 @@ export function initSessionsSection(doc: Document): void {
     } else if (mine && state.phase !== "idle") {
       status.textContent = runStatusText(state);
     } else {
-      status.textContent = savedProblem;
+      status.textContent = savedProblem || notice;
     }
 
     notes.replaceChildren();
@@ -150,6 +162,7 @@ export function initSessionsSection(doc: Document): void {
   }
 
   async function select(id: string) {
+    if (id !== selectedId) notice = "";
     selectedId = id;
     optionsBus.setActive(id);
     renderList();
@@ -204,6 +217,85 @@ export function initSessionsSection(doc: Document): void {
     savedProblem = "";
     optionsBus.setActive(null);
     await refresh();
+  });
+
+  exportBtn.addEventListener("click", async () => {
+    if (!selectedId) return;
+    try {
+      const saved = await (await getStore()).loadOntology(selectedId);
+      if (!saved) {
+        say("This session has no ontology to export yet.");
+        return;
+      }
+      if (!saved.ok) {
+        say(`The saved ontology is invalid and cannot be exported: ${saved.reason}`);
+        return;
+      }
+      const title = sessions.find((s) => s.sessionId === selectedId)?.title ?? "";
+      const blob = new Blob([recordToJson(saved.record)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = doc.createElement("a");
+      a.href = url;
+      a.download = exportFileName(title);
+      doc.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      say("Exported.");
+    } catch (error) {
+      say(`Could not export: ${error instanceof Error ? error.message : "error"}`);
+    }
+  });
+
+  importBtn.addEventListener("click", () => {
+    importFile.value = "";
+    importFile.click();
+  });
+
+  importFile.addEventListener("change", async () => {
+    const file = importFile.files?.[0];
+    const id = selectedId;
+    if (!file || !id) return;
+    if (file.size > MAX_IMPORT_BYTES) {
+      say("Not imported: the file is larger than 2 MB.");
+      return;
+    }
+    const parsed = parseRecordFile(await file.text(), file.size);
+    if (!parsed.ok) {
+      say(`Not imported: ${parsed.reason}`);
+      return;
+    }
+    const target = sessions.find((s) => s.sessionId === id);
+    if (parsed.record.sessionId !== id) {
+      const source = sessions.find((s) => s.sessionId === parsed.record.sessionId);
+      const from = source ? `the session "${source.title || "(no title)"}"` : "another session";
+      if (!window.confirm(`This file was exported from ${from}. Import it into the selected session "${target?.title || "(no title)"}"? Nothing already saved there is removed.`)) {
+        say("Import cancelled.");
+        return;
+      }
+    }
+    try {
+      const store = await getStore();
+      const existing = await store.loadOntology(id);
+      if (existing && !existing.ok) {
+        say(`Not imported: the saved ontology of this session is invalid and is left as it is (${existing.reason}).`);
+        return;
+      }
+      const plan = planImport(parsed.record, id, existing?.ok ? existing.record : null);
+      if (!plan.ok) {
+        say(`Not imported: ${plan.reason}`);
+        return;
+      }
+      if (!(await store.saveRun(id, { record: plan.record }))) {
+        say("Not imported: the session was deleted.");
+        return;
+      }
+      say(`Imported: ${plan.addedTopics} new ${plan.addedTopics === 1 ? "topic" : "topics"} and ${plan.addedRelations} new ${plan.addedRelations === 1 ? "relation" : "relations"}. Nothing was removed.`);
+      await refresh();
+      optionsBus.notifyResults(id);
+    } catch (error) {
+      say(`Could not import: ${error instanceof Error ? error.message : "storage error"}`);
+    }
   });
 
   // Keep the list current: when the page is shown again, when another page saves a turn, and at the end of a run.

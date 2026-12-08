@@ -1515,12 +1515,26 @@ body.doc-body {
 }
 .kg-root[hidden] { display: none; }
 
-/* The Graph tab uses the full width of the window. */
-body.options-body[data-active-tab="graph"] { max-width: none; }
-body.options-body[data-active-tab="graph"] .container { padding: 12px 28px 24px; }
+/* Every tab of the options page uses the full width of the window. */
+body.options-body[data-active-tab] { max-width: none; }
+body.options-body[data-active-tab] .container { padding: 12px 28px 24px; }
+/* Settings: the page is full width, but single fields stay a readable length. */
+#page-settings input:not([type="checkbox"]):not([type="radio"]),
+#page-settings select,
+#page-settings .input-with-button,
+#page-settings .field-hint { max-width: 760px; }
+#page-settings .input-with-button input { max-width: none; }
+/* Sessions: list on the left, the selected session's actions on the right. */
+@media (min-width: 1000px) {
+  #page-sessions:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 480px); column-gap: 1.5rem; align-items: start; }
+  #page-sessions > h2, #page-sessions > p { grid-column: 1 / -1; }
+  #page-sessions > .session-list { grid-column: 1; }
+  #page-sessions > #sessionActions { grid-column: 2; position: sticky; top: 12px; margin-top: 0; padding: 1rem 1.1rem; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: var(--card-border-glow, none); }
+}
 
-.kg-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.kg-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 0.25rem 1.5rem; }
 .kg-head h2 { margin: 0; font-size: 1.15rem; }
+.kg-usage { margin: 0; font-size: 0.74rem; color: var(--muted); }
 
 /* Toolbar: every group is a caption over one row of controls of the same height. */
 .kg-toolbar {
@@ -1569,8 +1583,9 @@ body.options-body[data-active-tab="graph"] .container { padding: 12px 28px 24px;
 /* Graph and side panel. */
 .kg-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); gap: 1rem; align-items: stretch; }
 @media (max-width: 960px) { .kg-main { grid-template-columns: minmax(0, 1fr); } }
+.kg-frame { position: relative; min-width: 0; }
 .kg-host {
-  height: clamp(440px, calc(100vh - 330px), 900px);
+  height: clamp(440px, calc(100vh - 300px), 900px);
   overflow: auto;
   border: 1px solid var(--line);
   border-radius: 14px;
@@ -1581,7 +1596,7 @@ body.options-body[data-active-tab="graph"] .container { padding: 12px 28px 24px;
     radial-gradient(color-mix(in srgb, var(--muted) 22%, transparent) 1px, transparent 1.2px);
   background-size: 100% 100%, 22px 22px;
 }
-.kg-panel { display: flex; flex-direction: column; height: clamp(440px, calc(100vh - 330px), 900px); border: 1px solid var(--line); border-radius: 14px; background: var(--panel); box-shadow: var(--card-border-glow, none); overflow: hidden; }
+.kg-panel { display: flex; flex-direction: column; height: clamp(440px, calc(100vh - 300px), 900px); border: 1px solid var(--line); border-radius: 14px; background: var(--panel); box-shadow: var(--card-border-glow, none); overflow: hidden; }
 @media (max-width: 960px) { .kg-panel { height: auto; max-height: 70vh; } }
 .kg-tabs { display: flex; gap: 0.25rem; padding: 0.4rem 0.6rem 0; border-bottom: 1px solid var(--line); background: var(--panel-subtle); }
 .kg-root .kg-tab { background: transparent; border: none; border-bottom: 2px solid transparent; border-radius: 0; padding: 0.45rem 0.75rem; cursor: pointer; font: inherit; font-size: 0.85rem; font-weight: 600; color: var(--muted); box-shadow: none; }
@@ -1630,14 +1645,25 @@ body.options-body[data-active-tab="graph"] .container { padding: 12px 28px 24px;
 .kg-swatch-missed_prior { color: var(--kg-missed); border-color: var(--kg-missed); background: color-mix(in srgb, var(--kg-missed) var(--kg-fill-mix), var(--panel)); }
 .kg-swatch-cover_next { color: var(--kg-next); border-color: var(--kg-next); background: color-mix(in srgb, var(--kg-next) var(--kg-fill-mix), var(--panel)); }
 
-.kg-expanded { position: fixed; inset: 0; z-index: 1000; background: var(--bg); padding: 1rem 1.5rem; overflow: auto; }
-.kg-expanded .kg-host, .kg-expanded .kg-panel { height: calc(100vh - 15rem); }
+/* Zoom and Expand float inside the graph box. */
+.kg-overlay { position: absolute; top: 10px; right: 10px; z-index: 2; display: flex; gap: 0.4rem; align-items: center; padding: 4px; border-radius: 10px; background: color-mix(in srgb, var(--panel) 85%, transparent); border: 1px solid var(--line); backdrop-filter: blur(4px); }
+.kg-overlay .kg-seg { height: 28px; }
+.kg-root .kg-overlay-btn { height: 28px; padding: 0 0.75rem; font-size: 0.78rem; border-radius: 8px; }
+/* Expand: only the graph box fills the window. */
+.kg-frame.kg-expanded { position: fixed; inset: 0; z-index: 1000; padding: 12px; background: var(--bg); }
+.kg-frame.kg-expanded .kg-host { height: 100%; }
+.kg-frame.kg-expanded .kg-overlay { top: 22px; right: 22px; }
 
 /* SVG drawing */
 .kg-svg { display: block; max-width: none; font-family: inherit; }
 .kg-edge { stroke: var(--muted); opacity: 0.75; transition: opacity 0.15s ease, stroke 0.15s ease; }
 .kg-edge-general { opacity: 0.55; }
 .kg-edge-lit, .kg-edge-leads_to { stroke: var(--accent); opacity: 1; }
+/* Hovering a relation highlights it and shows its name at the middle of the line. */
+.kg-edge-hit { stroke: transparent; pointer-events: stroke; cursor: help; }
+.kg-edge-label { opacity: 0; fill: var(--text); font-size: 11px; font-weight: 700; paint-order: stroke; stroke: var(--panel); stroke-width: 4px; stroke-linejoin: round; pointer-events: none; transition: opacity 0.12s ease; }
+.kg-edge-g:hover .kg-edge { stroke: var(--accent); opacity: 1; }
+.kg-edge-g:hover .kg-edge-label, .kg-edge-g-lit .kg-edge-label { opacity: 1; }
 .kg-marker-base .kg-marker-fill { fill: var(--muted); }
 .kg-marker-accent .kg-marker-fill { fill: var(--accent); }
 .kg-marker-base .kg-marker-hollow { fill: var(--panel); stroke: var(--muted); stroke-width: 1.4; }

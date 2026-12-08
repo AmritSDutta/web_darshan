@@ -6,7 +6,7 @@ import { EDGE_STYLES, STATUS_INFO } from "../view/styles.ts";
 import type { Filters, GraphRenderer, Scene, ViewKind } from "../view/types.ts";
 import { nextTabIndex } from "./page-tabs.ts";
 import { optionsBus } from "./bus.ts";
-import { runStatusText } from "./format.ts";
+import { runStatusText, usageLine } from "./format.ts";
 import { createSessionStore, type SessionStore } from "../store/session-store.ts";
 import { RELATION_TYPES, TOPIC_STATUSES, type OntologyRecord, type RelationType, type TopicStatus } from "../core/types.ts";
 
@@ -28,6 +28,8 @@ export function initGraphSection(doc: Document): void {
   const card = must(doc, "graphCard");
   const titleEl = must(doc, "graphTitle");
   const expandBtn = must<HTMLButtonElement>(doc, "graphExpandBtn");
+  const frame = must(doc, "graphFrame");
+  const usageEl = must(doc, "graphUsage");
   const layoutBox = must(doc, "graphLayout");
   const rendererBox = must(doc, "graphRenderer");
   const featuresBox = must(doc, "graphFeatures");
@@ -355,6 +357,7 @@ export function initGraphSection(doc: Document): void {
     const id = optionsBus.active();
     record = null;
     problem = "";
+    usageEl.textContent = "";
     if (!id) {
       empty.hidden = false;
       card.hidden = true;
@@ -363,8 +366,9 @@ export function initGraphSection(doc: Document): void {
     empty.hidden = true;
     try {
       const store = await getStore();
-      const [saved, sessions] = await Promise.all([store.loadOntology(id), store.listSessions()]);
+      const [saved, sessions, usage] = await Promise.all([store.loadOntology(id), store.listSessions(), store.loadUsage(id)]);
       if (optionsBus.active() !== id) return; // another session was picked meanwhile
+      usageEl.textContent = usageLine(usage);
       titleEl.textContent = sessions.find((s) => s.sessionId === id)?.title || "Session";
       card.hidden = false;
       if (saved && saved.ok) {
@@ -413,14 +417,15 @@ export function initGraphSection(doc: Document): void {
   zoomOut.addEventListener("click", () => ((zoomIndex = Math.max(0, zoomIndex - 1)), draw()));
   zoomReset.addEventListener("click", () => ((zoomIndex = ZOOM_STEPS.indexOf(1)), draw()));
 
+  // Expand enlarges only the graph box; its zoom and Exit controls stay inside it.
   const setExpanded = (on: boolean) => {
-    card.classList.toggle("kg-expanded", on);
+    frame.classList.toggle("kg-expanded", on);
     expandBtn.textContent = on ? "Exit" : "Expand";
     expandBtn.setAttribute("aria-pressed", String(on));
   };
-  expandBtn.addEventListener("click", () => setExpanded(!card.classList.contains("kg-expanded")));
+  expandBtn.addEventListener("click", () => setExpanded(!frame.classList.contains("kg-expanded")));
   doc.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && card.classList.contains("kg-expanded")) setExpanded(false);
+    if (e.key === "Escape" && frame.classList.contains("kg-expanded")) setExpanded(false);
   });
 
   panelTabs.forEach(({ tab }, i) => {

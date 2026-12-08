@@ -7,7 +7,7 @@ description: How the extension turns a saved conversation into an ontology and a
 
 The `darshan_kgraph` core turns one saved conversation (a **session**) into an **ontology**: topics and typed relations between them. A later step adds a **learning path**. The core lives in `extension/darshan_kgraph/core/`, imports nothing from the chat or provider code, and never reads keys, storage or the clock. The host passes a runtime.
 
-> The ontology step, the learning path step, the record format, and the **Sessions** and **Graph** tabs of the options page are available. Export, import and the later phases arrive in further pull requests of the 3.0.0 line (see `.kiro/specs/darshan-kgraph/tasks.md`).
+> The ontology step, the learning path step, the record format, the **Sessions** and **Graph** tabs and Export and Import are available. The later phases arrive in further pull requests of the 3.0.0 line (see `.kiro/specs/darshan-kgraph/tasks.md`).
 
 ## The model proposes, code verifies
 
@@ -105,13 +105,19 @@ The run lives in the options page, so keep it open. Closing it cancels the run. 
 
 ## The Graph tab
 
-The **Graph** tab draws the session picked on the Sessions tab and uses the full width of the window. Its toolbar groups View, Layout, Renderer, Options and Zoom, each a caption over one row of controls. At 100% the whole graph fits its box; zooming in enlarges it and the box scrolls. Colours follow the selected theme (accent for highlighted relations and the learning path, the theme's panel and text colours), and the relations of the selected topic are highlighted.
+The **Graph** tab draws the session picked on the Sessions tab and uses the full width of the window. The header shows the session title and the tokens the saved runs used. The toolbar groups View, Layout, Renderer and Options. Zoom and **Expand** sit inside the graph box, top right: at 100% the whole graph fits the box, zooming in enlarges it and the box scrolls, and Expand makes only the graph box fill the window (Exit or Escape returns). Hovering a relation highlights it and shows its name; the relations of the selected topic show their names too. Colours follow the selected theme (accent for highlighted relations and the learning path, the theme's panel and text colours), and the relations of the selected topic are highlighted.
 
 - **Ontology view** (the default, also whenever the page opens or the session changes) shows every topic and relation. **Learning path view** shows the topics that have a status and the "leads to" steps, from prerequisite to dependent. With no learning path yet it offers **Generate learning path**; with no ontology yet it offers **Analyze**.
 - **Layout** (Rings, Force) and **Renderer** (SVG) come from registries, so a new layout or renderer appears without a change to the page. Both layouts are deterministic: the same record gives the same picture. The options **Interactive**, **Learning path colours** and **Show shortcuts**, the layout and the renderer are remembered in `chrome.storage.local` (`darshan_kgraph_view_layout`, `darshan_kgraph_view_renderer`, `darshan_kgraph_view_features`); an id that is no longer registered falls back to the default.
-- **Filters** hide topics by origin and status and relations by type. **Zoom** and **Expand** (Escape or Exit returns) keep the selection.
+- **Filters** hide topics by origin and status and relations by type. Zoom and Expand keep the selection.
 - The side panel has **Details** (definition, status, whether the learning path added the topic, relations with their evidence), **Topics** and **Glossary**.
 
 Meaning never depends on colour alone. Session topics are circles and general knowledge topics are rounded squares; statuses carry a letter (C covered, M missed prior, N cover next); each relation type has its own line pattern, width and end marker, shown in the legend. Text from the conversation or the model is always drawn as plain text.
 
 Keyboard: Tab moves into the graph (one tab stop), the arrow keys move between topics, Enter focuses a topic's relations so the arrows move between related topics, Space selects and opens Details, and Escape clears the focus.
+
+## Export and Import
+
+On the Sessions tab, **Export ontology** saves the selected session's record as `darshan_kgraph_ontology_<title>_<date>.json`. The file is rebuilt from the validated record fields only, so it holds no keys and no conversation beyond the sentences already in the ontology.
+
+**Import ontology…** reads such a file (at most 2 MB), checks it with the same validation as saved records, and merges it into the selected session with the core merge: nothing already saved is removed, a session topic stays a session topic, and statuses and the learning path are kept. A file from another session asks for confirmation before it is moved into the selected one. An import that would break the limits (30 topics, 150 relations) is refused with the reason, and a session whose saved ontology is invalid is left as it is. The record format is the same `OntologyRecord` (version 1) that bAssistant uses, so records can move between the two products.

@@ -278,6 +278,12 @@
             <button type="button" id="runRetryBtn" class="secondary" hidden></button>
             <button type="button" id="deleteSessionBtn" class="secondary">Delete session</button>
           </div>
+          <div class="button-row">
+            <button type="button" id="exportOntologyBtn" class="secondary small-btn">Export ontology</button>
+            <button type="button" id="importOntologyBtn" class="secondary small-btn">Import ontology…</button>
+            <input type="file" id="importOntologyFile" accept=".json,application/json" hidden />
+          </div>
+          <p class="field-hint">Export saves this session's ontology and learning path as a JSON file (no keys and no conversation beyond the sentences in the ontology). Import merges such a file (up to 2 MB) into this session; nothing already saved is removed.</p>
           <p id="runStatus" role="status" aria-live="polite"></p>
           <ul id="runNotes" class="field-hint run-notes"></ul>
           <p id="runUsage" class="field-hint"></p>
@@ -291,7 +297,7 @@
         <div id="graphCard" class="kg-root" hidden>
           <div class="kg-head">
             <h2 id="graphTitle"></h2>
-            <button type="button" id="graphExpandBtn" class="kg-ghost-btn" aria-pressed="false">Expand</button>
+            <p id="graphUsage" class="kg-usage"></p>
           </div>
           <div class="kg-toolbar">
             <div class="kg-control" role="radiogroup" aria-labelledby="kgcap-view">
@@ -313,14 +319,6 @@
               <span id="kgcap-options" class="kg-caption">Options</span>
               <div id="graphFeatures" class="kg-chips"></div>
             </div>
-            <div class="kg-control" role="group" aria-labelledby="kgcap-zoom">
-              <span id="kgcap-zoom" class="kg-caption">Zoom</span>
-              <div class="kg-seg kg-seg-buttons">
-                <button type="button" id="graphZoomOut" class="kg-seg-btn" aria-label="Zoom out">&minus;</button>
-                <button type="button" id="graphZoomReset" class="kg-seg-btn" aria-label="Reset zoom">100%</button>
-                <button type="button" id="graphZoomIn" class="kg-seg-btn" aria-label="Zoom in">+</button>
-              </div>
-            </div>
           </div>
           <details class="kg-filters">
             <summary>Filters</summary>
@@ -332,7 +330,17 @@
             <button type="button" id="graphActionBtn" hidden></button>
           </div>
           <div class="kg-main">
-            <div id="graphHost" class="kg-host"></div>
+            <div id="graphFrame" class="kg-frame">
+              <div id="graphHost" class="kg-host"></div>
+              <div class="kg-overlay" role="group" aria-label="Graph view controls">
+                <div class="kg-seg kg-seg-buttons" role="group" aria-label="Zoom">
+                  <button type="button" id="graphZoomOut" class="kg-seg-btn" aria-label="Zoom out">&minus;</button>
+                  <button type="button" id="graphZoomReset" class="kg-seg-btn" aria-label="Reset zoom">100%</button>
+                  <button type="button" id="graphZoomIn" class="kg-seg-btn" aria-label="Zoom in">+</button>
+                </div>
+                <button type="button" id="graphExpandBtn" class="kg-overlay-btn" aria-pressed="false">Expand</button>
+              </div>
+            </div>
             <aside class="kg-panel" aria-label="Topic panel">
               <div class="kg-tabs" role="tablist" aria-label="Topic panel">
                 <button type="button" id="kgtab-details" class="kg-tab" role="tab" aria-selected="true" aria-controls="kgpanel-details">Details</button>
