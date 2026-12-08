@@ -126,3 +126,6 @@ The Models section already exists (Settings tab with Test buttons), so it is reu
 - [x] 18.1 `.kiro/specs/release-branch-sync/bugfix.md`: CI fixtures over 750 characters; maintainer commits `8aeaca1`, `7f055f1`, `624a257`, `0592880` recorded; memory-tab spec follows the code.
 - [x] 18.2 `.kiro/specs/unknown-unknowns/requirements.md`: unknown unknowns in the same learning path call, guardrails, decision-model cohesion gate with fallback, graph cue and why, Suggest questions as a self-check.
 - [x] 18.3 Deterministic Kahn order (`core/order.ts`) and 1..N numbering in the Learning path view (`pathNumbers`, step tags, `aria-label`, Details).
+
+## PR 19: Review findings on unknown unknowns and the 1..N order (bugfix)
+- [x] 19.1 `.kiro/specs/unknown-unknowns-review/bugfix.md`: the cohesion gate asks only about candidates code would keep and drops the unchecked ones; `decide` forwards the signal and returns token usage; cohesion question fields framed as untrusted TOON data; every topic in the Learning path view is numbered.

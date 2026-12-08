@@ -141,14 +141,18 @@ export function createSearch(settings: ExtensionSettings): ((query: string, sign
  * the learning path's cohesion gate for unknown unknowns. Only the question (topic labels and one sentence) is
  * sent, never the conversation.
  */
-export function createDecide(settings: ExtensionSettings): ((q: TypedQuestion, signal: AbortSignal) => Promise<{ answer: TypedAnswer }>) | undefined {
+export function createDecide(settings: ExtensionSettings): ((q: TypedQuestion, signal: AbortSignal) => Promise<{ answer: TypedAnswer; usage?: TokenUsage }>) | undefined {
   if (settings.decisionProvider === "none" || !decisionReady(settings)) return undefined;
   return async (q, signal) => {
     signal.throwIfAborted();
     const options = (q.options ?? []).map((value) => ({ value, description: value }));
-    const result = await decideWith({ settings, state: q.prompt, question: { type: "choice", instructions: "Pick the option that fits.", options } });
+    // The signal goes to the request itself, so Cancel stops a decision call in flight.
+    const result = await decideWith({ settings, state: q.prompt, question: { type: "choice", instructions: "Pick the option that fits.", options }, signal });
     signal.throwIfAborted();
-    return { answer: { answer: String(result.value), ...(typeof result.confidence === "number" ? { confidence: result.confidence } : {}) } };
+    return {
+      answer: { answer: String(result.value), ...(typeof result.confidence === "number" ? { confidence: result.confidence } : {}) },
+      ...(result.usage ? { usage: result.usage } : {}),
+    };
   };
 }
 

@@ -1,8 +1,8 @@
 // Jev adapter: TypeSafe's official System One API, POST https://api.typesafe.ai/v1/systemone.
 
 import { requestJson } from "../web/http.ts";
-import { MAX_JEV_STATE_CHARS, legendFor, validateState } from "./common.ts";
-import type { DecisionQuestion, NormalizedAnswer } from "./common.ts";
+import { readDecisionUsage, MAX_JEV_STATE_CHARS, legendFor, validateState } from "./common.ts";
+import type { DecisionQuestion, DecisionUsage, NormalizedAnswer } from "./common.ts";
 import type { ExtensionSettings } from "../types.ts";
 
 export const JEV_URL = "https://api.typesafe.ai/v1/systemone";
@@ -14,6 +14,7 @@ interface JevResponse {
 
 interface DecisionResult extends NormalizedAnswer {
   model: string;
+  usage?: DecisionUsage;
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
@@ -69,10 +70,12 @@ export async function decideWithJev({
   settings,
   state,
   question,
+  signal,
 }: {
   settings: ExtensionSettings;
   state: string;
   question: DecisionQuestion;
+  signal?: AbortSignal;
 }): Promise<DecisionResult> {
   const key = String(settings.jevApiKey ?? "").trim();
   validateState(state, MAX_JEV_STATE_CHARS);
@@ -84,6 +87,8 @@ export async function decideWithJev({
     headers: { Authorization: `Bearer ${key}` },
     body: { model, state, questions: { decision: mapQuestion(question) } },
     secrets: [key],
+    signal,
   });
-  return { model, ...parseAnswer(question, data?.answers?.decision) };
+  const usage = readDecisionUsage(data);
+  return { model, ...parseAnswer(question, data?.answers?.decision), ...(usage ? { usage } : {}) };
 }

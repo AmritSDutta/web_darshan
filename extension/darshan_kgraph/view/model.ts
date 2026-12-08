@@ -111,10 +111,13 @@ export function topicDetails(record: OntologyRecord, id: string): TopicDetails |
 /**
  * The 1..N position of each topic on the learning path, computed from the saved steps and statuses (so saved
  * records need no migration). 1 is the suggested start and N the suggested end; for every step, from < to.
+ * Every topic with a status is numbered, since the Learning path view shows them all; one that no step uses
+ * is placed by the status and topic id tie-break.
  */
 export function pathNumbers(record: OntologyRecord): Map<string, number> {
   const status = new Map(record.topics.map((t) => [t.id, t.status]));
-  const order = orderPath(record.path?.steps ?? [], (id) => status.get(id));
+  const shown = record.topics.filter((t) => t.status !== undefined).map((t) => t.id);
+  const order = orderPath(record.path?.steps ?? [], (id) => status.get(id), shown);
   return new Map((order?.nodes ?? []).map((id, i) => [id, i + 1]));
 }
 
