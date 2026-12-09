@@ -42,6 +42,7 @@ Nothing. The Extension has no server of its own, no accounts, no analytics, no t
 | Your message, recent chat, page text read for the model, the page's tool list and tool results | The language model provider you selected | Each time you send a message or run Check tools |
 | Search queries, fetched addresses, tool arguments and results | The web search or fetch provider you selected | When the model uses a web tool |
 | Question and context for a decision | The decision provider you selected | When the decision tool runs |
+| The earlier turns of the current chat (your messages and the assistant's replies, as shown in the side panel) | The language model provider you selected | After you switch provider in the middle of a chat, when the new model asks for them (`builtin_read_chat_history`). Kept in memory only and cleared with the chat |
 | A word | `api.dictionaryapi.dev` | When the model looks a word up. No key |
 | Math expressions the model wrote | `api.mathjs.org` | When the model calculates. No key |
 | Your API key | The provider that the key belongs to, in the request header only | With each request to that provider |

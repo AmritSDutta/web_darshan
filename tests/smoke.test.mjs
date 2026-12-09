@@ -8,6 +8,10 @@ import { fileURLToPath } from "node:url";
 import { buildAgentTools, executeRouted } from "../extension/tools.ts";
 import { sendPrompt } from "../extension/providers.ts";
 import { closeOptionsPages, summarizeSettings, toggleOptionsPage } from "../extension/settings-summary.ts";
+import { parseHTML } from "linkedom";
+import { createCopyButton } from "../extension/copy-reply.ts";
+import { createSaveGate, nothingToTest } from "../extension/save-gate.ts";
+import { createChatTranscript, executeChatHistoryTool, CHAT_HISTORY_TOOL } from "../extension/chat-history.ts";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 console.log("Running smoke test suite...\n");
@@ -154,4 +158,54 @@ console.log("Running smoke test suite...\n");
   console.log("  PASS: legal pages disclose every host and permission, and link to each other.");
 }
 
-console.log("\nALL SMOKE TESTS PASSED (5/5)!");
+// 6. Chat: copy a reply, model Save opens only after a passed test, and a new provider reads the earlier turns.
+{
+  const read = (path) => readFileSync(join(ROOT, path), "utf8");
+  const { document } = parseHTML("<!doctype html><button id='s'>Save</button>");
+  const copied = [];
+  const btn = createCopyButton(document, "**Answer** with `code`", async (t) => void copied.push(t));
+  btn.dispatchEvent(new document.defaultView.Event("click"));
+  await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual(copied, ["**Answer** with `code`"], "the reply text is copied as written");
+  assert.equal(btn.getAttribute("aria-label"), "Copied");
+  const broken = createCopyButton(document, "x", async () => { throw new Error("denied"); });
+  broken.dispatchEvent(new document.defaultView.Event("click"));
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(broken.getAttribute("aria-label"), "Copy failed");
+  const sidebarSrc = read("extension/sidebar.ts");
+  assert.match(sidebarSrc, /createCopyButton\(document, textContent\)/, "every assistant reply gets a copy button");
+
+  const save = document.getElementById("s");
+  const gate = createSaveGate(save);
+  assert.equal(save.disabled, true, "Save starts closed");
+  gate.open();
+  assert.equal(save.disabled, false, "a passed test opens it");
+  gate.close();
+  assert.equal(save.disabled, true, "an edit or a save closes it");
+  assert.equal(nothingToTest({ webSearchEnabled: false, webSearchProvider: "tavily", decisionProvider: "none" }, 1) !== null, true, "web search off counts as tested");
+  assert.equal(nothingToTest({ webSearchEnabled: true, webSearchProvider: "tavily", decisionProvider: "none" }, 2) !== null, true, "no decision model counts as tested");
+  assert.equal(nothingToTest({ webSearchEnabled: true, webSearchProvider: "tavily", decisionProvider: "none" }, 0), null, "the language model is always tested");
+  const optionsSrc = read("extension/options.ts");
+  assert.match(read("extension/options.html"), /<button type="submit" id="saveSettingsBtn" disabled>/);
+  assert.equal((optionsSrc.match(/saveGate\.open\(\)/g) || []).length, 4, "opened only by a passed test (language model, web, decision, nothing to test)");
+  assert.match(optionsSrc, /await saveSettings\(patch\);\n  saveGate\.close\(\);/, "closed again after a save");
+
+  const transcript = createChatTranscript();
+  const tools = (earlier) => buildAgentTools({ hasEarlierChat: earlier }).map((t) => t.name);
+  assert.ok(!tools(false).includes(CHAT_HISTORY_TOOL), "not offered while the model has the whole chat");
+  transcript.add({ user: "What is RAG?", assistant: "Retrieval-augmented generation.", provider: "gemini", model: "gemini-x" });
+  transcript.add({ user: "And its risks?", assistant: "Stale sources.", provider: "gemini", model: "gemini-x" });
+  assert.equal(transcript.unseen().length, 0);
+  transcript.markProviderChange();
+  transcript.add({ user: "Now in OpenAI", assistant: "Hi", provider: "openai", model: "o" });
+  assert.equal(transcript.unseen().length, 2, "the turns before the change are the ones the new provider missed");
+  assert.ok(tools(true).includes(CHAT_HISTORY_TOOL));
+  const out = await executeRouted({ name: CHAT_HISTORY_TOOL, args: { last: 1 }, frameId: null, settings: {}, runPage: async () => { throw new Error("not a page tool"); }, runHistory: (a) => executeChatHistoryTool(a, transcript) });
+  assert.deepEqual([out.totalEarlierTurns, out.omitted, out.turns.map((t) => [t.turn, t.user, t.model])], [2, 1, [[2, "And its risks?", "gemini gemini-x"]]], "newest earlier turns first to be kept, returned oldest first");
+  transcript.reset();
+  assert.equal(transcript.unseen().length, 0, "cleared with the chat");
+  assert.match(sidebarSrc, /transcript\.markProviderChange\(\)/);
+  console.log("  PASS: copy reply, Save after a passed Test Connection, and the chat history tool after a provider change.");
+}
+
+console.log("\nALL SMOKE TESTS PASSED (6/6)!");

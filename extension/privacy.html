@@ -63,6 +63,7 @@
           <tr><td>Your message, recent chat, page text read for the model, the page's tool list and tool results</td><td>The language model provider you selected</td><td>Each time you send a message or run Check tools</td></tr>
           <tr><td>Search queries, fetched addresses, tool arguments and results</td><td>The web search or fetch provider you selected</td><td>When the model uses a web tool</td></tr>
           <tr><td>Question and context for a decision</td><td>The decision provider you selected</td><td>When the decision tool runs</td></tr>
+          <tr><td>The earlier turns of the current chat (your messages and the assistant's replies, as shown in the side panel)</td><td>The language model provider you selected</td><td>After you switch provider in the middle of a chat, when the new model asks for them (<code>builtin_read_chat_history</code>). Kept in memory only and cleared with the chat</td></tr>
           <tr><td>A word</td><td><code>api.dictionaryapi.dev</code></td><td>When the model looks a word up. No key</td></tr>
           <tr><td>Math expressions the model wrote</td><td><code>api.mathjs.org</code></td><td>When the model calculates. No key</td></tr>
           <tr><td>Your API key</td><td>The provider that the key belongs to, in the request header only</td><td>With each request to that provider</td></tr>

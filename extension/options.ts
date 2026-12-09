@@ -28,6 +28,7 @@ import {
 } from "./storage.ts";
 import { isTrustworthyUrl } from "./utils.ts";
 import { testProviderConnection, testWebConnection, testDecisionConnection } from "./connection-tester.ts";
+import { createSaveGate, nothingToTest, SAVE_LOCKED_HINT } from "./save-gate.ts";
 import type { DecisionProvider, ExtensionSettings, HighlightMode, ProviderId, WebSearchProvider } from "./types.ts";
 
 const $id = (id: string): any => document.getElementById(id);
@@ -49,6 +50,8 @@ const form = $id("settingsForm") as HTMLFormElement;
 const saveStatus = $id("saveStatus") as HTMLElement;
 const testConnectionBtn = $id("testConnectionBtn") as HTMLButtonElement;
 const testConnectionStatus = $id("testConnectionStatus") as HTMLElement;
+// Save opens after a successful Test Connection; an edit or a save closes it again.
+const saveGate = createSaveGate($id("saveSettingsBtn") as HTMLButtonElement);
 
 function applyTheme(theme?: string) {
   const t = theme || "aurora";
@@ -244,6 +247,8 @@ function refreshVisibility() {
 
 form.addEventListener("input", refreshVisibility);
 form.addEventListener("change", refreshVisibility);
+form.addEventListener("input", () => saveGate.close());
+form.addEventListener("change", () => saveGate.close());
 showTab(0);
 refreshVisibility();
 
@@ -251,6 +256,10 @@ refreshVisibility();
 form.onsubmit = async (event: SubmitEvent) => {
   event.preventDefault();
   clearTimeout(statusTimer);
+  if (!saveGate.isOpen()) {
+    saveStatus.textContent = SAVE_LOCKED_HINT;
+    return;
+  }
   const insecure = baseUrlIds.find((id) => {
     const value = val(id);
     return value !== "" && !isTrustworthyUrl(value);
@@ -288,6 +297,7 @@ form.onsubmit = async (event: SubmitEvent) => {
     }
   }
   await saveSettings(patch);
+  saveGate.close();
   saveStatus.textContent = "Saved.";
   statusTimer = setTimeout(() => {
     saveStatus.textContent = "";
@@ -396,7 +406,12 @@ if (testConnectionBtn) {
     testConnectionStatus.append(spinner, label);
 
     try {
-      if (activeTab === 0) {
+      const skip = nothingToTest(snap, activeTab);
+      if (skip) {
+        testConnectionStatus.className = "test-status-box passed";
+        testConnectionStatus.textContent = `✓ ${skip}`;
+        saveGate.open();
+      } else if (activeTab === 0) {
         const p = snap.provider;
         const keyMap: Record<string, string> = { gemini: snap.geminiApiKey, openai: snap.openaiApiKey, custom: snap.customApiKey };
         const urlMap: Record<string, string> = { openai: snap.openaiBaseUrl, custom: snap.customBaseUrl };
@@ -410,14 +425,17 @@ if (testConnectionBtn) {
         });
         testConnectionStatus.className = "test-status-box passed";
         testConnectionStatus.textContent = `✓ Connected in ${res.latencyMs}ms: "${res.reply}"`;
+        saveGate.open();
       } else if (activeTab === 1) {
         const res = await testWebConnection(snap);
+        if (res.ok) saveGate.open();
         testConnectionStatus.className = res.ok ? "test-status-box passed" : "test-status-box failed";
         testConnectionStatus.textContent = res.ok
           ? `✓ Passed (${res.latencyMs}ms): ${res.detail}`
           : `✕ Failed: ${res.detail}`;
       } else {
         const res = await testDecisionConnection(snap);
+        if (res.ok) saveGate.open();
         testConnectionStatus.className = res.ok ? "test-status-box passed" : "test-status-box failed";
         testConnectionStatus.textContent = res.ok
           ? `✓ Passed (${res.latencyMs}ms): ${res.detail}`

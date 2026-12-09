@@ -28,6 +28,9 @@ The repository also contains a small local playground site. The playground inclu
 - In-page Shadow DOM visibility banner and per-tab **⏸ / ▶** Pause/Resume toggle in the side panel header to block page reading and page tools on demand
 - AES-GCM-256 encrypted credential storage via Web Cryptography API and a non-extractable IndexedDB key
 - Manual tool execution with JSON arguments and collapsible tool output
+- A copy button (**⧉**) under every assistant reply, which copies the reply's text to the clipboard
+- Switching provider mid-chat: the new model can read the earlier turns of the chat with `builtin_read_chat_history` (kept in memory only)
+- Model settings are saved only after a successful **Test Connection** (a provider set to None needs no test); any edit needs a new test
 - Text providers:
   - Google Gemini
   - OpenAI
