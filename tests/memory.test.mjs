@@ -180,7 +180,7 @@ async function setup() {
   assert.match(html, /<input type="checkbox" id="memoryIncludeOpfs" autocomplete="off" \/>/, "the OPFS tickbox is not selected by default");
   assert.match(html, /<input type="checkbox" id="memoryConfirm" autocomplete="off" \/>/, "the tickbox is not selected by default");
   assert.match(html, /<button type="button" id="memoryDeleteBtn" disabled>Delete all conversations and memory<\/button>/);
-  for (const p of ["README.md", "docs/kgraph.mdx", "PRIVACY.md", "extension/privacy.html"]) {
+  for (const p of ["README.md", "docs/kgraph-data.mdx", "PRIVACY.md", "extension/privacy.html"]) {
     const t = readFileSync(p, "utf8");
     assert.ok(t.includes("Memory") && t.includes("Delete all conversations and memory"), `${p} names the Memory tab and the button`);
     assert.match(t, /keeps the API keys/, `${p} says what it keeps`);
