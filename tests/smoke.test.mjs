@@ -188,7 +188,7 @@ console.log("Running smoke test suite...\n");
   const optionsSrc = read("extension/options.ts");
   assert.match(read("extension/options.html"), /<button type="submit" id="saveSettingsBtn" disabled>/);
   assert.equal((optionsSrc.match(/saveGate\.open\(\)/g) || []).length, 4, "opened only by a passed test (language model, web, decision, nothing to test)");
-  assert.match(optionsSrc, /await saveSettings\(patch\);\n  saveGate\.close\(\);/, "closed again after a save");
+  assert.match(optionsSrc, /await saveSettings\(patch\);\r?\n  saveGate\.close\(\);/, "closed again after a save");
 
   const transcript = createChatTranscript();
   const tools = (earlier) => buildAgentTools({ hasEarlierChat: earlier }).map((t) => t.name);
