@@ -647,6 +647,45 @@ h2 {
   user-select: none;
 }
 
+.msg-footer {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.msg-footer .msg-token-badge {
+  flex: 1;
+  min-width: 0;
+}
+
+.msg-copy-btn {
+  flex: none;
+  width: auto;
+  margin: 5px 0 0 auto;
+  padding: 2px 8px;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.msg-copy-btn:hover {
+  color: var(--text);
+}
+
+.msg-copy-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.msg-copy-btn.is-copied {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
 .provider-chip,
 .model-pill {
   white-space: nowrap;

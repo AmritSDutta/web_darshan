@@ -18,6 +18,8 @@ import { ontologyContextBlock } from "./darshan_kgraph/tools/index.ts";
 import { browserEngineLoader } from "./darshan_kgraph/relate/engine.ts";
 import { summarizeSettings, toggleOptionsPage, type OptionsToggleEnv } from "./settings-summary.ts";
 import { renderMarkdown } from "./markdown.ts";
+import { createCopyButton } from "./copy-reply.ts";
+import { createChatTranscript, executeChatHistoryTool } from "./chat-history.ts";
 import { extractPage, pageReadResult, createPageBudget } from "./page-read.ts";
 import { llmFreeHighlight } from "./llm-free-highlights.ts";
 import { pageViewInPage, pageViewResult, toPageViewCommand, type PageViewResult } from "./page-highlight.ts";
@@ -125,6 +127,7 @@ const pauseButton = pauseBtn
 function clearChatHistory() {
   history = [];
   historyTabId = null;
+  transcript.reset();
   turnRecorder.reset();
   trace = [];
   if (promptResults) promptResults.textContent = "";
@@ -167,6 +170,8 @@ let settings: ExtensionSettings = await loadSettings();
 applyTheme(settings.theme);
 let history: ChatHistoryEntry[] = [];
 let historyTabId: number | null = null;
+/** The visible chat as text; it survives a provider change, so a new model can read what it missed. */
+const transcript = createChatTranscript();
 // Saved conversations (Phase 0 of darshan_kgraph). A new chat starts a new session.
 let sessionStorePromise: Promise<SessionStore> | null = null;
 const sessionsChannel = typeof BroadcastChannel === "function" ? new BroadcastChannel("darshan_sessions") : null;
@@ -279,6 +284,8 @@ chrome.storage.onChanged.addListener(async (changes, area) => {
     history = [];
     historyTabId = null;
     turnRecorder.reset();
+    // The chat stays on screen; the new model can read the earlier turns with builtin_read_chat_history.
+    transcript.markProviderChange();
   }
   crossOriginToggle.checked = settings.includeCrossOriginTools === true;
   if (themeSelect && settings.theme) themeSelect.value = settings.theme;
@@ -619,8 +626,12 @@ function appendChatMessage(type: string, payload: string | ChatPayload) {
     const provider = data.provider || settings.provider;
     const model = data.model || getActiveModelName();
 
+    const footer = document.createElement("div");
+    footer.className = "msg-footer";
     const badge = buildAttribution({ usage, provider, model });
-    if (badge) msg.appendChild(badge);
+    if (badge) footer.appendChild(badge);
+    if (textContent.trim()) footer.appendChild(createCopyButton(document, textContent));
+    if (footer.childElementCount) msg.appendChild(footer);
 
     chatMessages.appendChild(msg);
   } else if (type === "tool_call") {
@@ -730,6 +741,7 @@ async function promptAI(): Promise<void> {
     history = [];
     historyTabId = tab.id!;
     turnRecorder.reset();
+    transcript.reset();
   }
   appendChatMessage("user", text);
   showThinking();
@@ -782,7 +794,7 @@ async function promptAI(): Promise<void> {
     const kgSession = await kgraph.load().catch(() => null);
     const kgRecord = kgSession?.record && kgSession.record.topics.length > 0 ? kgSession.record : null;
     const hasPast = settings.saveConversations !== false && (await kgraph.hasPast().catch(() => false));
-    const tools = buildAgentTools({ pageTools: paused ? [] : currentTools, settings, canReadPage, hasOntology: kgRecord !== null, hasPast });
+    const tools = buildAgentTools({ pageTools: paused ? [] : currentTools, settings, canReadPage, hasOntology: kgRecord !== null, hasPast, hasEarlierChat: transcript.unseen().length > 0 });
     const res = await sendPrompt({
       settings,
       message: text,
@@ -802,6 +814,7 @@ async function promptAI(): Promise<void> {
           runRead,
           runView,
           runKgraph: (name: string, inputArgs: unknown) => kgraph.run(name, inputArgs),
+          runHistory: (inputArgs: unknown) => executeChatHistoryTool(inputArgs, transcript),
           egress,
         }),
       log: logPrompt,
@@ -811,7 +824,10 @@ async function promptAI(): Promise<void> {
       trace.push({ tokenUsage: res.usage });
     }
     // The page's address goes with the turn; only its root address (scheme, host, port) is saved.
-    if (res?.text) void turnRecorder.record(text, res.text, tab?.url);
+    if (res?.text) {
+      void turnRecorder.record(text, res.text, tab?.url);
+      transcript.add({ user: text, assistant: res.text, provider: settings.provider, model: getActiveModelName() });
+    }
   } finally {
     hideThinking();
     refreshProviderUi();
@@ -821,6 +837,7 @@ async function promptAI(): Promise<void> {
 resetBtn.onclick = () => {
   history = [];
   historyTabId = null;
+  transcript.reset();
   turnRecorder.reset();
   trace = [];
   userPromptText.value = "";

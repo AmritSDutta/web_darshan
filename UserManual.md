@@ -71,8 +71,8 @@ Chrome may later warn you about "developer mode extensions". This is normal for 
 3. On the **Settings** tab, stay on **Language model**.
 4. Under **Active provider**, choose the service you have a key for (Gemini, OpenAI, or an OpenAI-compatible service).
 5. Paste your key into **API key**. The eye button (**👁**) shows or hides what you typed.
-6. Click **Save**.
-7. Click **⚡ Test Connection**. A success message, with how long the reply took, means everything works. If you see an error, check that you pasted the whole key.
+6. Click **⚡ Test Connection**. A success message, with how long the reply took, means everything works. If you see an error, check that you pasted the whole key.
+7. Click **Save**. Save works only after a successful test, and any change you make afterwards needs a new test.
 
 You can now close the settings tab and go back to the side panel. To close the settings page later, click the gear again.
 
@@ -112,6 +112,8 @@ Under each answer, small labels show the AI model and how much text went to the 
 Tips:
 
 - Ask follow-up questions. The assistant remembers the conversation until you click **Clear**.
+- To copy an answer, click **⧉** under it. It changes to **✓** when the answer is on your clipboard, ready to paste anywhere.
+- You can switch to another AI provider in the middle of a chat. The new one can read the earlier part of the chat when you refer to it.
 - The conversation belongs to the tab. If you switch to another tab, the side panel shows that tab's tools and starts fresh there.
 - If you switch tabs while the assistant is working, it stops with a message. Go back and send the request again.
 
@@ -153,14 +155,14 @@ The page itself is not changed. The marks disappear when you reload it.
 1. Open **Settings → Web search**.
 2. Tick **Enable web search tools**.
 3. Choose a provider. **Tavily** works without a key, with a usage limit. Firecrawl and TinyFish need their own keys.
-4. Click **Save**.
+4. Click **⚡ Test Connection**, then **Save**. To turn web search off, untick it; the test then has nothing to check and Save opens.
 
 Before the assistant opens a web address outside the page you are on, it asks you.
 
 **A decision model** gives short, structured answers: yes or no, one choice from a list, or a score.
 
 1. Open **Settings → Decision model**.
-2. Choose a provider and click **Save**.
+2. Choose a provider, click **⚡ Test Connection**, then **Save**. Choosing **None** needs no test.
 
 Once set up, the decision model also checks the "unknown unknown" suggestions of your learning paths (see section 12). If you tick **Expose decision model to the LLM as builtin_decide**, the assistant can ask it questions during a chat.
 
@@ -279,7 +281,7 @@ This deletes all saved conversations, study maps, study questions and the list o
 - **Suggest a user prompt from discovered tools** (Gemini only) offers a ready-made question based on the page's tools.
 - **Include tools from other origins** (in the side panel) also lists tools from other websites embedded in the page. Leave it off unless you need it.
 
-Click **Save** after changing settings on a tab.
+Click **⚡ Test Connection**, then **Save**, after changing settings on the Language model, Web search or Decision model tab. Save opens only after a successful test.
 
 ## 15. Your privacy in plain words
 
@@ -296,7 +298,8 @@ The **Privacy Policy** and **Terms of Service** links at the bottom of the setti
 | What you see | What to do |
 | --- | --- |
 | No tools listed in the side panel | Many pages offer no tools; you can still ask questions. Otherwise refresh the page and reopen the side panel. |
-| A red ✕ next to a provider | Add its key in Settings, click **Save**, then **⚡ Test Connection**. |
+| A red ✕ next to a provider | Add its key in Settings, click **⚡ Test Connection**, then **Save**. |
+| Save is greyed out | Click **⚡ Test Connection** first. Save opens after a successful test and closes again when you change something. |
 | Test Connection shows an error | Check that the whole key was pasted, that your account with the provider is active, and that you are online. |
 | "The tool list belongs to another tab" | You switched tabs while the assistant worked. Send the request again. |
 | The assistant does not answer or seems stuck | Check your internet connection, then click **Clear** and try again. |

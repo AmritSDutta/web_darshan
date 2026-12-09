@@ -9,10 +9,11 @@ import { getWebTools, isWebTool, executeWebTool } from "./web/registry.ts";
 import { getDecisionTools, isDecisionTool, executeDecisionTool } from "./decision/index.ts";
 import { getDictionaryTools, isDictionaryTool, executeDictionaryTool } from "./dictionary/index.ts";
 import { getMathTools, isMathTool, executeMathTool } from "./math/index.ts";
+import { getChatHistoryTools, isChatHistoryTool } from "./chat-history.ts";
 
 const asBuiltin = (tool: WebMcpTool): WebMcpTool => ({ ...tool, source: "builtin" });
 
-export function buildAgentTools({ pageTools = [], settings = {} as ExtensionSettings, canReadPage = false, hasOntology = false, hasPast = false }: { pageTools?: WebMcpTool[]; settings?: ExtensionSettings; canReadPage?: boolean; hasOntology?: boolean; hasPast?: boolean } = {}): WebMcpTool[] {
+export function buildAgentTools({ pageTools = [], settings = {} as ExtensionSettings, canReadPage = false, hasOntology = false, hasPast = false, hasEarlierChat = false }: { pageTools?: WebMcpTool[]; settings?: ExtensionSettings; canReadPage?: boolean; hasOntology?: boolean; hasPast?: boolean; hasEarlierChat?: boolean } = {}): WebMcpTool[] {
   const page: WebMcpTool[] = (pageTools || []).map((t) => ({ ...t, source: "page" as const }));
   const builtIns = [
     ...(canReadPage ? [PAGE_READ_TOOL] : []),
@@ -24,11 +25,13 @@ export function buildAgentTools({ pageTools = [], settings = {} as ExtensionSett
     ...getDecisionTools(settings),
     // Ontology tools only when the chat session has a saved ontology; past-session search only when other sessions exist.
     ...getKgraphTools({ hasOntology, hasPast }),
+    // Earlier turns of this chat, only after a provider change left the model without them.
+    ...getChatHistoryTools(hasEarlierChat),
   ].map(asBuiltin);
   return capTools([...page, ...builtIns]);
 }
 
-export function routeTool(name: string, frameId: number | null | undefined): "page" | "read" | "view" | "dictionary" | "math" | "web" | "decision" | "kgraph" {
+export function routeTool(name: string, frameId: number | null | undefined): "page" | "read" | "view" | "dictionary" | "math" | "web" | "decision" | "kgraph" | "history" {
   if (frameId !== null && frameId !== undefined) return "page";
   if (isPageReadTool(name)) return "read";
   if (isPageViewTool(name)) return "view";
@@ -37,6 +40,7 @@ export function routeTool(name: string, frameId: number | null | undefined): "pa
   if (isWebTool(name)) return "web";
   if (isDecisionTool(name)) return "decision";
   if (isKgraphTool(name)) return "kgraph";
+  if (isChatHistoryTool(name)) return "history";
   return "page";
 }
 
@@ -53,6 +57,7 @@ export async function executeRouted({
   runDictionary = executeDictionaryTool,
   runMath = executeMathTool,
   runKgraph,
+  runHistory,
   egress,
 }: {
   name: string;
@@ -67,6 +72,7 @@ export async function executeRouted({
   runDictionary?: (name: string, args: unknown, settings: ExtensionSettings) => Promise<unknown>;
   runMath?: (name: string, args: unknown) => Promise<unknown>;
   runKgraph?: (name: string, args: unknown) => Promise<unknown>;
+  runHistory?: (args: unknown) => unknown;
   egress?: { run(name: string, args: Record<string, unknown>, execute: () => Promise<unknown>): Promise<unknown> };
 }) {
   switch (routeTool(name, frameId)) {
@@ -89,6 +95,9 @@ export async function executeRouted({
     case "kgraph":
       if (typeof runKgraph !== "function") throw new Error("The session ontology tools are not available.");
       return runKgraph(name, args ?? {});
+    case "history":
+      if (typeof runHistory !== "function") throw new Error("The chat history is not available.");
+      return runHistory(args ?? {});
     case "page":
     default:
       return runPage(name, args ?? {}, frameId ?? 0);
