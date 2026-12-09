@@ -15,8 +15,8 @@ interface ModelContext {
   unregisterTool(name: string): void;
   getTools(options?: GetToolsOptions): Promise<WebMCPTool[]>;
   executeTool(tool: WebMCPTool, args: Record<string, unknown>): Promise<unknown>;
-  addEventListener(type: "toolsChanged", listener: () => void): void;
-  removeEventListener(type: "toolsChanged", listener: () => void): void;
+  addEventListener(type: "toolchange", listener: () => void): void;
+  removeEventListener(type: "toolchange", listener: () => void): void;
 }
 
 interface WebMCPTool {
@@ -72,7 +72,7 @@ flowchart TD
 2. **Provider Consent**: The child iframe must list the parent origin in its `exposedTo` property when registering the tool.
 3. **Consumer Consent**: The consuming code must explicitly pass the child origin in `mc.getTools({ fromOrigins: [childOrigin] })`.
 
-In WebMCP Darshan, consumer consent is controlled by the user-facing setting: **Include tools from other origins**. When disabled, `fromOrigins` is omitted, and cross-origin tools are isolated.
+In Web Darshan, consumer consent is controlled by the user-facing setting: **Include tools from other origins**. When disabled, `fromOrigins` is omitted, and cross-origin tools are isolated.
 
 ## Example: Registering WebMCP Tools in Your App
 

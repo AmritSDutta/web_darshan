@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 import { buildAgentTools, executeRouted } from "../extension/tools.ts";
 import { sendPrompt } from "../extension/providers.ts";
-import { summarizeSettings, toggleOptionsPage } from "../extension/settings-summary.ts";
+import { closeOptionsPages, summarizeSettings, toggleOptionsPage } from "../extension/settings-summary.ts";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 console.log("Running smoke test suite...\n");
@@ -116,6 +116,9 @@ console.log("Running smoke test suite...\n");
   contexts = [{ tabId: 7 }];
   assert.equal(await toggleOptionsPage(env), "closed");
   assert.deepEqual(log, ["open", "close:7"]);
+  assert.equal(await closeOptionsPages(env), 1);
+  contexts = [];
+  assert.equal(await closeOptionsPages(env), 0);
   console.log("  PASS: settings summary text and options-page toggle.");
 }
 

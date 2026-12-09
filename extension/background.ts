@@ -2,6 +2,7 @@ import { getFrameOrigins } from "./utils.ts";
 import { loadSettings } from "./storage.ts";
 import { createPauseStore } from "./pause.ts";
 import { trackActiveTabs } from "./darshan_kgraph/page-root.ts";
+import { closeOptionsPages, type OptionsToggleEnv } from "./settings-summary.ts";
 
 const pauses = createPauseStore({ area: chrome.storage.session, app: "darshan", changes: chrome.storage.onChanged });
 pauses.load().catch(() => {});
@@ -10,6 +11,20 @@ chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
 
 // Remembers which web page each recently active tab shows, for the Sessions tab of the options page.
 trackActiveTabs();
+
+chrome.runtime.onConnect.addListener((port) => {
+  if (port.name !== "darshan-sidepanel") return;
+  port.onDisconnect.addListener(async () => {
+    try {
+      const panels = await chrome.runtime.getContexts({ contextTypes: ["SIDE_PANEL" as chrome.runtime.ContextType] });
+      if (panels.length === 0) {
+        await closeOptionsPages({ runtime: chrome.runtime, tabs: chrome.tabs } as unknown as OptionsToggleEnv);
+      }
+    } catch {
+      /* ignore if browser is shutting down */
+    }
+  });
+});
 
 chrome.runtime.onInstalled.addListener(async () => {
   const tabs = await chrome.tabs.query({});

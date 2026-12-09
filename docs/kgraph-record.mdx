@@ -1,0 +1,84 @@
+---
+title: Ontology Record & Runtime
+description: The OntologyRecord format, the runtime contract the host passes, prompts, the root address, and how data is encoded as TOON.
+---
+
+# Ontology Record & Runtime
+
+The core keeps the ontology in one versioned JSON record and talks to the outside world only through a small runtime contract. This page documents both, plus how prompts are assembled, how a session is tied to a site, and how structured data is encoded for the model.
+
+## The record
+
+The ontology is saved as an `OntologyRecord`:
+
+```json
+{
+  "version": 1,
+  "sessionId": "…",
+  "mainTopic": "photosynthesis",
+  "topics": [
+    { "id": "photosynthesis", "label": "Photosynthesis", "definition": "…", "origin": "session" }
+  ],
+  "relations": [
+    { "id": "chlorophyll|PART_OF|photosynthesis", "from": "chlorophyll", "to": "photosynthesis",
+      "type": "PART_OF", "origin": "session", "evidence": "…" }
+  ],
+  "path": { "steps": [{ "from": "…", "to": "…" }], "generatedAt": 0, "readsChat": false },
+  "createdAt": 0,
+  "updatedAt": 0
+}
+```
+
+Topic ids are the folded label, so the same topic keeps its id across rebuilds. Topics may carry `status` (`covered`, `missed_prior`, `cover_next`) and `onPath`, and the optional `path` block holds ordered "leads to" steps. These are written by the learning path step. `validateRecord` checks every record that comes from storage or an import, and `mergeRecords` combines two records without removing anything.
+
+## The runtime contract
+
+```ts
+interface KgraphRuntime {
+  generate(request: { system: string; prompt: string; signal: AbortSignal }): Promise<{ text: string; usage?: TokenUsage }>;
+  decide?(question, signal): Promise<{ answer; usage? }>;
+  search?(query, signal): Promise<SearchHit[]>;
+  now(): number;
+  makeId(): string;
+}
+```
+
+Usage is summed per step only from what providers report. A step with no reported usage shows "not reported"; the core never estimates tokens.
+
+## Prompts
+
+Prompts (`ontology.md`, `learning-path.md`) are Markdown files in `extension/darshan_kgraph/prompts/`. The build bundles them as text and `prompts.ts` exports them. The conversation goes into the user prompt between `<<<` and `>>>` markers and the system prompt tells the model to treat it as data.
+
+## Root address: which site a session belongs to
+
+Every session remembers the **root address** of the page its chat happened on: the scheme, host and port, with no path, query or fragment (for example `https://en.wikipedia.org`). The side panel passes the page's address with each turn and only the root address is saved. A page without an http or https address (a `chrome://` page, the new tab page) gives an empty root address. A later turn on another root address starts a new session.
+
+The root address is saved twice and the two copies are kept equal: in the session profile and on the session's record (`OntologyRecord.rootAddress`). A session is the same session only when its root address and its session id are both equal. Loading and saving the rows next to a session, the archive (write, load, prune, export, import), past-session search and the Session view all compare the pair, and a profile and a record belong together only when both match. IndexedDB rows stay keyed by session id (a random id made by the extension), so sessions saved before this change, which have an empty root address, need no migration.
+
+## Prompts, personas and the date
+
+Every prompt the extension sends, except the decision model's, is a Markdown file in `extension/prompts/`: the chat system prompt, the suggested query, the connection ping, and the ontology, learning path and study question prompts. Each begins with `{persona}` and carries "Let's deliberate as of {current_month}, {current_year}." At use the placeholders are filled with the chosen persona's lines (`extension/prompts/personas/`) and the current month and year, so no exact date and no placeholder reaches a provider. The persona is picked in Settings, Additional Settings: Technologist (default), General or Student. Each tool's text sent with a chat request ends with the same month date and no persona. The Session Ontology Context block (`extension/prompts/fragments/`) goes inside the chat system prompt.
+
+## TOON for model input
+
+Structured data that darshan_kgraph gives a language model is TOON (Token-Oriented Object Notation), which uses fewer tokens than JSON for lists of records. Arrays declare their length, and arrays of flat records become tables: a header `name[N]{a,b}:` and then one comma-separated row per line. Values are quoted only when they contain a comma, a colon, quotes or a newline, or would read as a number, boolean or null.
+
+```text
+ontologySummary:
+  mainTopic: Photosynthesis
+  covered[2]: Chlorophyll,Photosynthesis
+  learningPath[1]{from,to}:
+    Chlorophyll,Glucose
+```
+
+TOON is used for tool results, the Session Ontology Context, the ontology given to the learning path step, the known topics given to the ontology step, the topics given to Suggest questions, and past-session search results. Tool errors stay `{ error }`, and the conversation stays plain text between `<<<` and `>>>`.
+
+## Continue
+
+- [Session Ontology](/kgraph): overview and the rules for topics and relations.
+- [Learning Path & Unknown Unknowns](/kgraph-path): statuses, ordered steps, the cohesion check and the 1..N order.
+- [Graph Engine (Technical)](/kgraph-graph): the view model, layouts, SVG geometry and keyboard rules.
+- [Unknown Unknowns (Technical)](/kgraph-unknown-unknowns): how blind spots are proposed, checked and drawn.
+- [Sessions & Graph Tabs](/kgraph-ui): running a build, the Graph views, Suggest questions and token usage.
+- [Side Panel Tools & Past Search](/kgraph-tools): the read-only RelateDB tools, session profiles and past-session search.
+- [Archive, Session View & Memory](/kgraph-data): the archive of deleted sessions, export/import, the Session view and the Memory tab.

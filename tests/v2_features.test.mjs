@@ -304,7 +304,7 @@ console.log("Running Feature Test Suite...\n");
     setAttribute: (k, v) => { attrs[k] = v; },
     addEventListener: () => {},
   };
-  const pb = mountPauseButton({ button: fakeBtn, appName: "WebMCP Darshan", onToggle: () => {} });
+  const pb = mountPauseButton({ button: fakeBtn, appName: "Web Darshan", onToggle: () => {} });
   pb.set(true);
   assert.equal(fakeBtn.textContent, "▶");
   assert.equal(attrs["aria-pressed"], "true");
@@ -317,7 +317,7 @@ console.log("Running Feature Test Suite...\n");
     },
     replaceChildren(...nodes) { this.children = nodes; },
   };
-  renderPausedNotice({ node: notice, appName: "WebMCP Darshan", paused: true, onClearChat: () => {} });
+  renderPausedNotice({ node: notice, appName: "Web Darshan", paused: true, onClearChat: () => {} });
   assert.equal(notice.hidden, false);
   assert.equal(notice.children.length, 2);
 

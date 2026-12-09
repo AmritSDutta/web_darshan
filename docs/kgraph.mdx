@@ -1,13 +1,13 @@
 ---
-title: Session Ontology (darshan_kgraph)
-description: How the extension turns a saved conversation into an ontology and a learning path, and the rules the code enforces.
+title: Session Ontology
+description: What the darshan_kgraph core builds from a saved conversation, the rules the code enforces, and where each feature lives.
 ---
 
-# Session Ontology (darshan_kgraph)
+# Session Ontology
 
 The `darshan_kgraph` core turns one saved conversation (a **session**) into an **ontology**: topics and typed relations between them. A later step adds a **learning path**. The core lives in `extension/darshan_kgraph/core/`, imports nothing from the chat or provider code, and never reads keys, storage or the clock. The host passes a runtime.
 
-> The ontology step, the learning path step, the record format, the **Sessions** and **Graph** tabs, Export and Import, Suggest questions, and the side panel's read-only ontology tools are available. The later phases arrive in further pull requests of the 3.0.0 line (see `.kiro/specs/darshan-kgraph/tasks.md`).
+> The ontology step, the learning path step, the record format, the **Sessions** and **Graph** tabs, Suggest questions, the side panel's read-only ontology tools, past-session search, the **Archive** and **Session view** tabs, and the **Memory** tab are all available (3.0.0 line; see `.kiro/specs/darshan-kgraph/tasks.md`).
 
 ## The model proposes, code verifies
 
@@ -35,193 +35,16 @@ A longer conversation is cut, keeping the newest part, and the run notes say so.
 
 A rebuild never removes a topic or relation. New items are added while there is room under the limits. An existing topic gets the new definition when one is given, stays a session topic once it was one, and keeps its status and path data. The saved main topic stays unless the model names a verified one.
 
-## The learning path step
-
-The second step reads the saved ontology (and the conversation only when the option "learning path also reads the chat" is on) and proposes statuses, a few new prerequisite or follow-up topics, and ordered steps. The code checks the proposal:
-
-- **Covered** is only for session topics. **Missed Prior** and **Cover Next** can go on any topic.
-- A new topic added by the path is a general topic with `onPath: true`, needs the status Missed Prior or Cover Next, counts against the topic limit, and stays only when a step uses it.
-- A step runs from a prerequisite to a dependent. Both ends need a status. A self-step, a repeat or a step that would make a loop is dropped, and at most 150 steps are kept.
-- Steps are stored in topological order (prerequisites first). Earlier steps and statuses are kept on a rebuild, so the step only adds and modifies.
-- The prompt keeps the path realistic, which code does not check: a new topic only when no topic of the ontology can fill the role, linked directly to an existing topic; a prerequisite only when the dependent topic cannot be understood without it; a follow-up that builds directly on what is covered.
-
-The step needs an ontology. With none, it stops with a message that says to analyze the session first.
-
-## Unknown unknowns and the 1..N order
-
-Inside the same learning path call, the model may add 0 to 3 **unknown unknowns**: blind spots the learner would not think to ask about, such as a hidden root assumption behind a covered topic, or an unmentioned failure mode, boundary condition or contrasting model that directly affects one. Zero is preferred to filler. Each is a new topic with a one-sentence **why** and a step to a covered topic that was already in the ontology. Code keeps at most 3 per run, refuses one without a why or joined to another new topic, and drops one left without a step.
-
-When a decision model is set up (Settings, Decision model), each candidate that code would keep is checked with it once: "cohesive" or "tangential" with the session's main topic and its linked covered topic. Candidates that code would drop cost no call, and one that was not checked never takes the place of a rejected one. A candidate stays only when it is cohesive with a confidence of at least 0.7 (or no confidence given); a dropped candidate takes its steps with it. Only the topic labels and the why sentence are sent, never the conversation, and they are marked as data the decision model must not follow as instructions. Without a decision model, or when it fails, the candidates are kept as proposed. These calls show as "Cohesion check" in the token line, with the tokens the provider reports, and Cancel stops a call in flight.
-
-Unknown unknowns have their own colour, the letter `?`, a dashed outline and a status filter; Details shows the why. Suggest questions on one writes a short diagnostic question, so the learner can check whether it really is a blind spot.
-
-The path is ordered by Kahn's topological sort with a fixed tie-break (missed prior, unknown unknown, covered, cover next, then topic id), so the same steps always give the same order. The **Learning path** view numbers every topic it shows 1 to N from that order (a topic with a status that no step uses is placed by the same tie-break) (computed from the saved steps, so older records need no migration): 1 is the suggested start, N the suggested end, and every step goes from a lower to a higher number. Details and the screen reader label say "Step k of N", with "(Suggested start)" and "(Suggested end)" at the two ends.
-
 ## The summary
 
 `summarizeOntology(record)` returns plain text built only from the record: main topic, discussed topics, covered, missed prior and next topics, general knowledge topics, the learning path and up to 12 key relations (session relations first). It sends nothing to a model.
 
-## The record
+## Continue
 
-The ontology is saved as an `OntologyRecord`:
-
-```json
-{
-  "version": 1,
-  "sessionId": "…",
-  "mainTopic": "photosynthesis",
-  "topics": [
-    { "id": "photosynthesis", "label": "Photosynthesis", "definition": "…", "origin": "session" }
-  ],
-  "relations": [
-    { "id": "chlorophyll|PART_OF|photosynthesis", "from": "chlorophyll", "to": "photosynthesis",
-      "type": "PART_OF", "origin": "session", "evidence": "…" }
-  ],
-  "path": { "steps": [{ "from": "…", "to": "…" }], "generatedAt": 0, "readsChat": false },
-  "createdAt": 0,
-  "updatedAt": 0
-}
-```
-
-Topic ids are the folded label, so the same topic keeps its id across rebuilds. Topics may carry `status` (`covered`, `missed_prior`, `cover_next`) and `onPath`, and the optional `path` block holds ordered "leads to" steps. These are written by the learning path step. `validateRecord` checks every record that comes from storage or an import, and `mergeRecords` combines two records without removing anything.
-
-## The runtime contract
-
-```ts
-interface KgraphRuntime {
-  generate(request: { system: string; prompt: string; signal: AbortSignal }): Promise<{ text: string; usage?: TokenUsage }>;
-  decide?(question, signal): Promise<{ answer; usage? }>;
-  search?(query, signal): Promise<SearchHit[]>;
-  now(): number;
-  makeId(): string;
-}
-```
-
-Usage is summed per step only from what providers report. A step with no reported usage shows "not reported"; the core never estimates tokens.
-
-## Prompts
-
-Prompts (`ontology.md`, `learning-path.md`) are Markdown files in `extension/darshan_kgraph/prompts/`. The build bundles them as text and `prompts.ts` exports them. The conversation goes into the user prompt between `<<<` and `>>>` markers and the system prompt tells the model to treat it as data.
-
-## Root address: which site a session belongs to
-
-Every session remembers the **root address** of the page its chat happened on: the scheme, host and port, with no path, query or fragment (for example `https://en.wikipedia.org`). The side panel passes the page's address with each turn and only the root address is saved. A page without an http or https address (a `chrome://` page, the new tab page) gives an empty root address. A later turn on another root address starts a new session.
-
-The root address is saved twice and the two copies are kept equal: in the session profile and on the session's record (`OntologyRecord.rootAddress`). A session is the same session only when its root address and its session id are both equal. Loading and saving the rows next to a session, the archive (write, load, prune, export, import), past-session search and the Session view all compare the pair, and a profile and a record belong together only when both match. IndexedDB rows stay keyed by session id (a random id made by the extension), so sessions saved before this change, which have an empty root address, need no migration.
-
-## Running it: the Sessions tab
-
-The Sessions tab first lists, under a heading with the root address, the saved sessions of the site you are on: the web page in the tab the side panel is attached to, or else the active tab, never the options page itself. Then come all the other sessions, including those without a root address. A site you come back to later shows its earlier sessions at the top. Only saved sessions (IndexedDB) are listed here; the archive is not read. The background remembers the root address of each tab as it becomes active, using the extension's existing host permissions; no new permission is needed.
-
-Open the options page (the gear in the side panel) and choose the **Sessions** tab. It lists saved sessions, newest first, with an "Ontology ready" marker. Select one and press **Update**:
-
-1. The first time, the page asks you to confirm that the session's conversation is sent to your language model provider. It asks once per provider.
-2. Step 1 builds the ontology and saves it at once. Step 2 builds the learning path. The option "Learning path also reads the chat" controls whether step 2 sees the conversation.
-3. **Cancel** stops the run and writes nothing for the step in progress. A failed ontology step offers **Retry**. A failed learning path step keeps the ontology and offers **Retry the learning path**.
-4. Each step shows its language model calls and tokens, or "not reported" when the provider sends no usage.
-
-The run lives in the options page, so keep it open. Closing it cancels the run. A result is saved under the session it was started for, even if you select another session meanwhile, and it is dropped if that session was deleted.
-
-## The Graph tab
-
-The **Graph** tab draws the session picked on the Sessions tab and uses the full width of the window. The header shows the session title and the token usage line (see Token usage). The toolbar groups View, Layout, Renderer and Options. Zoom and **Expand** sit inside the graph box, top right: at 100% the whole graph fits the box, zooming in enlarges it and the box scrolls, and Expand makes only the graph box fill the window (Exit or Escape returns). Hovering a relation highlights it and shows its name; the relations of the selected topic show their names too. Colours follow the selected theme (accent for highlighted relations and the learning path, the theme's panel and text colours), and the relations of the selected topic are highlighted.
-
-- **Ontology view** (the default, also whenever the page opens or the session changes) shows every topic and relation. **Learning path view** shows the topics that have a status and the "leads to" steps, from prerequisite to dependent. With no learning path yet it offers **Generate learning path**; with no ontology yet it offers **Analyze**.
-- **Layout** (Rings, Force) and **Renderer** (SVG) come from registries, so a new layout or renderer appears without a change to the page. Both layouts are deterministic: the same record gives the same picture. The options **Interactive**, **Learning path colours** and **Show shortcuts**, the layout and the renderer are remembered in `chrome.storage.local` (`darshan_kgraph_view_layout`, `darshan_kgraph_view_renderer`, `darshan_kgraph_view_features`); an id that is no longer registered falls back to the default.
-- **Filters** hide topics by origin and status and relations by type. Zoom and Expand keep the selection.
-- The side panel has **Details** (definition, status, whether the learning path added the topic, relations with their evidence), **Topics** and **Glossary**.
-
-Meaning never depends on colour alone. Session topics are circles and general knowledge topics are rounded squares; statuses carry a letter (C covered, M missed prior, N cover next); each relation type has its own line pattern, width and end marker, shown in the legend. Text from the conversation or the model is always drawn as plain text.
-
-Keyboard: Tab moves into the graph (one tab stop), the arrow keys move between topics, Enter focuses a topic's relations so the arrows move between related topics, Space selects and opens Details, and Escape clears the focus.
-
-## Suggest questions
-
-**Suggest questions** works on the saved ontology of the session shown on the Graph tab, from the **Study** group of the toolbar. Tick topics in the **Topics** tab to pick them (1 to 8), or select one topic in the graph.
-
-It writes up to three study questions, each with a short answer hint, per topic. The questions follow the status: a Missed prior topic gets a question that checks the prerequisite itself, a Covered topic one that checks understanding, a Cover next topic one about what to find out next. Questions for the picked topics replace the earlier ones for those topics; questions for other topics stay. They are saved as a study set under `darshan_kgraph_study:<sessionId>` and shown in Details and in the **Questions** tab. Every question must make the learner think rather than recall a definition, must have a definite answer that its hint points to, and, across a topic, moves from the core idea to a concrete use to a recent development, a change of conditions or a common mistake.
-
-**Reading links** are added when a web search provider is set up in Settings (Web search) and the model asks for them. The questions are written first; the model's answer may list the topics that need outside reading, with a short query each, and only those are searched afterwards, once each, with that provider (after a one-time confirmation for it). No web page text is given to the model, and a run that fails at the model step makes no search. At most two `https` links per topic are kept; a failed search becomes a note. Without a web search provider the questions are still written, with a note on how to get links.
-
-The model gets the picked topics (names, definitions, statuses and their relations) in TOON. It never gets the conversation. Runs follow the same rules as Update: one run at a time, saved under the session they were started for, dropped if the session was deleted, and Cancel writes nothing.
-
-Annotate (general-knowledge details per topic) was removed in 3.0.0. Records that carry topic `details` from earlier builds still validate and load; the details are not shown or sent to the RelateDB mirror.
-
-## Token usage
-
-The Graph header and the Sessions tab show the tokens the saved runs used, in one line: `Tokens · Ontology 1 call ↑864 ↓2348 · Learning path 1 call ↑1272 ↓1326 · Questions 1 call ↑338 ↓104`. ↑ is input and ↓ is output; each arrow has its own theme colour (the accent for input, the theme's second highlight for output) and an accessible name. A step whose provider sent no usage shows "not reported"; nothing is estimated.
-
-## Export and Import
-
-On the Sessions tab, **Export ontology** saves the selected session's record as `darshan_kgraph_ontology_<title>_<date>.json`. The file is rebuilt from the validated record fields only, so it holds no keys and no conversation beyond the sentences already in the ontology.
-
-**Import ontology…** reads such a file (at most 2 MB), checks it with the same validation as saved records, and merges it into the selected session with the core merge: nothing already saved is removed, a session topic stays a session topic, and statuses and the learning path are kept. A file from another session asks for confirmation before it is moved into the selected one. An import that would break the limits (30 topics, 150 relations) is refused with the reason, and a session whose saved ontology is invalid is left as it is. The record format is the same `OntologyRecord` (version 1) that bAssistant uses, so records can move between the two products.
-
-## Side panel tools (RelateDB mirror)
-
-When the current chat session in the side panel has a saved ontology, the model gets two read-only tools. They read the record from IndexedDB in the side panel, so the options page can be closed.
-
-- `darshan_kgraph_ontology_summary` returns the summary: main topic, discussed topics, covered, missed prior and next topics, general knowledge topics, the learning path and up to 12 key relations.
-- `darshan_kgraph_query` runs one openCypher read statement over an in-memory RelateDB mirror of the record. The mirror has `(:Source)`, `(:Term)`, `MENTIONED_IN`, the typed relations (`REQUIRES`, `USES`, `IS_A`, `PART_OF`, `CAUSES`, `CONTRASTS_WITH`, `RELATED_TO`) and `LEADS_TO` steps with their order. Write clauses are refused after a scan that ignores strings and comments. A write that still reaches the engine is undone by rebuilding the mirror from the record. Results are cut to 100 rows and about 12 KB, with a note.
-
-The saved record stays the source of truth. The mirror is rebuilt when the session or the record changes, after a refused write and after a WebAssembly trap (a new engine instance is loaded and the query is retried once). The engine (`dist/relate/`, about 7 MB) ships in the package and is imported on first use only.
-
-With "Add the session ontology to the chat's instructions" on (Additional Settings, on by default), the summary is also added to the chat's instructions as a "Session Ontology Context" block, with a directive to test Missed prior topics before new material and to use Cover next topics for closing questions.
-
-## Session profiles and past-session search
-
-At the end of each Update (and also when the learning path step fails after the ontology was rebuilt), the session gets a **profile**: its title, the time and its 25 most frequent words. Words are folded (lower case, no accents), stop words, numbers and words under three letters are dropped. Topic labels count three times; definitions and the newest 40,000 characters of the conversation count once. A profile has no vector and no embedding field, and a stored profile with one is refused.
-
-The side panel's model gets a third read-only tool, `darshan_kgraph_search_past_sessions`, while there is another saved session to compare with. It compares this session's profile (or one computed from its saved ontology) with the profiles of the other sessions using **Jaccard similarity** on the word sets: shared words divided by all words. A session matches when its score is at least the threshold (default 0.5). An optional `query` puts its words before this session's own. At most 5 matches are returned, as TOON, each with its title, site (root address), live or archived, score, shared words, date, main topic, learning path, up to 15 topics and up to 12 relations, cut to about 12 KB. No conversation text is returned.
-
-Saved (live) sessions are always searched; a session with an ontology but no profile yet (for example after an import) gets one computed from its ontology. **Archived** sessions are searched only when **Session search** is on (Settings, Additional Settings, Session search options; off by default); when it is off the result carries `note: user prefers not to use old conversations`. The options are saved as `darshan_kgraph_past_enabled` and `darshan_kgraph_past_threshold`. There is no cosine method, no method selector and no embedding model setting.
-
-## Archive of deleted sessions
-
-Deleting a session that has an ontology keeps its ontology and profile in an **archive**: a RelateDB store in the extension's origin-private file system, `opfs://darshan_kgraph_v1`. The conversation itself is not archived, and archived sessions are never restored as sessions or shown in the Sessions list. Past-session search uses them only when **Session search** is on; the Session view shows them always.
-
-- **Order on delete:** the session is marked deleted (it leaves the list and late saves are dropped), its ontology and profile are read (a missing profile is built from the ontology and the conversation), the archive write finishes, and only then are its records removed. A failed archive write never blocks the delete; a notice says the session was not archived.
-- **Worker:** RelateDB opens OPFS only in a dedicated worker (`dist/archive-worker.js`). Each page has one archive client. The worker starts only when there is work (counting, listing and pruning skip it when the store folder does not exist), handles one request at a time, and is closed and terminated 5 seconds after the last call, or at once after a timeout.
-- **Other tabs:** the store is held by one worker at a time. A "locked" answer is retried three times, two seconds apart. If another tab keeps it, the session is deleted anyway and the notice says it was not archived.
-- **Schema:** one hidden `(:Session {sessionId, title, writtenAt, archivedAt, topWords, record})` per session (`record` is the ontology JSON, validated when read), `(:Term)-[:IN_SESSION]->(:Session)`, the typed relations and `LEADS_TO` steps, all tagged with `sessionId`. No embedding fields.
-- **Size and retention:** the store is written only on delete and import. "Clear saved conversations" archives every session that has an ontology, then removes archived sessions older than the retention (Settings, Archive of deleted sessions; 30 days by default), and nothing else. When that leaves the archive empty, its folder is deleted. A non-empty store is never deleted automatically; **Delete archive** on the Archive tab deletes it on request.
-
-### Export and Import (Archive tab)
-
-**Download** saves `darshan_kgraph_relatedb_<YYYY-MM-DD>.cypher` with every archived session (saved sessions are not included). It is UTF-8 text with `//` header lines (app, format `darshan-kgraph-relatedb v1`, date, session count), then one literal-only Cypher statement per line ending with `;`: escaped strings, finite numbers, booleans, null and lists, no parameters. Loading it into an empty Relate and reading it back gives the same sessions, profiles and ontologies.
-
-**Import** takes such a file (at most 2 MB) and merges it into the archive, all or nothing. The file is first run in an empty, isolated in-memory Relate, and the whole file is rejected, with a message that names the problem, for: a size over 2 MB, invalid UTF-8, a missing header (this includes bAssistant's `bassistant-relatedb v1` files), a statement that fails (with its number and the engine error), no sessions or more than 200, an invalid profile or ontology (with the session id), a session id that appears twice, or a node that is not a `:Session` or a `:Term` of a listed session.
-
-Then each session of the file is compared with the archive by its root address and session id. A session the archive already holds is **kept** exactly as it is and the imported copy is discarded: nothing of it is written, not its record, its profile or its archived time. Only new sessions are written, through the normal archive writer, with the import time as their archive time (**added**). Relate has no transactions, so the new sessions are listed in a hidden `:ImportJournal` node first and removed again at once on an error; an import cut off by a timeout (120 seconds) or a closed browser is undone the next time the archive opens. The Archive tab then lists each session as added or kept (with the reason).
-
-## Session view
-
-The **Session view** tab shows every session as one graph, then any single session read-only. It uses no embeddings: similarity is Jaccard on top words only, and it never changes or deletes a session, the archive or a profile.
-
-**All sessions.** About three quarters graph and one quarter details (one column on narrow screens). There is one node per session: live sessions that have an ontology or a profile (a profile is computed from the ontology when missing), and archived sessions, always, whatever the Session search setting. Node size follows the topic count; live sessions are solid circles, archived ones dashed, and the active session (picked on the Sessions tab) has a second ring. Two sessions are linked when the Jaccard similarity of their top words reaches the **link threshold**; each link shows its score. The threshold slider (0 to 1, step 0.05) starts at the Session search threshold and changes only this view; it is not saved. Layout (Rings, Force), Renderer (SVG), zoom and Expand work as on the Graph tab.
-
-A click shows the session in the panel: title, live or archived, written time, topic count, top words, and its linked sessions with score and shared words. A double click, or **Open session**, opens the session screen. With the keyboard, Tab enters the graph, Enter focuses a session's links (the arrow keys then move between linked sessions), and Space selects it. At most 200 sessions are shown: the active one first, then live sessions, then the newest archived ones; the view says when sessions were left out. If the archive cannot be read (another tab holds it, no OPFS, a timeout), live sessions are still shown with a notice that names the reason.
-
-**Session screen.** The same layout: the session's ontology graph with the Ontology view / Learning path view switch (the learning path only when the session has one), Layout, Renderer and zoom, and a panel with Details, Topics and Glossary. It has no Analyze, Update, Suggest questions or Generate learning path actions. **← All sessions** returns. Live sessions load from IndexedDB and archived ones from the archive; an archived record is validated before it is drawn, and a session that cannot be loaded shows the reason while the all-sessions screen stays usable.
-
-## Memory tab
-
-The **Memory** tab of the options page shows how much each store holds (saved conversations, miscellaneous, `chrome.storage.session` and the archive) and the total; a size the browser does not report exactly is marked as an estimate, and one it cannot read is shown as not available. Its button **Delete all conversations and memory**, which works only after its tickbox is selected, deletes every saved conversation with its ontology, learning path, token usage, study questions and profile, the whole archive of deleted sessions (no copy is kept first, unlike "Clear saved conversations"), the list of recently active tabs and the chat in an open side panel. It keeps the API keys, the key that decrypts them, every setting and the pause state of each tab. The sizes are read when the tab opens and again after a delete; nothing leaves the device and no permission is used for them. When one part cannot be deleted (for example the archive is open in another tab), the notice names it and does not say everything was deleted.
-
-## Prompts, personas and the date
-
-Every prompt the extension sends, except the decision model's, is a Markdown file in `extension/prompts/`: the chat system prompt, the suggested query, the connection ping, and the ontology, learning path and study question prompts. Each begins with `{persona}` and carries "Let's deliberate as of {current_month}, {current_year}." At use the placeholders are filled with the chosen persona's lines (`extension/prompts/personas/`) and the current month and year, so no exact date and no placeholder reaches a provider. The persona is picked in Settings, Additional Settings: Technologist (default), General or Student. Each tool's text sent with a chat request ends with the same month date and no persona. The Session Ontology Context block (`extension/prompts/fragments/`) goes inside the chat system prompt.
-
-## TOON for model input
-
-Structured data that darshan_kgraph gives a language model is TOON (Token-Oriented Object Notation), which uses fewer tokens than JSON for lists of records. Arrays declare their length, and arrays of flat records become tables: a header `name[N]{a,b}:` and then one comma-separated row per line. Values are quoted only when they contain a comma, a colon, quotes or a newline, or would read as a number, boolean or null.
-
-```text
-ontologySummary:
-  mainTopic: Photosynthesis
-  covered[2]: Chlorophyll,Photosynthesis
-  learningPath[1]{from,to}:
-    Chlorophyll,Glucose
-```
-
-TOON is used for tool results, the Session Ontology Context, the ontology given to the learning path step, the known topics given to the ontology step, the topics given to Suggest questions, and past-session search results. Tool errors stay `{ error }`, and the conversation stays plain text between `<<<` and `>>>`.
+- [Ontology Record & Runtime](/kgraph-record): the saved record, the runtime contract, prompts, the root address and TOON.
+- [Learning Path & Unknown Unknowns](/kgraph-path): statuses, ordered steps, the cohesion check and the 1..N order.
+- [Graph Engine (Technical)](/kgraph-graph): the view model, layouts, SVG geometry and keyboard rules.
+- [Unknown Unknowns (Technical)](/kgraph-unknown-unknowns): how blind spots are proposed, checked and drawn.
+- [Sessions & Graph Tabs](/kgraph-ui): running a build, the Graph views, Suggest questions and token usage.
+- [Side Panel Tools & Past Search](/kgraph-tools): the read-only RelateDB tools, session profiles and past-session search.
+- [Archive, Session View & Memory](/kgraph-data): the archive of deleted sessions, export/import, the Session view and the Memory tab.

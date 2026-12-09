@@ -74,7 +74,7 @@ const pausedNotice = $id("pausedNotice");
 const siteSub = $id("siteSub");
 const SITE_SUB_FALLBACK = "Multi-provider agent";
 
-const APP_NAME = "WebMCP Darshan";
+const APP_NAME = "Web Darshan";
 const PAUSED_TOOL_ERROR = "This tab is paused. Resume it to read the page or use page tools.";
 const APPROVAL_TIMEOUT_MS = 60000;
 const SUGGEST_INTERVAL_MS = 15000;
@@ -262,6 +262,11 @@ const toggleOptions = () => {
     appendChatMessage("error", `Error: ${errorMessage(error)}`);
   });
 };
+try {
+  (chrome.runtime as unknown as { connect(info: { name: string }): void }).connect({ name: "darshan-sidepanel" });
+} catch {
+  /* non-extension environment */
+}
 if (openOptionsBtn) openOptionsBtn.onclick = toggleOptions;
 settingsSummary.onclick = toggleOptions;
 

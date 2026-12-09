@@ -1,11 +1,11 @@
 ---
 title: Appearance & Themes
-description: Overview of the 6-theme color system, CSS custom property architecture, and UI styling in WebMCP Darshan.
+description: Overview of the 6-theme color system, CSS custom property architecture, and UI styling in Web Darshan.
 ---
 
 # Appearance & Themes
 
-WebMCP Darshan provides a vibrant, customizable appearance engine with six distinct theme palettes. The extension UI is designed for visual clarity, ergonomic readability, and high contrast during multi-turn LLM and WebMCP tool inspection sessions.
+Web Darshan provides a vibrant, customizable appearance engine with six distinct theme palettes. The extension UI is designed for visual clarity, ergonomic readability, and high contrast during multi-turn LLM and WebMCP tool inspection sessions.
 
 ## Theme Architecture
 
@@ -36,11 +36,11 @@ flowchart TD
 
 ## Quick Theme Switching
 
-The theme dropdown selector is located in the **top-right corner of the side panel header**, positioned directly next to the Settings (⚙) button:
+The theme dropdown selector is located in the **top-right corner of the side panel header**, between the Pause (⏸) button and the Settings (⚙) button:
 
 - **Instant Switching**: Selecting any theme applies CSS variables immediately without page reloads.
 - **Persistence**: Selections are saved to `chrome.storage.local` under the `theme` key and persist across tabs and browser restarts.
-- **Options Page Support**: The standalone settings page (`options.html`) includes a matching Appearance section to configure the default theme.
+- **No separate picker on the Options page**: The theme is chosen only in the side panel. The options page has no Appearance section; it listens for `chrome.storage` changes and re-applies the saved theme so both surfaces stay in step.
 
 ## Visual Hierarchy & Component Treatments
 

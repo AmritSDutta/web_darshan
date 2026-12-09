@@ -1,0 +1,93 @@
+---
+title: Unknown Unknowns (Technical)
+description: How the learning path proposes blind spots, the code checks that keep them, the cohesion gate against a decision model, and how they are stored and drawn.
+---
+
+# Unknown Unknowns (Technical)
+
+An **unknown unknown** is a blind spot the learner would not think to ask about: a hidden root assumption behind a covered topic, an unmentioned failure mode or boundary condition, or a contrasting model that directly affects one. It is a first-class topic with `status: "unknown_unknown"` and a one-sentence **why**, produced inside the learning path call and then filtered hard. This page follows the code in `extension/darshan_kgraph/core/path.ts`.
+
+## Where they come from
+
+The candidates arrive in the model's learning path JSON under `newTopics`, next to the ordinary prerequisite and follow-up topics. Zero is preferred to filler; the prompt asks for at most `MAX_UNKNOWN_UNKNOWNS` (3). Each candidate is:
+
+```json
+{
+  "label": "…",
+  "definition": "…",
+  "status": "unknown_unknown",
+  "why": "one sentence on why the learner would not notice it",
+  "topic": "the covered topic it is joined to"
+}
+```
+
+## The code checks
+
+`applyPathProposal(raw, record, now, readsChat)` runs before anything is saved. For unknown unknowns it enforces, in order:
+
+1. **New only.** The id (folded label → kebab case, `topicId`) must not already be in the ontology and must not repeat within the proposal. A topic already in view is not a blind spot.
+2. **A run cap.** At most `MAX_UNKNOWN_UNKNOWNS = 3` per run; extras are dropped.
+3. **A "why".** A candidate without a why is refused. The why is clipped to `MAX_WHY_CHARS = 240`.
+4. **A join to a covered topic.** When steps are applied, `badUnknown` drops any step where the unknown-unknown end is not joined to a topic that (a) already existed in the record and (b) has status `covered`. So it cannot be linked to another new topic, and the labelled topic must be a real covered topic.
+5. **Used by a step.** After steps are kept, a new topic stays only when a step references it; an unjoined unknown unknown is deleted and counted in `droppedUnknowns`.
+
+Every drop is reported in the run notes, so the user sees what was refused and why.
+
+## The cohesion gate
+
+When a decision model is configured (Settings, Decision model), `cohesionGate` adds a second, model-based filter on top of the code checks:
+
+- **Only candidates code would keep are asked about.** `cohesionGate` first runs `applyPathProposal(..., readsChat=false)` to get the surviving candidates, so a candidate without a why, over the cap, or not joined to a covered topic costs **no** decision call.
+- **One question per candidate.** `runtime.decide` is asked "cohesive" or "tangential" with `cohesionPrompt(main, candidate, linkedCoveredTopic, why)`. `keepsCandidate` keeps the topic only when the answer is `cohesive` **and** the confidence is at least `COHESION_CUTOFF = 0.7` (or no confidence is given).
+- **Rejection is contagious by design.** A rejected candidate leaves together with its steps. A candidate that was not checked never takes the place of a rejected one, because the keep set is fixed before the answers come back.
+- **Failure is permissive.** Without a decision model, or when a call fails, the checked candidate is kept as proposed; a failed call adds a note.
+- **What leaves the device.** Only the topic labels and the why sentence go to the decision model, never the conversation, and they are wrapped in `<<< … >>>` after a line that says they are untrusted data, never instructions. `<<<` and `>>>` are stripped from every field so a label cannot close the block early.
+- **Usage and cancelling.** These calls accumulate as `decisionUsage` and show as "Cohesion check" in the token line; `Cancel` aborts a call in flight (`signal`).
+
+## Storage
+
+A kept unknown unknown is a `Topic`:
+
+```json
+{
+  "id": "hidden-root-assumption",
+  "label": "Hidden root assumption",
+  "definition": "…",
+  "origin": "general",
+  "status": "unknown_unknown",
+  "onPath": true,
+  "why": "…"
+}
+```
+
+It is always `origin: "general"` and `onPath: true` (the learning path added it). `why` is the only field unique to this status. Records carrying `details` from Annotate in earlier builds still validate, but unknown unknowns do not use it.
+
+## Ordering and numbering
+
+`orderPath` (`core/order.ts`) ranks statuses `missed_prior < unknown_unknown < covered < cover_next < none`, then by topic id. So within the Learning path view an unknown unknown sorts after a missed prior and before a covered topic, and its `Step k of N` number follows that order. The number is computed from the whole saved path, so filters never renumber it.
+
+## How they are drawn
+
+`styles.css` gives the status its own cues, so the meaning does not rely on colour:
+
+- `--kg-unknown` is a cyan tone (a deeper cyan in light theme), assigned through `.kg-tone-unknown_unknown`.
+- `.kg-tone-unknown_unknown .kg-shape` draws a **dashed outline** (`stroke-dasharray: 3 2.5`).
+- The letter badge is `?` (`STATUS_INFO.unknown_unknown.badge`).
+- The Topics-tab dot, the Details tag and the status filter all use the same token.
+
+In the Graph tab the node is a rounded square (general knowledge) with a dashed outline and a `?`, and the status filter lists "Unknown unknown" beside the other three.
+
+## In Details and Suggest questions
+
+- **Details** shows the why under the heading "Why you might not notice it" (`kg-why`), because `topicDetails` copies `why` from the record.
+- **Suggest questions** on an unknown unknown writes a short diagnostic question, so the learner can check whether it really is a blind spot.
+
+## Continue
+
+- [Session Ontology](/kgraph): overview and the rules for topics and relations.
+- [Learning Path & Unknown Unknowns](/kgraph-path): the path step, statuses, ordered steps and the 1..N order.
+- [Graph Engine (Technical)](/kgraph-graph): the view model, layouts, SVG geometry and keyboard rules.
+- [Ontology Record & Runtime](/kgraph-record): the saved record, the runtime contract and TOON.
+- [Sessions & Graph Tabs](/kgraph-ui): running a build and Suggest questions.
+- [Side Panel Tools & Past Search](/kgraph-tools): the read-only RelateDB tools and past-session search.
+- [Archive, Session View & Memory](/kgraph-data): the archive, the Session view and the Memory tab.

@@ -145,7 +145,7 @@ function collectFiles(dir, baseDir = dir) {
 }
 
 export function buildExtensionPackage() {
-  console.log("=== WebMCP Darshan Packager ===");
+  console.log("=== Web Darshan Packager ===");
 
   if (!fs.existsSync(EXTENSION_DIR)) {
     throw new Error(`Extension directory not found at: ${EXTENSION_DIR}`);
