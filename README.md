@@ -261,6 +261,8 @@ The extension embeds [Relate](https://www.npmjs.com/package/@relate/relate-wasm)
 
 There is **no single-file mode**: the WebAssembly engine offers only `new RelateDb()` (in memory) and `opfs://<name>` (a directory-backed store in a dedicated worker). The saved conversation, its ontology and its settings stay in IndexedDB; Relate only powers the query mirror and the archive.
 
+**Why live sessions are not kept in OPFS.** The OPFS store is locked as a whole, not per session: the engine writes it through synchronous file handles, and only one context (one tab, side panel or worker) can hold it at a time. Unique session ids do not help, because every session lives in the same store. The side panel records a turn after every chat message while the options page reads and writes during Update, so the two would wait on each other (the archive client retries a locked store three times, two seconds apart). IndexedDB lets several pages write at once and gives each write a transaction, which the live store relies on. Relate has no transactions; the archive uses an `:ImportJournal` for its one multi-step write.
+
 ## Documentation
 
 Comprehensive project documentation is built with docs7 in the `docs/` directory. The session ontology, learning path, archive and Session view are described in [`docs/kgraph.mdx`](docs/kgraph.mdx).
