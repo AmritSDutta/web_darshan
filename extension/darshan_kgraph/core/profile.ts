@@ -17,6 +17,8 @@ export interface SessionProfile {
   writtenAt: number;
   /** Top words, most frequent first. */
   topWords: string[];
+  /** Session cluster number (see core/cluster.ts), written after Update and by Re-evaluate clusters. */
+  cCluster?: number;
 }
 
 // A short English stop-word list, plus words that are frequent in any chat.
@@ -94,12 +96,18 @@ export function queryWords(profileWords: readonly string[], query?: string): str
 export function validateProfile(x: unknown, sessionId?: string): SessionProfile | null {
   if (typeof x !== "object" || x === null) return null;
   const p = x as Record<string, unknown>;
-  const allowed = new Set(["version", "sessionId", "rootAddress", "title", "writtenAt", "topWords"]);
+  const allowed = new Set(["version", "sessionId", "rootAddress", "title", "writtenAt", "topWords", "cCluster"]);
   if (Object.keys(p).some((k) => !allowed.has(k))) return null;
   if (p.version !== 1 || typeof p.sessionId !== "string" || !p.sessionId || (sessionId !== undefined && p.sessionId !== sessionId)) return null;
   if (p.rootAddress !== undefined && !isRootAddress(p.rootAddress)) return null;
   if (typeof p.title !== "string" || typeof p.writtenAt !== "number" || !Number.isFinite(p.writtenAt)) return null;
   if (!Array.isArray(p.topWords) || p.topWords.length > PROFILE_WORDS || !p.topWords.every((w) => typeof w === "string" && w.length <= 80)) return null;
+  if (p.cCluster !== undefined && !isClusterNumber(p.cCluster)) return null;
   const rootAddress = typeof p.rootAddress === "string" ? p.rootAddress : "";
-  return { version: 1, sessionId: wellFormed(p.sessionId), ...(rootAddress ? { rootAddress } : {}), title: wellFormed(p.title), writtenAt: p.writtenAt, topWords: (p.topWords as string[]).map(wellFormed) };
+  return { version: 1, sessionId: wellFormed(p.sessionId), ...(rootAddress ? { rootAddress } : {}), title: wellFormed(p.title), writtenAt: p.writtenAt, topWords: (p.topWords as string[]).map(wellFormed), ...(p.cCluster !== undefined ? { cCluster: p.cCluster as number } : {}) };
+}
+
+/** A cluster number is a positive whole number. */
+export function isClusterNumber(x: unknown): x is number {
+  return typeof x === "number" && Number.isInteger(x) && x >= 1 && x <= 1_000_000;
 }

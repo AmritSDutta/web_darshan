@@ -13,7 +13,7 @@ import type { ArchiveClient } from "../archive/client.ts";
 export async function archivedCandidates(archive: Pick<ArchiveClient, "list" | "loadRecord">): Promise<Candidate[]> {
   const rows = await archive.list();
   return rows.map((r) => ({
-    profile: { version: 1 as const, sessionId: r.sessionId, ...(r.rootAddress ? { rootAddress: r.rootAddress } : {}), title: r.title, writtenAt: r.writtenAt, topWords: r.topWords },
+    profile: { version: 1 as const, sessionId: r.sessionId, ...(r.rootAddress ? { rootAddress: r.rootAddress } : {}), title: r.title, writtenAt: r.writtenAt, topWords: r.topWords, ...(r.cCluster !== undefined ? { cCluster: r.cCluster } : {}) },
     source: "archived" as const,
     loadRecord: async () => {
       const loaded = await archive.loadRecord(r.sessionId, r.rootAddress);

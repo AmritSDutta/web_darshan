@@ -13,6 +13,7 @@ import { groupSessions, renderUsage, runStatusText, sessionRow } from "./format.
 import { readPageRoot, TAB_HISTORY_KEY, EXTENSION_TABS_KEY } from "../page-root.ts";
 import { optionsBus } from "./bus.ts";
 import { RunController, type RunState } from "./run-controller.ts";
+import { reclusterSessions } from "../clusters.ts";
 
 const READS_CHAT_KEY = "darshan_kgraph_path_reads_chat";
 export const SESSIONS_CHANNEL = "darshan_sessions";
@@ -50,6 +51,8 @@ export function initSessionsSection(doc: Document): void {
     createRuntime: async () => createKgraphRuntime(await loadSettings()),
     // Rendered when a run starts: the persona from Settings and the current month.
     prompts: async () => kgraphPrompts((await loadSettings({ decrypt: "none" })).persona),
+    // Seeded: sessions start in the clusters they have, so numbers and colours mostly stay.
+    recluster: async () => reclusterSessions(await getStore(), pageArchive(), { fresh: false }),
   });
 
   let sessions: SessionSummary[] = [];

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 
 import { words, topWords, buildProfile, jaccard, sharedWords, queryWords, validateProfile, PROFILE_WORDS, PROFILE_CHAT_CHARS } from "../extension/darshan_kgraph/core/profile.ts";
-import { rankCandidates, searchPastSessions, pastSearchToon, OFF_NOTE, PAST_MAX_CHARS } from "../extension/darshan_kgraph/core/past-search.ts";
+import { rankCandidates, clusterCandidates, searchPastSessions, pastSearchToon, OFF_NOTE, PAST_MAX_CHARS } from "../extension/darshan_kgraph/core/past-search.ts";
 import { createSessionStore } from "../extension/darshan_kgraph/store/session-store.ts";
 import { RunController } from "../extension/darshan_kgraph/options/run-controller.ts";
 import { liveCandidates, createKgraphSidebar } from "../extension/darshan_kgraph/tools/session-context.ts";
@@ -64,6 +64,28 @@ const profile = (sessionId, topWordsList, writtenAt = 1) => ({ version: 1, sessi
   assert.ok(!ranked.some((m) => m.candidate.profile.sessionId === "low"), "below the threshold");
   assert.equal(ranked[0].candidate.profile.sessionId, "same6", "ties go to the newest");
   console.log("  PASS: Jaccard on word sets, threshold, five matches, newest first on ties.");
+}
+
+// 2b. Same session cluster: the stored number decides, the threshold does not; without one, as before.
+{
+  const p = (id, w, cCluster, writtenAt = 1) => ({ profile: { ...profile(id, w, writtenAt), ...(cCluster ? { cCluster } : {}) }, source: "live", loadRecord: async () => null });
+  assert.ok(validateProfile({ ...profile("a", ["w"]), cCluster: 3 }, "a"), "a profile may carry its cluster number");
+  for (const bad of [0, -1, 1.5, "2", null]) assert.equal(validateProfile({ ...profile("a", ["w"]), cCluster: bad }, "a"), null, `cCluster ${String(bad)} is refused`);
+  const mine = ["a", "b", "c", "d"];
+  const pool = [p("self", mine, 2), p("chain", ["c", "x", "y", "z"], 2), p("twin", mine, 1), p("near", ["a", "b", "c", "q"], 2, 5), p("far", ["k"], 2, 9)];
+  const ranked = clusterCandidates(mine, pool, 2, { sessionId: "self", rootAddress: "" });
+  assert.deepEqual(ranked.map((m) => m.candidate.profile.sessionId), ["near", "chain", "far"], "same cluster only, best score first, below the threshold too");
+  assert.deepEqual(clusterCandidates(mine, pool, undefined, null), []);
+  const base = { current: { sessionId: "self", rootAddress: "" }, currentWords: mine, live: pool, archived: [], includeArchived: true, threshold: 0.5 };
+  const byCluster = await searchPastSessions({ ...base, currentCluster: 2 });
+  assert.equal(byCluster.cluster, 2);
+  assert.ok(!byCluster.matches.some((m) => m.sessionId === "twin"), "a better match in another cluster is left out");
+  assert.match(pastSearchToon(byCluster, 0.5), /^matchedBy: same session cluster\n/);
+  const alone = await searchPastSessions({ ...base, currentCluster: 7 });
+  assert.equal(alone.cluster, undefined, "alone in its cluster: compared with every session, as before");
+  assert.deepEqual(alone.matches.map((m) => m.sessionId), ["twin", "near"]);
+  assert.match(pastSearchToon(alone, 0.5), /^threshold: 0.5\n/);
+  console.log("  PASS: past search reads the stored cluster; the threshold applies only without one.");
 }
 
 // 3. Live always; archived only when on, with the note when off; TOON under 12 KB.

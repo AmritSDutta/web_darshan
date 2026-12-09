@@ -42,26 +42,44 @@ export function rankCandidates(words: string[], candidates: Candidate[], thresho
     .slice(0, PAST_MAX_MATCHES);
 }
 
+/**
+ * The other sessions in the current session's cluster, ranked by Jaccard on the compared words (newest first on
+ * equal scores), best PAST_MAX_MATCHES. The cluster decides membership, so the threshold does not apply. Empty
+ * when the session has no cluster or is alone in it.
+ */
+export function clusterCandidates(words: string[], candidates: Candidate[], cluster: number | undefined, exclude: SessionRef | null): { candidate: Candidate; score: number; shared: string[] }[] {
+  if (cluster === undefined) return [];
+  return candidates
+    .filter((c) => c.profile.cCluster === cluster && (!exclude || !sameSession(c.profile, exclude)))
+    .map((c) => ({ candidate: c, score: jaccard(words, c.profile.topWords), shared: sharedWords(words, c.profile.topWords) }))
+    .sort((a, b) => b.score - a.score || b.candidate.profile.writtenAt - a.candidate.profile.writtenAt)
+    .slice(0, PAST_MAX_MATCHES);
+}
+
 export async function searchPastSessions(input: {
   current: SessionRef | null;
   /** The current session's profile words (saved, or computed from its saved ontology). */
   currentWords: string[];
+  /** The current session's cluster number, from its saved profile. */
+  currentCluster?: number;
   query?: string;
   live: Candidate[];
   archived: Candidate[];
   includeArchived: boolean;
   threshold: number;
-}): Promise<{ matches: PastMatch[]; words: string[]; note?: string }> {
+}): Promise<{ matches: PastMatch[]; words: string[]; note?: string; cluster?: number }> {
   const words = queryWords(input.currentWords, input.query);
   const pool = input.includeArchived ? [...input.live, ...input.archived] : input.live;
-  const ranked = rankCandidates(words, pool, input.threshold, input.current);
+  // Same cluster first: the stored grouping is read, never computed here. Without one, compare with every session.
+  const inCluster = clusterCandidates(words, pool, input.currentCluster, input.current);
+  const ranked = inCluster.length ? inCluster : rankCandidates(words, pool, input.threshold, input.current);
   const matches: PastMatch[] = [];
   for (const m of ranked) {
     const record = await m.candidate.loadRecord().catch(() => null);
     const p = m.candidate.profile;
     matches.push({ sessionId: p.sessionId, rootAddress: rootOf(p), title: p.title, source: m.candidate.source, score: m.score, sharedWords: m.shared, writtenAt: p.writtenAt, record });
   }
-  return { matches, words, ...(input.includeArchived ? {} : { note: OFF_NOTE }) };
+  return { matches, words, ...(input.includeArchived ? {} : { note: OFF_NOTE }), ...(inCluster.length ? { cluster: input.currentCluster } : {}) };
 }
 
 function matchData(m: PastMatch, topics: number, relations: number) {
@@ -87,8 +105,8 @@ function matchData(m: PastMatch, topics: number, relations: number) {
 }
 
 /** The tool result as TOON, cut to about 12 KB: first fewer topics and relations per match, then fewer matches. */
-export function pastSearchToon(result: { matches: PastMatch[]; words: string[]; note?: string }, threshold: number): string {
-  const head = { threshold, comparedWords: result.words, ...(result.note ? { note: result.note } : {}) };
+export function pastSearchToon(result: { matches: PastMatch[]; words: string[]; note?: string; cluster?: number }, threshold: number): string {
+  const head = { ...(result.cluster !== undefined ? { matchedBy: "same session cluster" } : { threshold }), comparedWords: result.words, ...(result.note ? { note: result.note } : {}) };
   if (result.matches.length === 0) return encodeToon({ ...head, matches: [], result: "no past session is similar enough" });
   let topics = PAST_MAX_TOPICS;
   let relations = PAST_MAX_RELATIONS;

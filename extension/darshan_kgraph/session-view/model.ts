@@ -18,6 +18,8 @@ export interface SessionNode {
   topicCount: number;
   topWords: string[];
   active: boolean;
+  /** Session cluster number from the profile (see core/cluster.ts). Absent until clusters are computed. */
+  cCluster?: number;
 }
 
 export interface SessionLink {
@@ -66,6 +68,19 @@ export function toLayoutModel(nodes: SessionNode[], links: SessionLink[]): Graph
   };
 }
 
+/** Number of sessions in each cluster; a cluster of one is not a group and is drawn without a cluster colour. */
+export function clusterSizes(nodes: readonly SessionNode[]): Map<number, number> {
+  const sizes = new Map<number, number>();
+  for (const n of nodes) if (n.cCluster !== undefined) sizes.set(n.cCluster, (sizes.get(n.cCluster) ?? 0) + 1);
+  return sizes;
+}
+
+/** The colour slot of a cluster: one of CLUSTER_TONES, by number, so a cluster keeps its colour while its number does. */
+export const CLUSTER_TONES = 8;
+export function clusterTone(id: number): number {
+  return (id - 1) % CLUSTER_TONES;
+}
+
 export interface SessionDetails {
   title: string;
   rootAddress: string;
@@ -73,6 +88,7 @@ export interface SessionDetails {
   writtenAt: number;
   topicCount: number;
   topWords: string[];
+  cCluster?: number;
   linked: { key: string; title: string; score: number; shared: string[] }[];
 }
 
@@ -87,7 +103,7 @@ export function sessionDetails(id: string, nodes: SessionNode[], links: SessionL
       return { key: other, title: title(other), score: l.score, shared: l.shared };
     })
     .sort((a, b) => b.score - a.score);
-  return { title: n.title || "(no title)", rootAddress: n.rootAddress, sourceText: n.source === "live" ? "Live session" : "Archived session", writtenAt: n.writtenAt, topicCount: n.topicCount, topWords: n.topWords, linked };
+  return { title: n.title || "(no title)", rootAddress: n.rootAddress, sourceText: n.source === "live" ? "Live session" : "Archived session", writtenAt: n.writtenAt, topicCount: n.topicCount, topWords: n.topWords, ...(n.cCluster !== undefined ? { cCluster: n.cCluster } : {}), linked };
 }
 
 /** Node radius grows with the topic count (square-root scale), from 12 to 34. */

@@ -9,7 +9,7 @@ An **unknown unknown** is a blind spot the learner would not think to ask about:
 
 ## Where they come from
 
-The candidates arrive in the model's learning path JSON under `newTopics`, next to the ordinary prerequisite and follow-up topics. Zero is preferred to filler; the prompt asks for at most `MAX_UNKNOWN_UNKNOWNS` (3). Each candidate is:
+The candidates arrive in the model's learning path JSON under `newTopics`, next to the ordinary prerequisite and follow-up topics. Zero is preferred to filler; the prompt asks for at most `MAX_UNKNOWN_UNKNOWNS` (6). Each candidate is:
 
 ```json
 {
@@ -26,7 +26,7 @@ The candidates arrive in the model's learning path JSON under `newTopics`, next 
 `applyPathProposal(raw, record, now, readsChat)` runs before anything is saved. For unknown unknowns it enforces, in order:
 
 1. **New only.** The id (folded label → kebab case, `topicId`) must not already be in the ontology and must not repeat within the proposal. A topic already in view is not a blind spot.
-2. **A run cap, by alliance.** At most `MAX_UNKNOWN_UNKNOWNS = 6` per run. Candidates are ranked by the `cProbeScore` of the covered topic each one joins (the best one, if it joins several), computed on the record as it was before the run, and the highest are kept. Equal scores keep the model's order. A candidate that joins no covered topic ranks last.
+2. **A run cap, by alliance.** At most `MAX_UNKNOWN_UNKNOWNS = 6` per run, the ones joined to the covered topics with the highest `cProbeScore` (see [Topic Centralities & Probe Score](/kgraph-centrality)).
 3. **A "why".** A candidate without a why is refused. The why is clipped to `MAX_WHY_CHARS = 240`.
 4. **A join to a covered topic.** When steps are applied, `badUnknown` drops any step where the unknown-unknown end is not joined to a topic that (a) already existed in the record and (b) has status `covered`. So it cannot be linked to another new topic, and the labelled topic must be a real covered topic.
 5. **Used by a step.** After steps are kept, a new topic stays only when a step references it; an unjoined unknown unknown is deleted and counted in `droppedUnknowns`.
@@ -64,7 +64,7 @@ It is always `origin: "general"` and `onPath: true` (the learning path added it)
 
 ## Ordering and numbering
 
-`orderPath` (`core/order.ts`) ranks statuses `missed_prior < unknown_unknown < covered < cover_next < none`, then by priority (a topic's `cProbeScore`; for an unknown unknown, the best score of the covered topic it joins), then by topic id. The summary lists unknown unknowns in the same priority order. So within the Learning path view an unknown unknown sorts after a missed prior and before a covered topic, and its `Step k of N` number follows that order. The number is computed from the whole saved path, so filters never renumber it.
+`orderPath` (`core/order.ts`) ranks statuses `missed_prior < unknown_unknown < covered < cover_next < none`, then by priority (`cProbeScore`, and for an unknown unknown the score of the covered topic it joins; see [Topic Centralities & Probe Score](/kgraph-centrality)), then by topic id. The summary lists unknown unknowns in the same priority order. So within the Learning path view an unknown unknown sorts after a missed prior and before a covered topic, and its `Step k of N` number follows that order. The number is computed from the whole saved path, so filters never renumber it.
 
 ## How they are drawn
 

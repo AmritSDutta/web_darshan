@@ -5,14 +5,15 @@
 // A session is identified by its session id and its root address together (nodes written before the root
 // address existed have no rootAddress property and count as root address "").
 // Schema (all tagged with sessionId and rootAddress):
-//   (:Session {sessionId, rootAddress, title, writtenAt, archivedAt, topWords, record})  record is the OntologyRecord JSON
+//   (:Session {sessionId, rootAddress, title, writtenAt, archivedAt, topWords, record, cCluster?})  record is the OntologyRecord JSON;
+//   cCluster is the session cluster number (local only: it is not exported)
 //   (:Term {id, sessionId, rootAddress, label, definition, origin, status, onPath})
 //   (:Term)-[:IN_SESSION]->(:Session), the typed relations and (:Term)-[:LEADS_TO {step}]->(:Term)
 //   (:ImportJournal {startedAt, entries})  only while an import runs
 // There are no embedding fields.
 import { validateRecord } from "../core/record.ts";
 import { rootOf, sessionKey } from "../core/root.ts";
-import { validateProfile, type SessionProfile } from "../core/profile.ts";
+import { isClusterNumber, validateProfile, type SessionProfile } from "../core/profile.ts";
 import { RELATION_TYPES, type OntologyRecord } from "../core/types.ts";
 import { REL_NAME } from "../relate/schema.ts";
 import { cypherLiteral, cypherMap } from "./cypher.ts";
@@ -48,6 +49,7 @@ export interface ArchivedSummary {
   archivedAt: number;
   topWords: string[];
   topicCount: number;
+  cCluster?: number;
 }
 
 /** "kept": the archive already held the session (same session id and root address) and was left as it is. */
@@ -75,6 +77,14 @@ function termRows(record: OntologyRecord) {
 }
 
 function sessionProps(e: ArchiveEntry) {
+  return {
+    ...exportProps(e),
+    ...(e.profile.cCluster !== undefined ? { cCluster: e.profile.cCluster } : {}),
+  };
+}
+
+/** The :Session properties an export carries. Cluster numbers are local to this archive and are left out. */
+function exportProps(e: ArchiveEntry) {
   return {
     sessionId: e.record.sessionId,
     rootAddress: rootOf(e.record),
@@ -119,15 +129,23 @@ export function writeSession(db: Db, e: ArchiveEntry): void {
 function summaryOf(p: Record<string, unknown>): ArchivedSummary | null {
   if (typeof p.sessionId !== "string" || typeof p.title !== "string" || typeof p.writtenAt !== "number") return null;
   const topWords = Array.isArray(p.topWords) ? p.topWords.filter((w): w is string => typeof w === "string") : [];
-  return { sessionId: p.sessionId, rootAddress: typeof p.rootAddress === "string" ? p.rootAddress : "", title: p.title, writtenAt: p.writtenAt, archivedAt: typeof p.archivedAt === "number" ? p.archivedAt : p.writtenAt, topWords, topicCount: typeof p.topicCount === "number" ? p.topicCount : 0 };
+  return { sessionId: p.sessionId, rootAddress: typeof p.rootAddress === "string" ? p.rootAddress : "", title: p.title, writtenAt: p.writtenAt, archivedAt: typeof p.archivedAt === "number" ? p.archivedAt : p.writtenAt, topWords, topicCount: typeof p.topicCount === "number" ? p.topicCount : 0, ...(isClusterNumber(p.cCluster) ? { cCluster: p.cCluster } : {}) };
 }
 
 export function listSessions(db: Db): ArchivedSummary[] {
   const rows = run(
     db,
-    "MATCH (s:Session) OPTIONAL MATCH (t:Term)-[:IN_SESSION]->(s) RETURN s.sessionId AS sessionId, coalesce(s.rootAddress, '') AS rootAddress, s.title AS title, s.writtenAt AS writtenAt, s.archivedAt AS archivedAt, s.topWords AS topWords, count(t) AS topicCount",
+    "MATCH (s:Session) OPTIONAL MATCH (t:Term)-[:IN_SESSION]->(s) RETURN s.sessionId AS sessionId, coalesce(s.rootAddress, '') AS rootAddress, s.title AS title, s.writtenAt AS writtenAt, s.archivedAt AS archivedAt, s.topWords AS topWords, s.cCluster AS cCluster, count(t) AS topicCount",
   );
   return rows.map(summaryOf).filter((x): x is ArchivedSummary => x !== null).sort((a, b) => b.archivedAt - a.archivedAt);
+}
+
+/** Sets cCluster on archived sessions (session id and root address together). Unknown sessions are skipped. */
+export function setClusters(db: Db, rows: { sessionId: string; rootAddress: string; cCluster: number }[]): number {
+  const valid = rows.filter((r) => typeof r.sessionId === "string" && typeof r.rootAddress === "string" && isClusterNumber(r.cCluster));
+  if (!valid.length) return 0;
+  const out = run(db, "UNWIND $rows AS r MATCH (s:Session) WHERE s.sessionId = r.sessionId AND coalesce(s.rootAddress, '') = r.rootAddress SET s.cCluster = r.cCluster RETURN count(s) AS n", { rows: valid });
+  return Number(out[0]?.n ?? 0);
 }
 
 export function countSessions(db: Db): number {
@@ -156,7 +174,7 @@ function loadEntry(db: Db, sessionId: string, rootAddress = ""): ArchiveEntry | 
   if (!rows.length) return null;
   const p = rows[0]!.p as Record<string, unknown>;
   const loaded = loadRecord(db, sessionId, rootAddress);
-  const profile = validateProfile({ version: 1, sessionId, ...(rootAddress ? { rootAddress } : {}), title: p.title, writtenAt: p.writtenAt, topWords: p.topWords }, sessionId);
+  const profile = validateProfile({ version: 1, sessionId, ...(rootAddress ? { rootAddress } : {}), title: p.title, writtenAt: p.writtenAt, topWords: p.topWords, ...(isClusterNumber(p.cCluster) ? { cCluster: p.cCluster } : {}) }, sessionId);
   if (!loaded || !loaded.ok || !profile) return null;
   return { profile, record: loaded.record, archivedAt: typeof p.archivedAt === "number" ? p.archivedAt : profile.writtenAt };
 }
@@ -173,7 +191,7 @@ export function pruneOlderThan(db: Db, cutoff: number): { removed: number; remai
 function exportStatements(e: ArchiveEntry): string[] {
   const sid = e.record.sessionId;
   const root = rootOf(e.record);
-  const out = [`CREATE (:Session ${cypherMap(sessionProps(e))});`];
+  const out = [`CREATE (:Session ${cypherMap(exportProps(e))});`];
   for (const row of termRows(e.record)) out.push(`CREATE (:Term ${cypherMap(row)});`);
   const pair = `sessionId: ${cypherLiteral(sid)}, rootAddress: ${cypherLiteral(root)}`;
   const term = (id: string, v: string) => `(${v}:Term {id: ${cypherLiteral(id)}, ${pair}})`;

@@ -26,7 +26,7 @@ export const PAST_TOOL_DEF: WebMcpTool = {
   name: PAST_TOOL,
   description:
     "Find earlier chat sessions on similar topics, by comparing the top words of this session with those of other saved sessions " +
-    "(Jaccard similarity, no embeddings). Returns up to 5 matches as TOON, each with its title, score, shared words, date, learning path " +
+    "(Jaccard similarity, no embeddings). When this session belongs to a session cluster, only sessions of the same cluster are returned. Returns up to 5 matches as TOON, each with its title, score, shared words, date, learning path " +
     "and part of its ontology. Pass an optional query to put its words first. Use it when the learner refers to something discussed before.",
   inputSchema: {
     type: "object",
@@ -132,7 +132,7 @@ export async function executePastSearch(args: unknown, deps: PastSearchDeps): Pr
     return encodeToon({ result: "this session has no profile yet; build its ontology on the Sessions tab, or pass a query" });
   }
   const [live, archived] = await Promise.all([deps.live(), settings.enabled && deps.archived ? deps.archived().catch(() => []) : Promise.resolve([])]);
-  const result = await searchPastSessions({ current: current.sessionId ? { sessionId: current.sessionId, rootAddress: current.rootAddress ?? "" } : null, currentWords: own, query, live, archived, includeArchived: settings.enabled, threshold: settings.threshold });
+  const result = await searchPastSessions({ current: current.sessionId ? { sessionId: current.sessionId, rootAddress: current.rootAddress ?? "" } : null, currentWords: own, ...(current.profile?.cCluster !== undefined ? { currentCluster: current.profile.cCluster } : {}), query, live, archived, includeArchived: settings.enabled, threshold: settings.threshold });
   return pastSearchToon(result, settings.threshold);
 }
 

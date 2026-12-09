@@ -1,0 +1,47 @@
+---
+title: Session Clusters
+description: How sessions are grouped by their top words with Louvain community detection, when the grouping runs, how Re-evaluate clusters starts it fresh, and how the Session view and past-session search use it.
+---
+
+# Session Clusters
+
+Sessions about similar things are grouped into **clusters**. Each session's profile stores its cluster number as `cCluster`. The Session view colours sessions by it, and past-session search reads it to find related sessions without grouping anything at query time. The grouping uses no embeddings and sends nothing anywhere.
+
+## How sessions are grouped
+
+The algorithm is in `extension/darshan_kgraph/core/cluster.ts`, a pure module.
+
+- **The graph.** One node per session, live and archived. Two sessions are linked when the Jaccard similarity of their top words (see [Side Panel Tools & Past Search](/kgraph-tools)) is at least `CLUSTER_LINK_FLOOR` (0.15). The score is the link's weight. Only sessions that share a word are compared.
+- **Louvain.** Community detection by modularity: each session moves to the neighbouring group that gains the most, then groups are merged into single nodes and the step repeats until nothing changes. Nodes are visited in a fixed order with fixed tie-breaks, so the same sessions always give the same clusters.
+- **Every session gets a number.** A session with no link is a cluster of its own. A cluster of one is not a group: the Session view draws it without a colour or letter, and past search treats it as no cluster.
+
+The Session view's link threshold slider changes only the lines drawn, never the clusters.
+
+## When the grouping runs
+
+| When | Start | Numbers |
+| --- | --- | --- |
+| At the end of each **Update**, after the profile is written | **Seeded**: every session starts in the cluster it has. New sessions, and sessions left with no link, start alone. | A group keeps the number most of its members had, unless a larger group took it. Other groups get new numbers. So numbers and colours mostly stay put. |
+| **Re-evaluate clusters** on the Session view tab | **Fresh**: every session starts alone, and stored numbers are ignored. | Renumbered from 1, largest group first. Groups and colours can change completely. |
+
+Both runs cover every live and archived session and write the new numbers back. Live profiles are updated in IndexedDB, and archived sessions get `cCluster` set on their `(:Session)` node in the archive. Only changed numbers are written.
+
+A clustering failure never fails an Update. If the archive cannot be read, the seeded run goes on with live sessions only. **Re-evaluate clusters** then refuses to change anything and says why, because a fresh numbering needs every session.
+
+Cluster numbers are local to this browser. An archive export leaves them out, and imported sessions get theirs on the next Update or re-evaluation.
+
+## In the Session view
+
+A session in a group is drawn in its cluster's colour, with the cluster letter (1 is A, 27 is AA) at its top left. The letter is the cue that does not rely on colour, and screen readers hear "cluster B" in the node's label. Eight colours repeat for higher numbers; each theme has its own set. The legend under the graph lists each group with its letter, size and the words most of its sessions share. Details shows the selected session's cluster.
+
+## In past-session search
+
+When the current session's profile has a cluster of two or more sessions, `darshan_kgraph_search_past_sessions` returns only sessions of the same cluster. They are ranked by Jaccard score on the compared words, newest first on ties, best 5. The cluster decides membership, so the threshold does not apply, and the result says `matchedBy: same session cluster`.
+
+Without a cluster, or when the session is alone in it, the search compares with every session and applies the threshold. Archived sessions still join only when **Session search** is on.
+
+## Continue
+
+- [Archive, Session View & Memory](/kgraph-data): the archive, the Session view and the Memory tab.
+- [Side Panel Tools & Past Search](/kgraph-tools): session profiles and past-session search.
+- [Topic Centralities & Probe Score](/kgraph-centrality): the per-topic graph scores inside one session.

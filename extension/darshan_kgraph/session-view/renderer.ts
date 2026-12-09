@@ -4,7 +4,8 @@
 import { keyIntent } from "../view/nav.ts";
 import { bounds, edgeMidpoint, edgePath, shortLabel } from "../view/renderers/svg.ts";
 import type { GraphModel, Positions } from "../view/types.ts";
-import { nodeRadius, type SessionLink, type SessionNode } from "./model.ts";
+import { clusterSizes, clusterTone, nodeRadius, type SessionLink, type SessionNode } from "./model.ts";
+import { clusterLetter } from "../core/cluster.ts";
 
 const NS = "http://www.w3.org/2000/svg";
 
@@ -27,8 +28,8 @@ export interface SessionHandlers {
   onCursor(id: string): void;
 }
 
-export function sessionAriaLabel(n: SessionNode, linkCount: number): string {
-  return [n.title || "(no title)", n.source === "live" ? "live session" : "archived session", `${n.topicCount} ${n.topicCount === 1 ? "topic" : "topics"}`, `${linkCount} ${linkCount === 1 ? "link" : "links"}`, ...(n.active ? ["active"] : [])].join(", ");
+export function sessionAriaLabel(n: SessionNode, linkCount: number, grouped = false): string {
+  return [n.title || "(no title)", n.source === "live" ? "live session" : "archived session", `${n.topicCount} ${n.topicCount === 1 ? "topic" : "topics"}`, `${linkCount} ${linkCount === 1 ? "link" : "links"}`, ...(grouped && n.cCluster !== undefined ? [`cluster ${clusterLetter(n.cCluster)}`] : []), ...(n.active ? ["active"] : [])].join(", ");
 }
 
 export function createSessionRenderer(host: HTMLElement, handlers: SessionHandlers) {
@@ -104,6 +105,7 @@ export function createSessionRenderer(host: HTMLElement, handlers: SessionHandle
         edges.append(g);
       }
 
+      const sizes = clusterSizes(scene.nodes);
       const tabbable = scene.cursorId && byId.has(scene.cursorId) ? scene.cursorId : scene.selectedId && byId.has(scene.selectedId) ? scene.selectedId : scene.nodes[0]?.key ?? null;
       const nodes = el("g", { class: "sv-nodes" });
       for (const n of scene.nodes) {
@@ -111,14 +113,16 @@ export function createSessionRenderer(host: HTMLElement, handlers: SessionHandle
         const r = nodeRadius(n.topicCount);
         const links = scene.links.filter((l) => l.from === n.key || l.to === n.key).length;
         const selected = scene.selectedId === n.key;
+        // A cluster of one session is not a group: no colour and no letter.
+        const grouped = n.cCluster !== undefined && (sizes.get(n.cCluster) ?? 0) > 1;
         const g = el("g", {
-          class: `kg-node sv-node sv-${n.source}${selected ? " kg-selected" : ""}${n.active ? " sv-active" : ""}${scene.anchorId === n.key ? " kg-anchor" : ""}`,
+          class: `kg-node sv-node sv-${n.source}${grouped ? ` sv-cluster-${clusterTone(n.cCluster!)}` : ""}${selected ? " kg-selected" : ""}${n.active ? " sv-active" : ""}${scene.anchorId === n.key ? " kg-anchor" : ""}`,
           "data-id": n.key,
           transform: `translate(${p.x},${p.y})`,
           role: "button",
           tabindex: tabbable === n.key ? 0 : -1,
           "aria-pressed": String(selected),
-          "aria-label": sessionAriaLabel(n, links),
+          "aria-label": sessionAriaLabel(n, links, grouped),
           ...(related && !related.has(n.key) ? { opacity: 0.28 } : {}),
         });
         g.append(el("circle", { r: r + 7, class: "kg-halo" }));
@@ -131,6 +135,11 @@ export function createSessionRenderer(host: HTMLElement, handlers: SessionHandle
         const title = el("title");
         title.textContent = `${n.title || "(no title)"} (${n.source})`;
         g.append(count, label, title);
+        if (grouped) {
+          const tag = el("text", { class: "sv-cluster-tag", x: -r * 0.75, y: -r * 0.75, "text-anchor": "middle", "dominant-baseline": "central", "aria-hidden": "true" });
+          tag.textContent = clusterLetter(n.cCluster!);
+          g.append(tag);
+        }
         nodes.append(g);
       }
       svg.replaceChildren(edges, nodes);
