@@ -45,7 +45,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          zip="dist/webmcp-darshan-${TAG}.zip"
+          zip="dist/web-darshan-${TAG}.zip"
           if gh release view "$TAG" >/dev/null 2>&1; then
             # The release was already created from the GitHub page: attach the zip to it.
             gh release upload "$TAG" "$zip" --clobber
