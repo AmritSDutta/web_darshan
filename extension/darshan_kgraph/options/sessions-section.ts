@@ -2,7 +2,6 @@
 import { kgraphPrompts } from "../prompts.ts";
 import { createKgraphRuntime, assertLanguageModelReady, providerLabel } from "../runtime-factory.ts";
 import { activeWebIntegration } from "../../web/registry.ts";
-import { sameSession } from "../core/root.ts";
 import { deleteWithArchive } from "../archive/flow.ts";
 import { announceArchiveChange, pageArchive } from "../archive/shared.ts";
 import { MIN_SESSION_CHARS } from "../core/limits.ts";
@@ -12,7 +11,6 @@ import { loadSettings } from "../../storage.ts";
 import { consentMessage, loadConfirmed, needsConsent, saveConfirmed, searchConsentMessage, withConsent } from "./consent.ts";
 import { groupSessions, renderUsage, runStatusText, sessionRow } from "./format.ts";
 import { readPageRoot, TAB_HISTORY_KEY, EXTENSION_TABS_KEY } from "../page-root.ts";
-import { exportFileName, MAX_IMPORT_BYTES, parseRecordFile, planImport, recordToJson } from "../store/record-file.ts";
 import { optionsBus } from "./bus.ts";
 import { RunController, type RunState } from "./run-controller.ts";
 
@@ -38,9 +36,6 @@ export function initSessionsSection(doc: Document): void {
   const status = must(doc, "runStatus");
   const notes = must(doc, "runNotes");
   const usageLine = must(doc, "runUsage");
-  const exportBtn = must<HTMLButtonElement>(doc, "exportOntologyBtn");
-  const importBtn = must<HTMLButtonElement>(doc, "importOntologyBtn");
-  const importFile = must<HTMLInputElement>(doc, "importOntologyFile");
 
   let storePromise: Promise<SessionStore> | null = null;
   const getStore = () => (storePromise ??= createSessionStore().catch((e) => ((storePromise = null), Promise.reject(e))));
@@ -65,7 +60,7 @@ export function initSessionsSection(doc: Document): void {
   let selectedChars = 0;
   let storedUsage: Awaited<ReturnType<SessionStore["loadUsage"]>> = null;
   let savedProblem = "";
-  // Result of the last Export or Import, kept until another session is picked.
+  // Result of the last delete, kept until another session is picked.
   let notice = "";
   const say = (text: string) => {
     notice = text;
@@ -156,11 +151,9 @@ export function initSessionsSection(doc: Document): void {
     const summary = sessions.find((s) => s.sessionId === selectedId);
     title.textContent = summary ? summary.title || "(no title)" : "";
     const tooShort = selectedId !== null && selectedChars < MIN_SESSION_CHARS;
-    updateBtn.disabled = running || tooShort;
+    updateBtn.disabled = running || selectedId === null || tooShort;
     updateBtn.title = tooShort ? `Need at least ${MIN_SESSION_CHARS} characters across all turns (currently ${selectedChars}).` : "";
-    deleteBtn.disabled = false;
-    exportBtn.disabled = running || selectedId === null || !ready.has(selectedId);
-    importBtn.disabled = running || selectedId === null;
+    deleteBtn.disabled = selectedId === null;
     cancelBtn.hidden = !running;
     retryBtn.hidden = !(mine && state.phase === "failed" && state.failedStep !== null);
     retryBtn.textContent = state.failedStep === "path" ? "Retry the learning path" : "Retry";
@@ -302,86 +295,6 @@ export function initSessionsSection(doc: Document): void {
     optionsBus.setActive(null);
     await refresh();
     say(result.notice);
-  });
-
-  exportBtn.addEventListener("click", async () => {
-    if (!selectedId) return;
-    try {
-      const saved = await (await getStore()).loadOntology(selectedId);
-      if (!saved) {
-        say("This session has no ontology to export yet.");
-        return;
-      }
-      if (!saved.ok) {
-        say(`The saved ontology is invalid and cannot be exported: ${saved.reason}`);
-        return;
-      }
-      const title = sessions.find((s) => s.sessionId === selectedId)?.title ?? "";
-      const blob = new Blob([recordToJson(saved.record)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = doc.createElement("a");
-      a.href = url;
-      a.download = exportFileName(title);
-      doc.body.append(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      say("Exported.");
-    } catch (error) {
-      say(`Could not export: ${error instanceof Error ? error.message : "error"}`);
-    }
-  });
-
-  importBtn.addEventListener("click", () => {
-    importFile.value = "";
-    importFile.click();
-  });
-
-  importFile.addEventListener("change", async () => {
-    const file = importFile.files?.[0];
-    const id = selectedId;
-    if (!file || !id) return;
-    if (file.size > MAX_IMPORT_BYTES) {
-      say("Not imported: the file is larger than 2 MB.");
-      return;
-    }
-    const parsed = parseRecordFile(await file.text(), file.size);
-    if (!parsed.ok) {
-      say(`Not imported: ${parsed.reason}`);
-      return;
-    }
-    const target = sessions.find((s) => s.sessionId === id);
-    const targetRoot = target?.rootAddress ?? "";
-    if (parsed.record.sessionId !== id || (parsed.record.rootAddress ?? "") !== targetRoot) {
-      const source = sessions.find((s) => sameSession(s, parsed.record));
-      const from = source ? `the session "${source.title || "(no title)"}"` : "another session";
-      if (!window.confirm(`This file was exported from ${from}. Import it into the selected session "${target?.title || "(no title)"}"? Nothing already saved there is removed.`)) {
-        say("Import cancelled.");
-        return;
-      }
-    }
-    try {
-      const store = await getStore();
-      const existing = await store.loadOntology(id);
-      if (existing && !existing.ok) {
-        say(`Not imported: the saved ontology of this session is invalid and is left as it is (${existing.reason}).`);
-        return;
-      }
-      const plan = planImport(parsed.record, id, existing?.ok ? existing.record : null, targetRoot);
-      if (!plan.ok) {
-        say(`Not imported: ${plan.reason}`);
-        return;
-      }
-      if (!(await store.saveRun(id, { record: plan.record }))) {
-        say("Not imported: the session was deleted.");
-        return;
-      }
-      say(`Imported: ${plan.addedTopics} new ${plan.addedTopics === 1 ? "topic" : "topics"} and ${plan.addedRelations} new ${plan.addedRelations === 1 ? "relation" : "relations"}. Nothing was removed.`);
-      await refresh();
-      optionsBus.notifyResults(id);
-    } catch (error) {
-      say(`Could not import: ${error instanceof Error ? error.message : "storage error"}`);
-    }
   });
 
   async function refreshPageRoot() {

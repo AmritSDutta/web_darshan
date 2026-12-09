@@ -229,12 +229,7 @@ Open the **Graph** tab. It is greyed out until you pick a session on the Session
 
 For an "unknown unknown" topic, you get a short question that helps you check whether it really is a gap for you.
 
-### 12.5 Save or share a study map
-
-- **Export ontology** (Sessions tab) downloads the study map as a file. The file contains no keys and not the full conversation.
-- **Import ontology…** adds such a file to the session you picked. Nothing already there is removed.
-
-### 12.6 See how your sessions relate
+### 12.5 See how your sessions relate
 
 The **Session view** tab shows all your sessions as circles. Lines join sessions about similar subjects.
 
@@ -243,7 +238,7 @@ The **Session view** tab shows all your sessions as circles. Lines join sessions
 - Move **Link threshold** to show more or fewer lines.
 - Click a circle to see its details, then **Open session** to view its map. **← All sessions** goes back.
 
-### 12.7 The archive of deleted sessions
+### 12.6 The archive of deleted sessions
 
 When you delete a session that has a study map (**Delete session** on the Sessions tab), its map is kept in the **Archive** tab on your computer. The conversation itself is not kept.
 
@@ -252,7 +247,7 @@ When you delete a session that has a study map (**Delete session** on the Sessio
 - **Delete archive** removes the archive for good.
 - **Settings → Additional Settings → Keep archived sessions for (days):** when you click **Clear saved conversations**, archived sessions older than this are removed. Nothing else removes them, except **Delete archive**.
 
-### 12.8 Use your study maps in the chat
+### 12.7 Use your study maps in the chat
 
 In **Settings → Additional Settings**, tick **Add the session ontology to the chat's instructions**. When the current conversation has a study map, the assistant then knows it and can look things up in it. With **Session search** settings, it can also find earlier sessions about similar subjects.
 

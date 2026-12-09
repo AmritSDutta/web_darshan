@@ -11,7 +11,6 @@ import { RunController } from "../extension/darshan_kgraph/options/run-controlle
 import { groupSessions, sessionRow } from "../extension/darshan_kgraph/options/format.ts";
 import { withVisit, withoutTab, currentPageRoot, recordVisit, registerExtensionTab, readPageRoot } from "../extension/darshan_kgraph/page-root.ts";
 import { rankCandidates } from "../extension/darshan_kgraph/core/past-search.ts";
-import { planImport } from "../extension/darshan_kgraph/store/record-file.ts";
 import * as A from "../extension/darshan_kgraph/archive/store.ts";
 import { PROMPT_TEMPLATES, PERSONAS, DEFAULT_PERSONA, renderPrompt, kgraphPrompts, personaLines, toolDateLine, asPersona } from "../extension/prompts/index.ts";
 import { systemInstruction, withToolDate } from "../extension/schema.ts";
@@ -134,16 +133,11 @@ const prof = (sessionId, rootAddress, words = ["photosynthesis"]) => ({ version:
   console.log("  PASS: archive keys, loads, prunes and imports by the pair; a match is kept as it is.");
 }
 
-// 5. Past-session search, record import and the Sessions tab.
+// 5. Past-session search and the Sessions tab.
 {
   const c = (sessionId, rootAddress) => ({ profile: prof(sessionId, rootAddress, ["a", "b"]), source: "live", loadRecord: async () => null });
   const ranked = rankCandidates(["a", "b"], [c("x", W), c("x", "https://example.org")], 0.5, { sessionId: "x", rootAddress: W });
   assert.deepEqual(ranked.map((m) => m.candidate.profile.rootAddress), ["https://example.org"], "only the very same pair is excluded");
-
-  const plan = planImport(rec("other", "https://example.org"), "target", null, W);
-  assert.equal(plan.record.sessionId, "target");
-  assert.equal(plan.record.rootAddress, W, "an imported record takes the target session's root address");
-  assert.equal(plan.retargeted, true);
 
   const sessions = [{ sessionId: "1", rootAddress: W }, { sessionId: "2" }, { sessionId: "3", rootAddress: "https://example.org" }, { sessionId: "4", rootAddress: W }];
   const g = groupSessions(sessions, W);
@@ -166,7 +160,7 @@ const prof = (sessionId, rootAddress, words = ["photosynthesis"]) => ({ version:
   assert.equal(await readPageRoot(area), W);
   const html = readFileSync("extension/options.html", "utf8");
   assert.ok(html.includes('<div id="sessionList" class="session-groups">'));
-  console.log("  PASS: past search, record import and Sessions tab grouping use the pair; the options page is skipped.");
+  console.log("  PASS: past search and Sessions tab grouping use the pair; the options page is skipped.");
 }
 
 // 6. Prompts: one directory, persona first, month date, filled at use.

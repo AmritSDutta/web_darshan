@@ -7,7 +7,7 @@ description: How the extension turns a saved conversation into an ontology and a
 
 The `darshan_kgraph` core turns one saved conversation (a **session**) into an **ontology**: topics and typed relations between them. A later step adds a **learning path**. The core lives in `extension/darshan_kgraph/core/`, imports nothing from the chat or provider code, and never reads keys, storage or the clock. The host passes a runtime.
 
-> The ontology step, the learning path step, the record format, the **Sessions** and **Graph** tabs, Export and Import, Suggest questions, and the side panel's read-only ontology tools are available. The later phases arrive in further pull requests of the 3.0.0 line (see `.kiro/specs/darshan-kgraph/tasks.md`).
+> The ontology step, the learning path step, the record format, the **Sessions** and **Graph** tabs, Suggest questions, and the side panel's read-only ontology tools are available. The later phases arrive in further pull requests of the 3.0.0 line (see `.kiro/specs/darshan-kgraph/tasks.md`).
 
 ## The model proposes, code verifies
 
@@ -124,7 +124,7 @@ The run lives in the options page, so keep it open. Closing it cancels the run. 
 
 ## The Graph tab
 
-The **Graph** tab draws the session picked on the Sessions tab and uses the full width of the window. The header shows the session title and the token usage line (see Token usage). The toolbar groups View, Layout, Renderer and Options. Zoom and **Expand** sit inside the graph box, top right: at 100% the whole graph fits the box, zooming in enlarges it and the box scrolls, and Expand makes only the graph box fill the window (Exit or Escape returns). Hovering a relation highlights it and shows its name; the relations of the selected topic show their names too. Colours follow the selected theme (accent for highlighted relations and the learning path, the theme's panel and text colours), and the relations of the selected topic are highlighted.
+The **Graph** tab draws the session picked on the Sessions tab and uses the full width of the window. The header shows the session title (shortened to 20 characters) and the token usage line (see Token usage). The toolbar groups View, Layout and Options (Renderer is hidden while only SVG is registered). Zoom and **Expand** sit inside the graph box, top right: at 100% the whole graph fits the box, zooming in enlarges it and the box scrolls, and Expand makes only the graph box fill the window (Exit or Escape returns). Hovering a relation highlights it and shows its name; the relations of the selected topic show their names too. Colours follow the selected theme (accent for highlighted relations and the learning path, the theme's panel and text colours), and the relations of the selected topic are highlighted.
 
 - **Ontology view** (the default, also whenever the page opens or the session changes) shows every topic and relation. **Learning path view** shows the topics that have a status and the "leads to" steps, from prerequisite to dependent. With no learning path yet it offers **Generate learning path**; with no ontology yet it offers **Analyze**.
 - **Layout** (Rings, Force) and **Renderer** (SVG) come from registries, so a new layout or renderer appears without a change to the page. Both layouts are deterministic: the same record gives the same picture. The options **Interactive**, **Learning path colours** and **Show shortcuts**, the layout and the renderer are remembered in `chrome.storage.local` (`darshan_kgraph_view_layout`, `darshan_kgraph_view_renderer`, `darshan_kgraph_view_features`); an id that is no longer registered falls back to the default.
@@ -150,12 +150,6 @@ Annotate (general-knowledge details per topic) was removed in 3.0.0. Records tha
 ## Token usage
 
 The Graph header and the Sessions tab show the tokens the saved runs used, in one line: `Tokens · Ontology 1 call ↑864 ↓2348 · Learning path 1 call ↑1272 ↓1326 · Questions 1 call ↑338 ↓104`. ↑ is input and ↓ is output; each arrow has its own theme colour (the accent for input, the theme's second highlight for output) and an accessible name. A step whose provider sent no usage shows "not reported"; nothing is estimated.
-
-## Export and Import
-
-On the Sessions tab, **Export ontology** saves the selected session's record as `darshan_kgraph_ontology_<title>_<date>.json`. The file is rebuilt from the validated record fields only, so it holds no keys and no conversation beyond the sentences already in the ontology.
-
-**Import ontology…** reads such a file (at most 2 MB), checks it with the same validation as saved records, and merges it into the selected session with the core merge: nothing already saved is removed, a session topic stays a session topic, and statuses and the learning path are kept. A file from another session asks for confirmation before it is moved into the selected one. An import that would break the limits (30 topics, 150 relations) is refused with the reason, and a session whose saved ontology is invalid is left as it is. The record format is the same `OntologyRecord` (version 1) that bAssistant uses, so records can move between the two products.
 
 ## Side panel tools (RelateDB mirror)
 
@@ -198,7 +192,7 @@ Then each session of the file is compared with the archive by its root address a
 
 The **Session view** tab shows every session as one graph, then any single session read-only. It uses no embeddings: similarity is Jaccard on top words only, and it never changes or deletes a session, the archive or a profile.
 
-**All sessions.** About three quarters graph and one quarter details (one column on narrow screens). There is one node per session: live sessions that have an ontology or a profile (a profile is computed from the ontology when missing), and archived sessions, always, whatever the Session search setting. Node size follows the topic count; live sessions are solid circles, archived ones dashed, and the active session (picked on the Sessions tab) has a second ring. Two sessions are linked when the Jaccard similarity of their top words reaches the **link threshold**; each link shows its score. The threshold slider (0 to 1, step 0.05) starts at the Session search threshold and changes only this view; it is not saved. Layout (Rings, Force), Renderer (SVG), zoom and Expand work as on the Graph tab.
+**All sessions.** About three quarters graph and one quarter details (one column on narrow screens). There is one node per session: live sessions that have an ontology or a profile (a profile is computed from the ontology when missing), and archived sessions, always, whatever the Session search setting. Node size follows the topic count; live sessions are solid circles, archived ones dashed, and the active session (picked on the Sessions tab) has a second ring. Two sessions are linked when the Jaccard similarity of their top words reaches the **link threshold**; each link shows its score. The threshold slider (0 to 1, step 0.05) starts at the Session search threshold and changes only this view; it is not saved. Layout (Rings, Force), zoom and Expand work as on the Graph tab.
 
 A click shows the session in the panel: title, live or archived, written time, topic count, top words, and its linked sessions with score and shared words. A double click, or **Open session**, opens the session screen. With the keyboard, Tab enters the graph, Enter focuses a session's links (the arrow keys then move between linked sessions), and Space selects it. At most 200 sessions are shown: the active one first, then live sessions, then the newest archived ones; the view says when sessions were left out. If the archive cannot be read (another tab holds it, no OPFS, a timeout), live sessions are still shown with a notice that names the reason.
 

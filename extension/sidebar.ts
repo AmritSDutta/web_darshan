@@ -262,6 +262,11 @@ const toggleOptions = () => {
     appendChatMessage("error", `Error: ${errorMessage(error)}`);
   });
 };
+try {
+  (chrome.runtime as unknown as { connect(info: { name: string }): void }).connect({ name: "darshan-sidepanel" });
+} catch {
+  /* non-extension environment */
+}
 if (openOptionsBtn) openOptionsBtn.onclick = toggleOptions;
 settingsSummary.onclick = toggleOptions;
 

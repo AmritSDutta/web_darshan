@@ -148,16 +148,6 @@ export const HELP_TOPICS: HelpTopic[] = [
     words: "study questions quiz learn suggest reading links",
   },
   {
-    id: "export",
-    title: "Save or share a study map",
-    steps: [
-      "On the Sessions tab, pick a session and click Export ontology. A file is downloaded.",
-      "To load one, pick a session and click Import ontology…, then choose the file.",
-    ],
-    tip: "The file holds topics and the learning path only, with no keys and no full conversation.",
-    words: "export import file download share backup json",
-  },
-  {
     id: "session-view",
     title: "See how your sessions relate",
     steps: [

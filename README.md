@@ -39,7 +39,6 @@ The repository also contains a small local playground site. The playground inclu
   - **Sessions** tab: pick a saved session and press **Update** to build its ontology (topics and typed relations; the model proposes, code verifies) and its learning path (Covered, Missed prior, Cover next and ordered "leads to" steps), with Cancel, Retry and a one-time confirmation per provider
   - **Graph** tab: Ontology and Learning path views, Rings and Force layouts, filters, zoom and Expand inside the graph, relation names on hover, Details, Topics, Glossary and Questions panels, and a compact token line (`↑` in, `↓` out)
   - **Suggest questions**: study questions with hints for the topics you pick, with reading links when web search is set up
-  - **Export** and **Import** of one session's ontology as JSON
   - **Side panel tools** for the current chat session: an ontology summary, a read-only openCypher query over an in-memory RelateDB mirror, and past-session search (Jaccard on top words, no embeddings), all answering in TOON
   - **Archive** tab: deleted sessions keep their ontology in a RelateDB store in the browser's origin-private file system, with a Cypher Download and an all-or-nothing Import
   - **Site grouping**: each session remembers the root address of its page (for example `https://en.wikipedia.org`, never the full address); the Sessions tab lists the sessions of the site you are on first

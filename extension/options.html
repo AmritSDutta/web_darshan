@@ -311,12 +311,6 @@
             <button type="button" id="runRetryBtn" class="secondary" hidden></button>
             <button type="button" id="deleteSessionBtn" class="secondary">Delete session</button>
           </div>
-          <div class="button-row">
-            <button type="button" id="exportOntologyBtn" class="secondary small-btn">Export ontology</button>
-            <button type="button" id="importOntologyBtn" class="secondary small-btn">Import ontology…</button>
-            <input type="file" id="importOntologyFile" accept=".json,application/json" hidden />
-          </div>
-          <p class="field-hint">Export saves this session's ontology and learning path as a JSON file (no keys and no conversation beyond the sentences in the ontology). Import merges such a file (up to 2 MB) into this session; nothing already saved is removed.</p>
           <p id="runStatus" role="status" aria-live="polite"></p>
           <ul id="runNotes" class="field-hint run-notes"></ul>
           <p id="runUsage" class="field-hint"></p>
