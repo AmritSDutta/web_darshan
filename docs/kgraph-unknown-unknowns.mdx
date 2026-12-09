@@ -26,7 +26,7 @@ The candidates arrive in the model's learning path JSON under `newTopics`, next 
 `applyPathProposal(raw, record, now, readsChat)` runs before anything is saved. For unknown unknowns it enforces, in order:
 
 1. **New only.** The id (folded label → kebab case, `topicId`) must not already be in the ontology and must not repeat within the proposal. A topic already in view is not a blind spot.
-2. **A run cap, by alliance.** At most `MAX_UNKNOWN_UNKNOWNS = 3` per run. Candidates are ranked by the `cProbeScore` of the covered topic each one joins (the best one, if it joins several), computed on the record as it was before the run, and the highest are kept. Equal scores keep the model's order. A candidate that joins no covered topic ranks last.
+2. **A run cap, by alliance.** At most `MAX_UNKNOWN_UNKNOWNS = 6` per run. Candidates are ranked by the `cProbeScore` of the covered topic each one joins (the best one, if it joins several), computed on the record as it was before the run, and the highest are kept. Equal scores keep the model's order. A candidate that joins no covered topic ranks last.
 3. **A "why".** A candidate without a why is refused. The why is clipped to `MAX_WHY_CHARS = 240`.
 4. **A join to a covered topic.** When steps are applied, `badUnknown` drops any step where the unknown-unknown end is not joined to a topic that (a) already existed in the record and (b) has status `covered`. So it cannot be linked to another new topic, and the labelled topic must be a real covered topic.
 5. **Used by a step.** After steps are kept, a new topic stays only when a step references it; an unjoined unknown unknown is deleted and counted in `droppedUnknowns`.
