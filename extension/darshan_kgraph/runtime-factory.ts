@@ -2,14 +2,13 @@
 // No new settings: the provider, model, base URL and key are the chat ones. Keys come in through the
 // settings object (already decrypted by loadSettings) and are never logged or put into errors.
 import { KgraphStepError } from "./core/errors.ts";
-import type { KgraphRuntime, GenerateRequest, GenerateResult } from "./core/runtime.ts";
+import type { KgraphRuntime, GenerateRequest, GenerateResult, RateRequest } from "./core/runtime.ts";
 import type { TokenUsage } from "./core/types.ts";
 import { PROVIDERS } from "../storage.ts";
 import type { ExtensionSettings } from "../types.ts";
 import { assertSecureBaseUrl } from "../utils.ts";
 import { activeWebIntegration } from "../web/registry.ts";
-import { decide as decideWith, decisionReady } from "../decision/index.ts";
-import type { TypedAnswer, TypedQuestion } from "./core/types.ts";
+import { decideMany, decisionReady } from "../decision/index.ts";
 import type { SearchHit } from "./core/types.ts";
 
 type Fetch = typeof fetch;
@@ -138,27 +137,27 @@ export function createSearch(settings: ExtensionSettings): ((query: string, sign
 
 /**
  * The decision model from the existing Decision model settings, or undefined when none is set up. Used only by
- * the learning path's cohesion gate for unknown unknowns. Only the question (topic labels and one sentence) is
- * sent, never the conversation.
+ * the learning path's cohesion gate for unknown unknowns: every question is a score on the same scale, and all of
+ * them go in one request. Only the questions and their state (topic labels and one sentence each) are sent,
+ * never the conversation.
  */
-export function createDecide(settings: ExtensionSettings): ((q: TypedQuestion, signal: AbortSignal) => Promise<{ answer: TypedAnswer; usage?: TokenUsage }>) | undefined {
+export function createRate(settings: ExtensionSettings): ((req: RateRequest, signal: AbortSignal) => Promise<{ scores: Record<string, number>; usage?: TokenUsage }>) | undefined {
   if (settings.decisionProvider === "none" || !decisionReady(settings)) return undefined;
-  return async (q, signal) => {
+  return async (req, signal) => {
     signal.throwIfAborted();
-    const options = (q.options ?? []).map((value) => ({ value, description: value }));
-    // The signal goes to the request itself, so Cancel stops a decision call in flight.
-    const result = await decideWith({ settings, state: q.prompt, question: { type: "choice", instructions: "Pick the option that fits.", options }, signal });
+    const questions = Object.fromEntries(Object.entries(req.questions).map(([name, instructions]) => [name, { type: "score", instructions, tiers: req.tiers }]));
+    // The signal goes to the request itself, so Cancel stops the call in flight.
+    const result = await decideMany({ settings, state: req.state, questions, signal });
     signal.throwIfAborted();
-    return {
-      answer: { answer: String(result.value), ...(typeof result.confidence === "number" ? { confidence: result.confidence } : {}) },
-      ...(result.usage ? { usage: result.usage } : {}),
-    };
+    const scores: Record<string, number> = {};
+    for (const [name, answer] of Object.entries(result.answers)) if (typeof answer.value === "number" && Number.isFinite(answer.value)) scores[name] = answer.value;
+    return { scores, ...(result.usage ? { usage: result.usage } : {}) };
   };
 }
 
 /**
  * The runtime for the current Language model settings. `search` comes from the Web search settings and is
- * used only for reading links. `decide` comes from the Decision model settings and is used only by the cohesion gate.
+ * used only for reading links. `rate` comes from the Decision model settings and is used only by the cohesion gate.
  */
 export function createKgraphRuntime(
   settings: ExtensionSettings,
@@ -167,9 +166,9 @@ export function createKgraphRuntime(
   assertLanguageModelReady(settings);
   const label = providerLabel(settings);
   const search = createSearch(settings);
-  const decide = createDecide(settings);
+  const rate = createRate(settings);
   return {
-    ...(decide ? { decide } : {}),
+    ...(rate ? { rate } : {}),
     now,
     makeId,
     ...(search ? { search } : {}),

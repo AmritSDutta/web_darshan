@@ -38,11 +38,11 @@ Every drop is reported in the run notes, so the user sees what was refused and w
 When a decision model is configured (Settings, Decision model), `cohesionGate` adds a second, model-based filter on top of the code checks:
 
 - **Only candidates code would keep are asked about.** `cohesionGate` first runs `applyPathProposal(..., readsChat=false)` to get the surviving candidates, so a candidate without a why, over the cap, or not joined to a covered topic costs **no** decision call.
-- **One question per candidate.** `runtime.decide` is asked "cohesive" or "tangential" with `cohesionPrompt(main, candidate, linkedCoveredTopic, why)`. `keepsCandidate` keeps the topic only when the answer is `cohesive` **and** the confidence is at least `COHESION_CUTOFF = 0.7` (or no confidence is given).
+- **One call for all candidates.** `runtime.rate` gets one score question per candidate (`c1`, `c2`, …) about one shared state built by `cohesionState(main, candidates)`, so up to 6 candidates cost one decision request. The scale is `COHESION_TIERS`, 1 (tangential) to 5 (core to the session), and `keepsScore` keeps a candidate at `COHESION_MIN_SCORE = 4` or above. Jev and Gemini take the named questions natively; OpenAI uses its Decisions API, or one JSON answer from chat/completions when that API is missing.
 - **Rejection is contagious by design.** A rejected candidate leaves together with its steps. A candidate that was not checked never takes the place of a rejected one, because the keep set is fixed before the answers come back.
-- **Failure is permissive.** Without a decision model, or when a call fails, the checked candidate is kept as proposed; a failed call adds a note.
+- **Failure is permissive.** Without a decision model, when the call fails, or for a candidate that got no usable score, the checked candidates are kept as proposed, with a note.
 - **What leaves the device.** Only the topic labels and the why sentence go to the decision model, never the conversation, and they are wrapped in `<<< … >>>` after a line that says they are untrusted data, never instructions. `<<<` and `>>>` are stripped from every field so a label cannot close the block early.
-- **Usage and cancelling.** These calls accumulate as `decisionUsage` and show as "Cohesion check" in the token line; `Cancel` aborts a call in flight (`signal`).
+- **Usage and cancelling.** The call is counted as `decisionUsage` and shows as "Cohesion check" in the token line; `Cancel` aborts a call in flight (`signal`).
 
 ## Storage
 

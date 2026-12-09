@@ -19,16 +19,23 @@ The Session view's link threshold slider changes only the lines drawn, never the
 
 ## When the grouping runs
 
+Every run has two steps, one after the other:
+
+1. **IndexedDB sessions.** Louvain over the saved profiles of the live sessions, read in one call (no ontology is loaded). The new numbers are written to the profiles.
+2. **Archived sessions, within 10 seconds** (`ARCHIVE_CLUSTER_TIMEOUT_MS`). The live clusters do not change here. Each archived session joins the live cluster it links to most strongly, by the sum of its link weights. Archived sessions that link to no live session are clustered among themselves and get numbers no live cluster uses. The new numbers are set on the archived `(:Session)` nodes.
+
 | When | Start | Numbers |
 | --- | --- | --- |
-| At the end of each **Update**, after the profile is written | **Seeded**: every session starts in the cluster it has. New sessions, and sessions left with no link, start alone. | A group keeps the number most of its members had, unless a larger group took it. Other groups get new numbers. So numbers and colours mostly stay put. |
-| **Re-evaluate clusters** on the Session view tab | **Fresh**: every session starts alone, and stored numbers are ignored. | Renumbered from 1, largest group first. Groups and colours can change completely. |
+| At the end of each **Update**, after the profile is written. Update reports done after both steps. | **Seeded**: every session starts in the cluster it has. New sessions, and sessions left with no link, start alone. | A group keeps the number most of its members had, unless a larger group took it. Other groups get new numbers. So numbers and colours mostly stay put. |
+| **Re-evaluate clusters** on the Session view tab | **Fresh**: every session starts alone, and stored numbers are ignored. | Renumbered from 1, largest group first. Archived groups of their own follow the highest live number. Groups and colours can change completely. |
 
-Both runs cover every live and archived session and write the new numbers back. Live profiles are updated in IndexedDB, and archived sessions get `cCluster` set on their `(:Session)` node in the archive. Only changed numbers are written.
+Only changed numbers are written. Runs never overlap: a run that starts while another is going waits for it, and **Re-evaluate clusters** is disabled while an Update or Suggest questions run is in progress.
 
-A clustering failure never fails an Update. If the archive cannot be read, the seeded run goes on with live sessions only. **Re-evaluate clusters** then refuses to change anything and says why, because a fresh numbering needs every session.
+A clustering failure never fails an Update. If the archive step fails or runs out of time, the live numbers stay written, the archived sessions keep their old numbers, and the notice says so. Nothing is written to the archive after the time limit. Cancel during an Update skips the archive step.
 
 Cluster numbers are local to this browser. An archive export leaves them out, and imported sessions get theirs on the next Update or re-evaluation.
+
+The Session view draws at most 200 sessions, but cluster sizes, the legend and Details count every loaded session.
 
 ## In the Session view
 

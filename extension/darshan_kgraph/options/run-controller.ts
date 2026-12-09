@@ -29,8 +29,11 @@ export interface RunControllerDeps {
   createRuntime: () => Promise<KgraphRuntime>;
   /** The prompts, or a function that renders them when a run starts (persona and month are read then). */
   prompts: RunPrompts | (() => RunPrompts | Promise<RunPrompts>);
-  /** Runs seeded session clustering after a profile is written (see clusters.ts). A failure never fails the run. */
-  recluster?: () => Promise<unknown>;
+  /**
+   * Runs seeded session clustering after a profile is written (see clusters.ts): the live sessions, then the
+   * archived ones with a time limit; the run reports done after both. A failure never fails the run.
+   */
+  recluster?: (signal: AbortSignal) => Promise<unknown>;
 }
 
 export interface RunPrompts {
@@ -109,7 +112,7 @@ export class RunController {
       let ontologySaved = false;
       // The session profile is written at the end of each build, and also when the learning path step fails
       // after the ontology was rebuilt.
-      const writeProfile = (latest: OntologyRecord) => this.saveProfile(sessionId, session.summary?.title ?? "", latest, session.sources.messages, runtime.now());
+      const writeProfile = (latest: OntologyRecord) => this.saveProfile(sessionId, session.summary?.title ?? "", latest, session.sources.messages, runtime.now(), abort.signal);
 
       if (from === "ontology") {
         const step = await runOntologyStep({ sources: session.sources, existing: record, runtime, prompts, signal: abort.signal });
@@ -153,14 +156,14 @@ export class RunController {
    * Saves the profile, then updates the session clusters (seeded). A failure here never fails the run: both are
    * derived data that the next build writes again.
    */
-  private async saveProfile(sessionId: string, title: string, record: OntologyRecord, messages: SessionMessage[], now: number): Promise<void> {
+  private async saveProfile(sessionId: string, title: string, record: OntologyRecord, messages: SessionMessage[], now: number, signal: AbortSignal): Promise<void> {
     try {
       await this.deps.store.saveRun(sessionId, { profile: buildProfile({ sessionId, title, record, messages, now }) });
     } catch {
       return;
     }
     try {
-      await this.deps.recluster?.();
+      await this.deps.recluster?.(signal);
     } catch {
       /* clusters are derived data */
     }

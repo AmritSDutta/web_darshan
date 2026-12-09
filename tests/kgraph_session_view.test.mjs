@@ -11,8 +11,8 @@ import { forceLayout } from "../extension/darshan_kgraph/view/layouts/force.ts";
 import { keyIntent } from "../extension/darshan_kgraph/view/nav.ts";
 import { createSessionStore } from "../extension/darshan_kgraph/store/session-store.ts";
 import { sessionKey } from "../extension/darshan_kgraph/core/root.ts";
-import { clusterSessions, clusterLetter, clusterWords, CLUSTER_LINK_FLOOR } from "../extension/darshan_kgraph/core/cluster.ts";
-import { reclusterSessions } from "../extension/darshan_kgraph/clusters.ts";
+import { clusterSessions, clusterAgainst, clusterLetter, clusterWords, CLUSTER_LINK_FLOOR } from "../extension/darshan_kgraph/core/cluster.ts";
+import { reclusterSessions, clusteringBusy } from "../extension/darshan_kgraph/clusters.ts";
 import { RunController } from "../extension/darshan_kgraph/options/run-controller.ts";
 
 globalThis.IDBKeyRange = IDBKeyRange;
@@ -161,10 +161,39 @@ const record = (sid, n = 3, extra = {}) => ({ version: 1, sessionId: sid, topics
   assert.notEqual(c.p1, c.t1);
   assert.deepEqual(written, [{ sessionId: "t2", rootAddress: "", cCluster: c.t1 }], "the archived session joins the live tax session, and only changed numbers are written");
   assert.equal(await store.saveClusters(new Map([["p1", c.p1], ["nobody", 4]])), 0, "unchanged numbers and unknown sessions are not written");
+  // Live sessions first; the archive step is separate, has a time limit, and a failure there leaves live numbers written.
   const locked = { ...archive, list: async () => { throw new Error("The archive is open in another tab."); } };
-  await assert.rejects(reclusterSessions(store, locked, { fresh: true }), /Clusters were not changed/);
   const partial = await reclusterSessions(store, locked, { fresh: false });
-  assert.match(partial.archiveProblem, /Archived sessions are not shown/, "a seeded run goes on with live sessions only");
+  assert.deepEqual([partial.sessions, partial.archiveProblem], [3, "Archived sessions kept their old clusters: The archive is open in another tab."]);
+  let lateWrites = 0;
+  const slow = { list: () => new Promise((done) => setTimeout(() => done([]), 200)), setClusters: async () => ((lateWrites += 1), 0) };
+  const timed = await reclusterSessions(store, slow, { fresh: true, archiveTimeoutMs: 20 });
+  assert.match(timed.archiveProblem, /did not answer within 0 seconds/);
+  await new Promise((done) => setTimeout(done, 250));
+  assert.equal(lateWrites, 0, "nothing is written to the archive after the time limit");
+  const cancelled = new AbortController();
+  cancelled.abort();
+  assert.match((await reclusterSessions(store, archive, { fresh: false, signal: cancelled.signal })).archiveProblem, /cancelled/, "Cancel skips the archive step");
+  // Runs never overlap: the second waits for the first.
+  const order = [];
+  const gate = { listProfiles: async () => (order.push("list"), []), saveClusters: async () => (order.push("save"), 0) };
+  const one = reclusterSessions(gate, { list: async () => (order.push("archive"), []), setClusters: async () => 0 }, { fresh: true });
+  const two = reclusterSessions(gate, { list: async () => (order.push("archive"), []), setClusters: async () => 0 }, { fresh: true });
+  assert.equal(clusteringBusy(), true);
+  await Promise.all([one, two]);
+  assert.deepEqual(order, ["list", "save", "archive", "list", "save", "archive"]);
+  assert.equal(clusteringBusy(), false);
+  // Archived sessions join the live cluster they link to most; the others cluster among themselves on free numbers.
+  const liveMap = new Map([["p", { topWords: plants, cCluster: 2 }], ["t", { topWords: tax, cCluster: 5 }]]);
+  const guitar = ["guitar", "chord", "string"];
+  const against = clusterAgainst([s("ap", [...plants.slice(0, 4), "x"], 2), s("g1", guitar, 5), s("g2", [...guitar.slice(0, 2), "fret"], 5), s("solo", ["zzz"])], liveMap, { seeded: true });
+  assert.equal(against.get("ap"), 2);
+  assert.equal(against.get("g1"), against.get("g2"), "archived sessions linked to no live one group together");
+  assert.ok(![2, 5].includes(against.get("g1")), "and never take a live cluster's number, even when they had it");
+  assert.ok(![2, 5, against.get("g1")].includes(against.get("solo")));
+  const fresh2 = clusterAgainst([s("g1", guitar, 1), s("g2", [...guitar.slice(0, 2), "fret"], 1)], liveMap, { seeded: false });
+  assert.deepEqual([...new Set(fresh2.values())], [6], "fresh: numbers follow the highest live number");
+  await reclusterSessions(store, archive, { fresh: true });
   const data = await loadViewData(store, archive, null);
   assert.equal(data.live.find((n) => n.sessionId === "p1").cCluster, c.p1, "the Session view reads the stored number");
 
@@ -190,6 +219,9 @@ const record = (sid, n = 3, extra = {}) => ({ version: 1, sessionId: sid, topics
   assert.match(host.querySelector(`[data-id="${K("a")}"]`).getAttribute("aria-label"), /cluster A/, "the cluster is named for screen readers");
   assert.doesNotMatch(host.querySelector(`[data-id="${K("c")}"]`).getAttribute("aria-label"), /cluster/);
   assert.equal(sessionDetails(K("a"), nodes, links).cCluster, 1);
+  const host2 = document.getElementById("h");
+  createSessionRenderer(host2, { onSelect() {}, onOpen() {}, onAnchor() {}, onCursor() {} }).render({ nodes, links, model, positions: ringsLayout(model), selectedId: null, anchorId: null, cursorId: null, zoom: 1, restoreFocus: false, clusterSizes: new Map([[1, 2], [2, 3]]) });
+  assert.equal(host2.querySelectorAll(".sv-cluster-tag").length, 3, "sizes count every loaded session, so a group partly left out of the drawing still shows");
   console.log("  PASS: session clusters: Louvain groups, seeded and fresh numbering, stored, used by Update, drawn with letters.");
 }
 

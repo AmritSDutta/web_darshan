@@ -24,5 +24,5 @@ export const MAX_LINKS_PER_TOPIC = 2;
 /** Unknown unknowns: at most this many new ones per learning path run, and the length of their "why" note. */
 export const MAX_UNKNOWN_UNKNOWNS = 6;
 export const MAX_WHY_CHARS = 240;
-/** Decision model cohesion gate: a candidate stays only when judged "cohesive" with at least this confidence. */
-export const COHESION_CUTOFF = 0.7;
+/** Decision model cohesion gate: a candidate stays only when it scores at least this on COHESION_TIERS (1 to 5). */
+export const COHESION_MIN_SCORE = 4;

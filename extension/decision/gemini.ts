@@ -92,3 +92,32 @@ export async function decideWithGemini({
   const usage = readDecisionUsage(data);
   return { model, ...parseAnswer(question, data?.answers?.decision), ...(usage ? { usage } : {}) };
 }
+
+/** Several named questions about one state, in one request; one answer per name. */
+export async function decideManyWithGemini({
+  settings,
+  state,
+  questions,
+  signal,
+}: {
+  settings: ExtensionSettings;
+  state: string;
+  questions: Record<string, DecisionQuestion>;
+  signal?: AbortSignal;
+}): Promise<{ model: string; answers: Record<string, NormalizedAnswer>; usage?: DecisionUsage }> {
+  const key = settings.geminiApiKey;
+  validateState(state, MAX_JEV_STATE_CHARS);
+  const model = settings.decisionGeminiModel;
+  const data = await requestJson<{ answers?: Record<string, unknown> }>({
+    provider: LABEL,
+    url: DECISIONS_URL,
+    method: "POST",
+    headers: { "x-goog-api-key": key },
+    body: { model, input: state, questions: Object.fromEntries(Object.entries(questions).map(([name, q]) => [name, mapQuestion(q)])) },
+    secrets: [key],
+    signal,
+  });
+  const answers = Object.fromEntries(Object.entries(questions).map(([name, q]) => [name, parseAnswer(q, data?.answers?.[name])]));
+  const usage = readDecisionUsage(data);
+  return { model, answers, ...(usage ? { usage } : {}) };
+}

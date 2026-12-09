@@ -178,6 +178,49 @@ export function clusterSessions(items: readonly ClusterInput[], { seeded }: { se
   return out;
 }
 
+/**
+ * Clusters archived sessions against the live clusters, which do not change. An archived session joins the live
+ * cluster it links to most strongly (the sum of its link weights to that cluster's sessions; the lower number
+ * wins a tie). The archived sessions that link to no live session are clustered among themselves with Louvain
+ * (seeded or fresh, like the live run) and get numbers no live cluster uses: seeded, a group keeps its stored
+ * number when that number is still free; fresh, numbers follow the highest live number.
+ */
+export function clusterAgainst(archived: readonly ClusterInput[], live: ReadonlyMap<string, { topWords: readonly string[]; cCluster: number }>, { seeded }: { seeded: boolean }): Map<string, number> {
+  const out = new Map<string, number>();
+  const liveList = [...live.values()];
+  const liveSets = liveList.map((l) => new Set(l.topWords));
+  const rest: ClusterInput[] = [];
+  for (const a of [...archived].sort((x, y) => (x.key < y.key ? -1 : x.key > y.key ? 1 : 0))) {
+    const mine = new Set(a.topWords);
+    const pull = new Map<number, number>();
+    liveSets.forEach((set, i) => {
+      let common = 0;
+      for (const w of mine) if (set.has(w)) common += 1;
+      if (!common) return;
+      const w = common / (mine.size + set.size - common);
+      if (w >= CLUSTER_LINK_FLOOR) pull.set(liveList[i]!.cCluster, (pull.get(liveList[i]!.cCluster) ?? 0) + w);
+    });
+    const best = [...pull.entries()].sort((p, q) => q[1] - p[1] || p[0] - q[0])[0];
+    if (best) out.set(a.key, best[0]);
+    else rest.push(a);
+  }
+  const taken = new Set(liveList.map((l) => l.cCluster));
+  let nextId = Math.max(0, ...taken) + 1;
+  const among = clusterSessions(rest, { seeded });
+  const renumber = new Map<number, number>();
+  for (const a of rest) {
+    const id = among.get(a.key)!;
+    if (!renumber.has(id)) {
+      const keep = seeded && !taken.has(id) ? id : nextId++;
+      taken.add(keep);
+      if (keep >= nextId) nextId = keep + 1;
+      renumber.set(id, keep);
+    }
+    out.set(a.key, renumber.get(id)!);
+  }
+  return out;
+}
+
 /** A cluster's letter: 1 is A, 26 is Z, 27 is AA. */
 export function clusterLetter(id: number): string {
   let n = Math.max(1, Math.floor(id));

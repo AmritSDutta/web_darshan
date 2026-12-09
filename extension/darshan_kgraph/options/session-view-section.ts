@@ -1,7 +1,7 @@
 // The Session view tab: a graph of all sessions (live and archived) and a read-only screen for one session.
 // Nothing here changes or deletes a session or the archive. The one write is Re-evaluate clusters, which sets
 // only the cluster number (cCluster) on the session profiles.
-import { reclusterSessions } from "../clusters.ts";
+import { clusteringBusy, reclusterSessions } from "../clusters.ts";
 import { clusterLetter, clusterWords } from "../core/cluster.ts";
 import { ARCHIVE_CHANNEL, pageArchive } from "../archive/shared.ts";
 import { loadPastSettings } from "../past-settings.ts";
@@ -109,6 +109,8 @@ export function initSessionViewSection(doc: Document): void {
 
   // ---------------------------------------------------------------- all sessions
   let nodes: SessionNode[] = [];
+  /** Every loaded session, also those left out of the drawing, for cluster sizes and words. */
+  let everyNode: SessionNode[] = [];
   let links: SessionLink[] = [];
   let threshold = 0.5;
   let layoutId = DEFAULT_LAYOUT;
@@ -129,7 +131,7 @@ export function initSessionViewSection(doc: Document): void {
     links = sessionLinks(nodes, threshold);
     const model = toLayoutModel(nodes, links);
     const layout = layouts.get(layoutId) ?? layouts.get(DEFAULT_LAYOUT)!;
-    const scene: SessionScene = { nodes, links, model, positions: layout.run(model), selectedId, anchorId, cursorId, zoom: all.zoom(), restoreFocus };
+    const scene: SessionScene = { nodes, links, model, positions: layout.run(model), selectedId, anchorId, cursorId, zoom: all.zoom(), restoreFocus, clusterSizes: clusterSizes(everyNode) };
     restoreFocus = false;
     sessionRenderer.render(scene);
     renderDetails();
@@ -139,14 +141,14 @@ export function initSessionViewSection(doc: Document): void {
   /** The cluster legend: one line per cluster of two or more sessions, with its letter, size and shared words. */
   function renderClusters() {
     clustersEl.replaceChildren();
-    const sizes = clusterSizes(nodes);
+    const sizes = clusterSizes(everyNode);
     const ids = [...sizes.entries()].filter(([, size]) => size > 1).map(([id]) => id).sort((a, b) => a - b);
     if (!ids.length) return;
     const group = el("div", "kg-legend-group");
     group.append(el("span", "kg-caption", "Clusters"));
     for (const id of ids) {
       const item = el("span", `kg-legend-item sv-cluster-${clusterTone(id)}`);
-      const shared = clusterWords(nodes.filter((n) => n.cCluster === id));
+      const shared = clusterWords(everyNode.filter((n) => n.cCluster === id));
       item.append(el("span", "sv-cluster-dot"), el("strong", undefined, clusterLetter(id)), el("span", undefined, `${sizes.get(id)} sessions${shared.length ? `: ${shared.join(", ")}` : ""}`));
       group.append(item);
     }
@@ -164,7 +166,7 @@ export function initSessionViewSection(doc: Document): void {
     const tags = el("div", "kg-tags");
     tags.append(el("span", "kg-tag", d.sourceText), el("span", "kg-tag", `${d.topicCount} ${d.topicCount === 1 ? "topic" : "topics"}`));
     if (d.cCluster !== undefined) {
-      const size = clusterSizes(nodes).get(d.cCluster) ?? 0;
+      const size = clusterSizes(everyNode).get(d.cCluster) ?? 0;
       tags.append(el("span", `kg-tag${size > 1 ? ` sv-cluster-${clusterTone(d.cCluster)}` : ""}`, size > 1 ? `Cluster ${clusterLetter(d.cCluster)} (${size} sessions)` : "In no cluster"));
     }
     detailsEl.append(tags, el("p", "field-hint", `${d.rootAddress ? `${d.rootAddress}. ` : ""}Written ${new Date(d.writtenAt).toLocaleString()}`));
@@ -194,6 +196,7 @@ export function initSessionViewSection(doc: Document): void {
       const data = await loadViewData(await getStore(), archive, optionsBus.active());
       const picked = pickSessions(data.live, data.archived, optionsBus.active());
       nodes = picked.nodes;
+      everyNode = [...data.live, ...data.archived];
       if (selectedId && !nodes.some((n) => n.key === selectedId)) selectedId = null;
       const liveCount = nodes.filter((n) => n.source === "live").length;
       summary.textContent = `${liveCount} live, ${nodes.length - liveCount} archived ${nodes.length === 1 ? "session" : "sessions"}`;
@@ -206,12 +209,24 @@ export function initSessionViewSection(doc: Document): void {
         .join(" ");
     } catch (error) {
       nodes = [];
+      everyNode = [];
       notice.textContent = `The sessions could not be read: ${error instanceof Error ? error.message : "error"}`;
     }
     drawAll();
   }
 
+  // Not while an Update or Suggest questions run is going, nor while clusters are being written.
+  const runBusy = () => {
+    const run = optionsBus.lastRun();
+    return run !== null && ["ontology", "path", "questions"].includes(run.phase);
+  };
+  const paintRecluster = () => {
+    reclusterBtn.disabled = runBusy() || clusteringBusy();
+  };
+  optionsBus.onRun(() => paintRecluster());
+
   reclusterBtn.addEventListener("click", async () => {
+    if (runBusy() || clusteringBusy()) return;
     reclusterBtn.disabled = true;
     notice.textContent = "Re-evaluating clusters…";
     try {
@@ -221,7 +236,7 @@ export function initSessionViewSection(doc: Document): void {
     } catch (error) {
       notice.textContent = `Clusters were not re-evaluated: ${error instanceof Error ? error.message : "error"}`;
     } finally {
-      reclusterBtn.disabled = false;
+      paintRecluster();
     }
   });
 

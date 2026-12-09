@@ -58,8 +58,8 @@ export function verifyQuestions(raw: unknown, record: OntologyRecord, selected: 
 }
 
 /**
- * The topics the model asked to search for reading links: picked topics only, one search per topic, at most the
- * number of picked topics. A query defaults to "<label> explained" and is clipped to 120 characters.
+ * The topics the model asked to search for reading links: chosen topics only, one search per topic, at most the
+ * number of chosen topics. A query defaults to "<label> explained" and is clipped to 120 characters.
  */
 export function searchRequests(raw: unknown, record: OntologyRecord, selected: Set<string>): { topicId: string; query: string }[] {
   const obj = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
@@ -147,10 +147,12 @@ export async function runQuestionsStep({ record, topicIds, existing, runtime, pr
     }
   }
 
-  // Given topics: their questions and links are replaced and those for other topics stay. Automatic: the choice
-  // follows the record, so the whole set of questions is replaced; links stay unless new ones were searched.
+  // Given topics: their questions are replaced and those for other topics stay. Automatic: the choice follows the
+  // record, so the whole set of questions is replaced. Links: a topic's saved links stay unless this run found new
+  // ones for it, so a run that searches fewer topics, or none, removes no reading.
   const kept = auto ? [] : (existing?.questions ?? []).filter((q) => !selected.has(q.topicId) && byId.has(q.topicId));
-  const keptLinks = (existing?.links ?? []).filter((l) => (!withLinks || !(auto || selected.has(l.topicId))) && byId.has(l.topicId));
+  const found = new Set(links.map((l) => l.topicId));
+  const keptLinks = (existing?.links ?? []).filter((l) => !found.has(l.topicId) && byId.has(l.topicId));
   const study: StudySet = { version: 1, sessionId: record.sessionId, generatedAt: runtime.now(), questions: [...kept, ...questions], links: [...keptLinks, ...links] };
   return { study, topicIds: [...selected], usage: usage.snapshot(), notes };
 }
