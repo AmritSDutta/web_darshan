@@ -1,6 +1,6 @@
 # Third-Party Notices
 
-WebMCP Darshan bundles the open-source packages below into `extension/dist/` (through `markdown-it`, used for safe Markdown rendering in the side panel). Each package keeps its own license, reproduced unchanged from the installed package. The license for WebMCP Darshan's own code is in `LICENSE`, and the terms of use are in `extension/terms.html`.
+Web Darshan bundles the open-source packages below into `extension/dist/` (through `markdown-it`, used for safe Markdown rendering in the side panel). Each package keeps its own license, reproduced unchanged from the installed package. The license for Web Darshan's own code is in `LICENSE`, and the terms of use are in `extension/terms.html`.
 
 Since 3.0.0 the RelateDB engine (`@relate/relate-wasm`) is also shipped, copied unchanged into `extension/dist/relate/`.
 

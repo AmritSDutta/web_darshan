@@ -74,7 +74,7 @@ const entry = (sid, archivedAt = 5000) => ({ profile: profile(sid), record: reco
   const { text, sessions } = A.exportScript(db, new Date("2026-12-08T10:00:00Z"));
   assert.equal(sessions, 2);
   const lines = text.trimEnd().split("\n");
-  assert.deepEqual(lines.slice(0, 4), ["// app: WebMCP Darshan", "// format: darshan-kgraph-relatedb v1", "// date: 2026-12-08", "// sessions: 2"]);
+  assert.deepEqual(lines.slice(0, 4), ["// app: Web Darshan", "// format: darshan-kgraph-relatedb v1", "// date: 2026-12-08", "// sessions: 2"]);
   assert.ok(lines.slice(4).every((l) => l.endsWith(";") && !l.includes("$")), "one literal-only statement per line, no parameters");
   assert.equal(A.exportFileName(new Date("2026-12-08T10:00:00Z")), "darshan_kgraph_relatedb_2026-12-08.cypher");
   const fresh = mem();

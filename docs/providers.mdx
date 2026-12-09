@@ -42,9 +42,9 @@ The side panel and options page populate their Gemini model dropdown from `GEMIN
 
 OpenAI and OpenAI-compatible models are not enumerated — the side panel exposes a free-text model field pre-filled with `gpt-6-luna`, so any model ID the endpoint serves can be entered.
 
-## Built-in Web Search & Decision Providers (v2.0.0)
+## Built-in Web Search & Decision Providers
 
-In addition to LLM chat providers, v2.0.0 supports:
+In addition to LLM chat providers, the extension supports:
 - **Web Search (`extension/web/registry.ts`)**: Exactly one active provider—**Tavily** (supports keyless mode or `Authorization: Bearer`), **Firecrawl** (`search` + `scrape`), or **TinyFish** (`search` + `fetch`)—bounded to 10 calls and 60,000 returned characters per turn. Results per search are clamped by the **Results per search (1–10)** setting (`maxWebResults`, default 5) via `resolveMaxResults()`. Every query is stamped with the current month/year (`extension/date-suffix.ts` `datedQuery`) so time-sensitive searches stay current.
 - **Decision Models (`extension/decision/index.ts`)**: Typed `yes_no`, `choice`, and `score` providers (**Gemini** Decisions API or **OpenAI** Decisions API with `/chat/completions` fallback; **Jev** adapter code is retained in `extension/decision/jev.ts` but hidden from the Options UI), exposed to the LLM as `builtin_decide` (10 calls/turn, 20,000-char state cap).
 - **Page Highlighting (`extension/page-highlight.ts`)**: `builtin_read_visible` returns the on-screen text and `builtin_highlight` marks verbatim passages chosen by the model; `clear: true` removes the marks.

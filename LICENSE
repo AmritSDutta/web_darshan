@@ -1,4 +1,4 @@
-WebMCP Darshan Proprietary License
+Web Darshan Proprietary License
 
 Copyright (c) 2026 Amrit Shankar Dutta (the "Maintainer"). All rights reserved.
 
@@ -6,7 +6,7 @@ Official source: https://github.com/AmritSDutta/webmcp_darshan
 Contact: https://github.com/AmritSDutta/webmcp_darshan/issues
 
 1. The Software
-"Software" means WebMCP Darshan: the Chrome extension, its source code, build
+"Software" means Web Darshan: the Chrome extension, its source code, build
 scripts, documentation, assets, the local playground (public/ and server.js),
 and every copy or build of them, whether obtained from a store, a GitHub
 Release, the source repository, or loaded unpacked. "You" means the person or
@@ -33,7 +33,7 @@ Without the prior written permission of the Maintainer, You must not:
      despite this restriction;
   f. remove, alter or obscure any copyright, license, attribution or
      notice (including the page notice bar) in or from the Software;
-  g. use the name "WebMCP Darshan" or the Maintainer's name to suggest
+  g. use the name "Web Darshan" or the Maintainer's name to suggest
      endorsement, or present a modified copy as the official Software; or
   h. use the Software in breach of a law, another person's rights, or the
      terms of any website or service You use it with.

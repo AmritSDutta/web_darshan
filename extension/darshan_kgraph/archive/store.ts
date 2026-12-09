@@ -194,7 +194,7 @@ export function exportScript(db: Db, now: Date): { text: string; sessions: numbe
     .filter((x): x is ArchiveEntry => x !== null)
     .sort((a, b) => sessionKey(a.record).localeCompare(sessionKey(b.record)));
   const lines = [
-    "// app: WebMCP Darshan",
+    "// app: Web Darshan",
     `// format: ${EXPORT_FORMAT}`,
     `// date: ${now.toISOString().slice(0, 10)}`,
     `// sessions: ${entries.length}`,

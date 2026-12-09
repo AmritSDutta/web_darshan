@@ -5,7 +5,7 @@ description: Technical rationale for extension permissions, CSP configuration, a
 
 # Permissions & Least Privilege
 
-Chrome extensions holding broad permissions introduce significant attack surfaces. WebMCP Darshan applies the principle of least privilege, retaining only the permissions essential for multi-frame tool discovery and execution.
+Chrome extensions holding broad permissions introduce significant attack surfaces. Web Darshan applies the principle of least privilege, retaining only the permissions essential for multi-frame tool discovery and execution.
 
 ## Active Permissions in Manifest V3
 
@@ -76,5 +76,5 @@ To prevent Cross-Site Scripting (XSS), data exfiltration, and unauthorized subre
 - **`form-action 'none'`**: Prevents forms from posting data to external endpoints.
 - **`frame-src 'none'`**: Prevents remote or unauthorized framing inside the side panel.
 - **`style-src 'self' https://fonts.googleapis.com`**: Forbids inline `<style>` tags and `style="..."` attributes (scripts set sizes through the style object, for example `svg.style.width`, never through a `style` attribute). All styles are defined in external CSS files (`extension/styles.css`); the extra origin permits fetching the Google Fonts stylesheet for the Lora typeface.
-- **`font-src 'self' https://fonts.gstatic.com`**: Allows the Lora font files to load from Google's font CDN. Only font assets are requested â€” no credentials, prompts, or other user data are transmitted. This font egress is disclosed in `PRIVACY.md` Â§4.
+- **`font-src 'self' https://fonts.gstatic.com`**: Allows the Lora font files to load from Google's font CDN. Only font assets are requested — no credentials, prompts, or other user data are transmitted. This font egress is disclosed in `PRIVACY.md` §4.
 - **No `connect-src` restriction**: Omitting `connect-src` allows the extension to make direct HTTP requests to configured LLM provider endpoints (OpenAI, Gemini, and OpenAI-compatible services).

@@ -7,7 +7,7 @@ const flat = (s) => s.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/\
 
 // 1. The sensitive-sites statement is in every place the release names.
 {
-  const long = /Do not use WebMCP Darshan on sensitive sites, such as online banking, payment, brokerage or other financial sites, or sensitive government, federal or sovereign sites/;
+  const long = /Do not use Web Darshan on sensitive sites, such as online banking, payment, brokerage or other financial sites, or sensitive government, federal or sovereign sites/;
   for (const p of ["README.md", "PRIVACY.md", "TERMS.md", "extension/privacy.html", "extension/terms.html", "docs/index.mdx", "docs/chrome-web-store-submission.mdx"]) {
     assert.match(flat(read(p)), long, `${p} carries the sensitive-sites statement`);
   }

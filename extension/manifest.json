@@ -27,7 +27,7 @@
     "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; img-src 'self' data:; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com"
   },
   "action": {
-    "default_title": "WebMCP Darshan",
+    "default_title": "Web Darshan",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png",

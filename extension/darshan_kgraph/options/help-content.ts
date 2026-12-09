@@ -18,7 +18,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     id: "start",
     title: "Getting started",
     steps: [
-      "Click the WebMCP Darshan icon in the Chrome toolbar to open the side panel next to the page.",
+      "Click the Web Darshan icon in the Chrome toolbar to open the side panel next to the page.",
       "Click the gear (⚙) in the side panel to open this page, then open the Settings tab.",
       "Pick an AI provider on the Language model tab, paste its API key, and click Save.",
       "Click ⚡ Test Connection. A green result means the key works.",
@@ -146,16 +146,6 @@ export const HELP_TOPICS: HelpTopic[] = [
       "Read them in the Questions panel. With web search set up, reading links are added.",
     ],
     words: "study questions quiz learn suggest reading links",
-  },
-  {
-    id: "export",
-    title: "Save or share a study map",
-    steps: [
-      "On the Sessions tab, pick a session and click Export ontology. A file is downloaded.",
-      "To load one, pick a session and click Import ontology…, then choose the file.",
-    ],
-    tip: "The file holds topics and the learning path only, with no keys and no full conversation.",
-    words: "export import file download share backup json",
   },
   {
     id: "session-view",

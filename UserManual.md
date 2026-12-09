@@ -1,10 +1,10 @@
-# WebMCP Darshan: User Manual
+# Web Darshan: User Manual
 
-This guide explains how to use WebMCP Darshan, step by step. You do not need any technical knowledge. For a quick reminder while you work, open the **Help** tab on the extension's settings page and search it.
+This guide explains how to use Web Darshan, step by step. You do not need any technical knowledge. For a quick reminder while you work, open the **Help** tab on the extension's settings page and search it.
 
 ## Contents
 
-1. [What WebMCP Darshan does](#1-what-webmcp-darshan-does)
+1. [What Web Darshan does](#1-what-webmcp-darshan-does)
 2. [What you need](#2-what-you-need)
 3. [Install the extension](#3-install-the-extension)
 4. [First-time setup](#4-first-time-setup)
@@ -25,9 +25,9 @@ This guide explains how to use WebMCP Darshan, step by step. You do not need any
 
 ---
 
-## 1. What WebMCP Darshan does
+## 1. What Web Darshan does
 
-WebMCP Darshan adds an AI assistant to Google Chrome. It sits in a panel beside the web page you are reading. You can use it to:
+Web Darshan adds an AI assistant to Google Chrome. It sits in a panel beside the web page you are reading. You can use it to:
 
 - **Ask about the page.** For example, "Summarise this article" or "What does this term mean?" The assistant reads the page and answers.
 - **Let the assistant work on the page for you.** Some websites offer ready-made actions, called *tools*, such as "add a note" or "search the catalogue". The assistant can use them, and it asks you first before anything on the page changes.
@@ -62,11 +62,11 @@ Keep your key private, like a password. Do not share it or post it anywhere.
 
 Chrome may later warn you about "developer mode extensions". This is normal for extensions added this way.
 
-**Pin it to the toolbar:** click the puzzle-piece icon in Chrome's toolbar, find WebMCP Darshan, and click the pin. Its icon then stays visible.
+**Pin it to the toolbar:** click the puzzle-piece icon in Chrome's toolbar, find Web Darshan, and click the pin. Its icon then stays visible.
 
 ## 4. First-time setup
 
-1. Click the **WebMCP Darshan** icon in the toolbar. The side panel opens next to the page.
+1. Click the **Web Darshan** icon in the toolbar. The side panel opens next to the page.
 2. Click the gear (**⚙**) at the top of the side panel. The settings page opens in a new tab.
 3. On the **Settings** tab, stay on **Language model**.
 4. Under **Active provider**, choose the service you have a key for (Gemini, OpenAI, or an OpenAI-compatible service).
@@ -166,7 +166,7 @@ Once set up, the decision model also checks the "unknown unknown" suggestions of
 
 ## 11. Stay safe
 
-- **Sensitive sites.** Do not use WebMCP Darshan on banking, payment, investment or other financial sites. The same goes for sensitive government sites, such as tax, identity, health-record or defence portals. On such sites, click **⏸ Pause** or close the side panel. Anything the assistant reads can be sent to the AI service you chose.
+- **Sensitive sites.** Do not use Web Darshan on banking, payment, investment or other financial sites. The same goes for sensitive government sites, such as tax, identity, health-record or defence portals. On such sites, click **⏸ Pause** or close the side panel. Anything the assistant reads can be sent to the AI service you chose.
 - **Pause.** **⏸** stops the extension from reading or acting on that tab. A small notice on the page shows when the extension can see it. Click **▶** to resume.
 - **Keep approvals on.** The approval question gives you the final say before anything on a page changes.
 - **Your keys** are stored encrypted on your computer. Each key is sent only to the service it belongs to. Do not use the extension on a computer or Chrome profile that other people share.
@@ -174,7 +174,7 @@ Once set up, the decision model also checks the "unknown unknown" suggestions of
 
 ## 12. Learn from your conversations
 
-WebMCP Darshan can turn a conversation into a **study map**. The map shows the topics you talked about, how they connect, and a suggested **learning path**: what you covered, what to learn first, and what to learn next.
+Web Darshan can turn a conversation into a **study map**. The map shows the topics you talked about, how they connect, and a suggested **learning path**: what you covered, what to learn first, and what to learn next.
 
 ### 12.1 Saved sessions
 
@@ -229,12 +229,7 @@ Open the **Graph** tab. It is greyed out until you pick a session on the Session
 
 For an "unknown unknown" topic, you get a short question that helps you check whether it really is a gap for you.
 
-### 12.5 Save or share a study map
-
-- **Export ontology** (Sessions tab) downloads the study map as a file. The file contains no keys and not the full conversation.
-- **Import ontology…** adds such a file to the session you picked. Nothing already there is removed.
-
-### 12.6 See how your sessions relate
+### 12.5 See how your sessions relate
 
 The **Session view** tab shows all your sessions as circles. Lines join sessions about similar subjects.
 
@@ -243,7 +238,7 @@ The **Session view** tab shows all your sessions as circles. Lines join sessions
 - Move **Link threshold** to show more or fewer lines.
 - Click a circle to see its details, then **Open session** to view its map. **← All sessions** goes back.
 
-### 12.7 The archive of deleted sessions
+### 12.6 The archive of deleted sessions
 
 When you delete a session that has a study map (**Delete session** on the Sessions tab), its map is kept in the **Archive** tab on your computer. The conversation itself is not kept.
 
@@ -252,7 +247,7 @@ When you delete a session that has a study map (**Delete session** on the Sessio
 - **Delete archive** removes the archive for good.
 - **Settings → Additional Settings → Keep archived sessions for (days):** when you click **Clear saved conversations**, archived sessions older than this are removed. Nothing else removes them, except **Delete archive**.
 
-### 12.8 Use your study maps in the chat
+### 12.7 Use your study maps in the chat
 
 In **Settings → Additional Settings**, tick **Add the session ontology to the chat's instructions**. When the current conversation has a study map, the assistant then knows it and can look things up in it. With **Session search** settings, it can also find earlier sessions about similar subjects.
 

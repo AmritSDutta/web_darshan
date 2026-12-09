@@ -5,7 +5,7 @@ description: Step-by-step instructions to load the unpacked Chrome extension and
 
 # Installation & Setup
 
-WebMCP Darshan v2.0.0 uses `markdown-it` and `esbuild` (`scripts/build.mjs`) to bundle the TypeScript sources in `extension/` into `extension/dist/`. Type checking uses `typescript` with the `chrome-types` definitions.
+Web Darshan uses `markdown-it` and `esbuild` (`scripts/build.mjs`) to bundle the TypeScript sources in `extension/` into `extension/dist/`. Type checking uses `typescript` with the `chrome-types` definitions.
 
 ## Prerequisites
 
@@ -25,10 +25,10 @@ WebMCP Darshan v2.0.0 uses `markdown-it` and `esbuild` (`scripts/build.mjs`) to 
    ```
 
 3. Open Google Chrome and navigate to `chrome://extensions`.
-3. In the top-right corner, toggle **Developer mode** to ON.
-4. Click **Load unpacked** in the top-left toolbar.
-5. In the file selector, choose the `extension/` directory inside this repository.
-6. The extension card **WebMCP Darshan** will appear. Pin the extension to your Chrome toolbar for easy access.
+4. In the top-right corner, toggle **Developer mode** to ON.
+5. Click **Load unpacked** in the top-left toolbar.
+6. In the file selector, choose the `extension/` directory inside this repository.
+7. The extension card **Web Darshan** will appear. Pin the extension to your Chrome toolbar for easy access.
 
 ```mermaid
 flowchart TD
@@ -80,7 +80,6 @@ Providers are configured on the Options page. The header gear icon in the side p
 1. Click the header gear icon in the side panel (or right-click the toolbar icon and select **Options**).
 2. Select your provider tab (**Language model**, **Web search**, **Decision model**), enter credentials, and run the **⚡ Test Connection** probe. The probe measures round-trip latency and verifies authentication before you save.
 3. Click **Save**. The side panel updates by itself. Its fine print under the header shows your selections (`LM: provider -> model | Web: ... | Decide: ...`, first 20 characters); hover it to see all three in full.
-3. Save options.
 
 | Provider | Required Credentials | Default Model | Base URL Rule |
 | --- | --- | --- | --- |
@@ -95,5 +94,5 @@ Providers are configured on the Options page. The header gear icon in the side p
 
 1. Navigate to `http://localhost:8000` in Google Chrome.
 2. Open the extension side panel.
-3. Verify that the tool count badge shows `6` on the toolbar icon.
-4. Verify that sample tools (`get_page_info`, `list_notes`, `append_note`, `set_theme`, `increment_counter`, `search_catalog`) appear in the side panel tool list with their origin labeled as `http://localhost:8000`.
+3. Verify that the toolbar badge shows the number of discovered tools once the panel lists them.
+4. Verify that the sample tools (`get_page_info`, `list_notes`, `append_note`, `set_theme`, `increment_counter`, `search_catalog`) appear in the side panel tool list with their origin labeled as `http://localhost:8000`.

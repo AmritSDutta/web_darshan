@@ -46,17 +46,20 @@ export interface OptionsToggleEnv {
   tabs: { remove(tabId: number): Promise<void> | void };
 }
 
-/** Close the options tab when it is open, otherwise open it. Returns what happened. */
-export async function toggleOptionsPage(env: OptionsToggleEnv): Promise<"opened" | "closed"> {
+/** Close any open options tabs and return how many were closed. */
+export async function closeOptionsPages(env: Pick<OptionsToggleEnv, "runtime" | "tabs">): Promise<number> {
   const contexts = await env.runtime.getContexts({
     contextTypes: ["TAB"],
     documentUrls: [env.runtime.getURL("options.html")],
   });
   const open = contexts.filter((c) => typeof c.tabId === "number" && c.tabId >= 0);
-  if (open.length) {
-    for (const context of open) await env.tabs.remove(context.tabId);
-    return "closed";
-  }
+  for (const context of open) await env.tabs.remove(context.tabId);
+  return open.length;
+}
+
+/** Close the options tab when it is open, otherwise open it. Returns what happened. */
+export async function toggleOptionsPage(env: OptionsToggleEnv): Promise<"opened" | "closed"> {
+  if ((await closeOptionsPages(env)) > 0) return "closed";
   await env.runtime.openOptionsPage();
   return "opened";
 }

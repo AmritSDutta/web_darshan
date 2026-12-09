@@ -1,5 +1,5 @@
 {
-  "name": "WebMCP Darshan",
+  "name": "Web Darshan",
   "theme": "maple",
   "colors": {
     "primary": "#2563eb",
@@ -24,8 +24,20 @@
           "architecture",
           "appearance",
           "typography",
-          "lifecycle",
-          "kgraph"
+          "lifecycle"
+        ]
+      },
+      {
+        "group": "Session Ontology",
+        "pages": [
+          "kgraph",
+          "kgraph-record",
+          "kgraph-path",
+          "kgraph-graph",
+          "kgraph-unknown-unknowns",
+          "kgraph-ui",
+          "kgraph-tools",
+          "kgraph-data"
         ]
       },
       {

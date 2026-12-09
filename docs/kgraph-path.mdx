@@ -1,0 +1,38 @@
+---
+title: Learning Path & Unknown Unknowns
+description: How the learning path step sets statuses and ordered steps, how unknown unknowns pass the cohesion check, and the 1..N order.
+---
+
+# Learning Path & Unknown Unknowns
+
+The learning path is the second step. It reads the saved ontology and proposes a study order: statuses per topic, a few new prerequisite or follow-up topics, and "leads to" steps from a prerequisite to a dependent. The code checks every item and keeps the steps in a stable order.
+
+## The learning path step
+
+The second step reads the saved ontology (and the conversation only when the option "learning path also reads the chat" is on) and proposes statuses, a few new prerequisite or follow-up topics, and ordered steps. The code checks the proposal:
+
+- **Covered** is only for session topics. **Missed Prior** and **Cover Next** can go on any topic.
+- A new topic added by the path is a general topic with `onPath: true`, needs the status Missed Prior or Cover Next, counts against the topic limit, and stays only when a step uses it.
+- A step runs from a prerequisite to a dependent. Both ends need a status. A self-step, a repeat or a step that would make a loop is dropped, and at most 150 steps are kept.
+- Steps are stored in topological order (prerequisites first). Earlier steps and statuses are kept on a rebuild, so the step only adds and modifies.
+- The prompt keeps the path realistic, which code does not check: a new topic only when no topic of the ontology can fill the role, linked directly to an existing topic; a prerequisite only when the dependent topic cannot be understood without it; a follow-up that builds directly on what is covered.
+
+The step needs an ontology. With none, it stops with a message that says to analyze the session first.
+
+## Unknown unknowns and the 1..N order
+
+Inside the same learning path call, the model may add 0 to 3 **unknown unknowns**: blind spots the learner would not think to ask about, such as a hidden root assumption behind a covered topic, or an unmentioned failure mode, boundary condition or contrasting model that directly affects one. Zero is preferred to filler. Each is a new topic with a one-sentence **why** and a step to a covered topic that was already in the ontology.
+
+The code keeps at most 3 per run and refuses one without a why, one joined to another new topic, and one left without a step. When a decision model is set up, each candidate that code would keep is checked once for cohesion (cutoff confidence 0.7) and dropped with its steps if judged tangential. Only the topic labels and the why sentence are sent, never the conversation. The full algorithm, storage shape and drawing cues are on [Unknown Unknowns (Technical)](/kgraph-unknown-unknowns).
+
+The path is ordered by Kahn's topological sort with a fixed tie-break (missed prior, unknown unknown, covered, cover next, then topic id), so the same steps always give the same order. The **Learning path** view numbers every topic it shows 1 to N from that order (a topic with a status that no step uses is placed by the same tie-break) (computed from the saved steps, so older records need no migration): 1 is the suggested start, N the suggested end, and every step goes from a lower to a higher number. Details and the screen reader label say "Step k of N", with "(Suggested start)" and "(Suggested end)" at the two ends.
+
+## Continue
+
+- [Session Ontology](/kgraph): overview and the rules for topics and relations.
+- [Ontology Record & Runtime](/kgraph-record): the saved record, the runtime contract, prompts, the root address and TOON.
+- [Graph Engine (Technical)](/kgraph-graph): the view model, layouts, SVG geometry and keyboard rules.
+- [Unknown Unknowns (Technical)](/kgraph-unknown-unknowns): how blind spots are proposed, checked and drawn.
+- [Sessions & Graph Tabs](/kgraph-ui): running a build, the Graph views, Suggest questions and token usage.
+- [Side Panel Tools & Past Search](/kgraph-tools): the read-only RelateDB tools, session profiles and past-session search.
+- [Archive, Session View & Memory](/kgraph-data): the archive of deleted sessions, export/import, the Session view and the Memory tab.
