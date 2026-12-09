@@ -1,3 +1,4 @@
+import { topicMetrics } from "./centrality.ts";
 import { KgraphStepError } from "./errors.ts";
 import { extractJson } from "./json.ts";
 import { COHESION_CUTOFF, MAX_DEFINITION_CHARS, MAX_LABEL_CHARS, MAX_PATH_STEPS, MAX_TOPICS, MAX_UNKNOWN_UNKNOWNS, MAX_WHY_CHARS } from "./limits.ts";
@@ -116,6 +117,43 @@ function statusOf(x: unknown): TopicStatus | null {
   return (TOPIC_STATUSES as readonly string[]).includes(s) ? (s as TopicStatus) : null;
 }
 
+/**
+ * Puts the unknown unknown candidates of "newTopics" in order of the cProbeScore of the covered topic each one
+ * joins, highest first (a candidate that joins none comes last; equal scores keep the model's order). The
+ * candidates fill the positions the unknown unknowns held, so other new topics keep their place. Scores come from
+ * the record as it was before this run, so a candidate's own step cannot raise its anchor. The limit of
+ * MAX_UNKNOWN_UNKNOWNS then keeps the best allied ones instead of the first ones.
+ */
+function byAnchorScore(newTopics: unknown[], steps: unknown[], statuses: unknown[], record: OntologyRecord): unknown[] {
+  const isCandidate = (x: unknown) => statusOf(asObj(x).status) === "unknown_unknown";
+  const candidates = newTopics.filter(isCandidate);
+  if (candidates.length < 2) return newTopics;
+  const score = new Map(topicMetrics(record).map((m) => [m.id, m.cProbeScore]));
+  // Which ontology topics are covered once this run's statuses apply (the same rules as applyPathProposal).
+  const status = new Map(record.topics.map((t) => [t.id, t.status]));
+  const origin = new Map(record.topics.map((t) => [t.id, t.origin]));
+  for (const item of statuses) {
+    const id = topicId(str(asObj(item).topic));
+    const next = statusOf(asObj(item).status);
+    if (!origin.has(id) || !next || next === "unknown_unknown" || (next === "covered" && origin.get(id) !== "session")) continue;
+    status.set(id, next);
+  }
+  const anchorScore = (x: unknown): number => {
+    const id = topicId(clip(str(asObj(x).label), MAX_LABEL_CHARS));
+    let best = -1;
+    for (const step of steps) {
+      const from = topicId(str(asObj(step).from));
+      const to = topicId(str(asObj(step).to));
+      const other = from === id ? to : to === id ? from : "";
+      if (other && status.get(other) === "covered") best = Math.max(best, score.get(other) ?? 0);
+    }
+    return best;
+  };
+  const ranked = candidates.map((c, i) => ({ c, i, a: anchorScore(c) })).sort((x, y) => y.a - x.a || x.i - y.i).map((r) => r.c);
+  let next = 0;
+  return newTopics.map((x) => (isCandidate(x) ? ranked[next++] : x));
+}
+
 export function fillPathPrompt(template: string): string {
   return template.replaceAll("{{MAX_STEPS}}", String(MAX_PATH_STEPS)).replaceAll("{{MAX_UNKNOWN_UNKNOWNS}}", String(MAX_UNKNOWN_UNKNOWNS));
 }
@@ -142,13 +180,14 @@ export function applyPathProposal(raw: unknown, record: OntologyRecord, now: num
 
   // New topics the path adds. They are general topics and need a status that points forward or back.
   // An "unknown_unknown" is always new (a topic of the ontology was already in view), needs a one-sentence
-  // "why", and at most MAX_UNKNOWN_UNKNOWNS are kept per run.
+  // "why", and at most MAX_UNKNOWN_UNKNOWNS are kept per run: those joined to the covered topics with the
+  // highest cProbeScore.
   let room = Math.max(0, MAX_TOPICS - record.topics.length);
   const added = new Map<string, Topic>();
   let skippedForRoom = 0;
   let unknowns = 0;
   let droppedUnknowns = 0;
-  for (const item of asList(obj.newTopics)) {
+  for (const item of byAnchorScore(asList(obj.newTopics), asList(obj.steps), asList(obj.statuses), record)) {
     const t = asObj(item);
     const label = clip(str(t.label), MAX_LABEL_CHARS);
     const id = topicId(label);

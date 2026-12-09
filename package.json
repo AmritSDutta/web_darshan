@@ -1,6 +1,6 @@
 {
   "name": "webmcp-darshan",
-  "version": "3.1.0",
+  "version": "4.0.0",
   "private": true,
   "license": "UNLICENSED",
   "description": "Web Darshan - Local WebMCP inspector with multi-provider text agents, page reading, web search, and decision models",

@@ -1,6 +1,6 @@
 // Deterministic topological order of a learning path (Kahn's algorithm with a sorted ready list).
 // Ties are broken by status (missed_prior, unknown_unknown, covered, cover_next, then no status) and then by
-// topic id, so the same steps and topics always give the same order, whatever order the steps came in.
+// topic id (and, when a weight is given, the higher weight first before the id), so the same steps and topics always give the same order, whatever order the steps came in.
 import type { PathStep, TopicStatus } from "./types.ts";
 
 export const STATUS_PRIORITY: Record<TopicStatus, number> = { missed_prior: 0, unknown_unknown: 1, covered: 2, cover_next: 3 };
@@ -18,12 +18,12 @@ export interface PathOrder {
  * Learning path view shows every topic with a status); with no step they wait for nothing, so the tie-break
  * places them.
  */
-export function orderPath(steps: PathStep[], statusOf: (id: string) => TopicStatus | undefined = () => undefined, alsoNodes: string[] = []): PathOrder | null {
+export function orderPath(steps: PathStep[], statusOf: (id: string) => TopicStatus | undefined = () => undefined, alsoNodes: string[] = [], weightOf: (id: string) => number = () => 0): PathOrder | null {
   const rank = (id: string) => {
     const s = statusOf(id);
     return s ? STATUS_PRIORITY[s] : NO_STATUS;
   };
-  const before = (a: string, b: string) => rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0);
+  const before = (a: string, b: string) => rank(a) - rank(b) || weightOf(b) - weightOf(a) || (a < b ? -1 : a > b ? 1 : 0);
   const nodes = [...new Set([...steps.flatMap((s) => [s.from, s.to]), ...alsoNodes])];
   const indeg = new Map(nodes.map((n) => [n, 0]));
   const out = new Map<string, string[]>(nodes.map((n) => [n, []]));

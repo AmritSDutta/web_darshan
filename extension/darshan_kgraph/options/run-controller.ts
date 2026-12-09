@@ -38,8 +38,8 @@ export interface RunPrompts {
 }
 
 export interface StudyOptions {
-  /** Topics to write questions for (1 to 8). */
-  topicIds: string[];
+  /** Topics to write questions for (1 to 8). Absent: chosen by cProbeScore. */
+  topicIds?: string[];
 }
 
 export interface StartOptions {
@@ -186,7 +186,7 @@ export class RunController {
       keep.notes.push(...step.notes);
       keep.usage.questions = step.usage;
       const ok = await this.deps.store.saveRun(sessionId, { study: step.study, usage: { questions: step.usage } });
-      const count = step.study.questions.filter((q) => options.topicIds.includes(q.topicId)).length;
+      const count = step.study.questions.filter((q) => step.topicIds.includes(q.topicId)).length;
       return this.set({ ...IDLE, ...keep, phase: "done", message: ok ? `Wrote ${count} study ${count === 1 ? "question" : "questions"}.` : dropped });
     } catch (error) {
       if (abort.signal.aborted || isAbort(error)) return this.set({ ...IDLE, ...keep, phase: "cancelled", message: "Cancelled. Nothing was written." });

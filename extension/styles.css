@@ -1736,7 +1736,6 @@ body.options-body[data-active-tab] .container { padding: 12px 28px 24px; }
 .kg-tok-out { color: var(--badge-ro-text); }
 .kg-tok-label { font-weight: 700; }
 .kg-topic-row { display: flex; align-items: center; gap: 0.4rem; }
-.kg-root .kg-pick { width: auto; flex: none; margin: 0; accent-color: var(--accent); }
 .kg-questions { display: flex; flex-direction: column; gap: 0.4rem; margin-bottom: 0.9rem; }
 .kg-question-list { margin: 0; padding-left: 1.3rem; display: flex; flex-direction: column; gap: 0.5rem; }
 .kg-hint summary { cursor: pointer; font-size: 0.75rem; color: var(--muted); }
