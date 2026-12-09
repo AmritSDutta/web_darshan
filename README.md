@@ -250,6 +250,17 @@ After review, people install it from the store. For an update, raise `version` i
 
 To roll the extension out across an organisation, pack it with **Pack extension** on `chrome://extensions`. Keep the `.pem` file it creates, because later versions must be packed with the same key. Host the `.crx` file with an update manifest, then deploy it with Chrome's `ExtensionInstallForcelist` policy. See [Distribute your extension](https://developer.chrome.com/docs/extensions/how-to/distribute) in Chrome's documentation.
 
+## RelateDB storage modes
+
+The extension embeds [Relate](https://www.npmjs.com/package/@relate/relate-wasm), an openCypher graph engine compiled to WebAssembly, and uses **two** of its storage modes:
+
+| Mode | How it runs | Where | What it holds |
+| --- | --- | --- | --- |
+| **In memory** | `new RelateDb()` | The side panel page (`extension/darshan_kgraph/relate/mirror.ts`) | A read-only query mirror of the current chat session's saved ontology. It is rebuilt from the saved record and is disposable. |
+| **As a directory** | `RelateDb.open("opfs://darshan_kgraph_v1")`, opened only in a dedicated worker (`extension/darshan_kgraph/archive/worker.ts`) | The browser's origin-private file system (OPFS) | The durable archive of deleted sessions. The engine creates a directory of slots, not a single file. |
+
+There is **no single-file mode**: the WebAssembly engine offers only `new RelateDb()` (in memory) and `opfs://<name>` (a directory-backed store in a dedicated worker). The saved conversation, its ontology and its settings stay in IndexedDB; Relate only powers the query mirror and the archive.
+
 ## Documentation
 
 Comprehensive project documentation is built with docs7 in the `docs/` directory. The session ontology, learning path, archive and Session view are described in [`docs/kgraph.mdx`](docs/kgraph.mdx).
