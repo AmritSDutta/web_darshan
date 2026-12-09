@@ -7,7 +7,7 @@ import { createTurnRecorder } from "../extension/darshan_kgraph/store/turn-recor
 import { RunController } from "../extension/darshan_kgraph/options/run-controller.ts";
 import { KgraphStepError } from "../extension/darshan_kgraph/core/errors.ts";
 import { needsConsent, withConsent, consentMessage } from "../extension/darshan_kgraph/options/consent.ts";
-import { formatUsage, sessionRow } from "../extension/darshan_kgraph/options/format.ts";
+import { formatUsage, nextSelection, sessionRow } from "../extension/darshan_kgraph/options/format.ts";
 import { emptyRecord } from "../extension/darshan_kgraph/core/record.ts";
 
 globalThis.IDBKeyRange = IDBKeyRange;
@@ -208,6 +208,16 @@ const controllerFor = (store, rt, extra = {}) => new RunController({ store, crea
   await rec.record("q", "a");
   assert.equal(saved, 1);
   console.log("  PASS: consent, usage text, row text and the save notification.");
+}
+
+// Sessions tab selection: a click selects, a second click deselects, nothing changes while an action runs.
+{
+  assert.deepEqual(nextSelection(null, "a", false), { selectedId: "a" });
+  assert.deepEqual(nextSelection("a", "b", false), { selectedId: "b" });
+  assert.deepEqual(nextSelection("a", "a", false), { selectedId: null }, "a second click on the selected session deselects it");
+  assert.equal(nextSelection("a", "b", true), null, "no change while Update, Suggest questions or Delete runs");
+  assert.equal(nextSelection("a", "a", true), null);
+  console.log("  PASS: session selection toggles on a second click and is locked while an action runs.");
 }
 
 console.log("\nALL SESSIONS AND RUN TESTS PASSED!");

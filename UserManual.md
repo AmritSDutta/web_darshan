@@ -186,7 +186,7 @@ Every conversation in the side panel is saved on your computer as a **session**.
 
 1. Have a conversation of a few paragraphs about a subject in the side panel. Very short chats are too short to map.
 2. Open the settings page (**⚙**) and go to the **Sessions** tab. Sessions from the website you are on are listed first.
-3. Click a session.
+3. Click a session. It stays highlighted while it is selected; click it again to deselect it. While a run or a delete is in progress, the selection cannot change.
 4. If you like, tick **Learning path also reads the chat**. The learning path is then based on the whole conversation, not only on the topic list.
 5. Click **Update**. The first time, the extension asks you to confirm that the conversation may be sent to your AI service.
 6. Wait while it works, and keep the settings page open. Closing it stops the run.

@@ -118,7 +118,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     title: "Turn a conversation into a study map",
     steps: [
       "Chat in the side panel as usual. Each conversation is saved on this device as a session.",
-      "Open the Sessions tab and click a session. Sessions of the site you are on are listed first.",
+      "Open the Sessions tab and click a session (click it again to deselect it). Sessions of the site you are on are listed first.",
       "Click Update. The AI lists the topics and how they connect (the ontology), then a learning path.",
       "Keep this page open while it runs. Use Cancel to stop and Retry if something fails.",
     ],

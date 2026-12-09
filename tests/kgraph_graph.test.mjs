@@ -278,6 +278,13 @@ const big = () => {
     }
   }
   assert.deepEqual(weak, [], "cluster letters reach 4.5:1 on the node fill and on the graph background");
+  // The selected session row on the Sessions tab: text on the accent tint, and the accent border.
+  assert.match(css, /\.session-item\[aria-selected="true"\]:hover \{[^}]*border-color: var\(--accent\); background: color-mix\(in srgb, var\(--accent\) 14%, transparent\)/, "the selected row keeps its highlight on and off hover");
+  for (const [name, t] of Object.entries(themes)) {
+    const tint = mix(t.accent, t.panel, 0.14);
+    assert.ok(ratio(t.text, tint) >= 4.5, `${name}: selected session text on its tint (${ratio(t.text, tint).toFixed(2)})`);
+    assert.ok(ratio(t.accent, t.panel) >= 3, `${name}: selected session border`);
+  }
   console.log("  PASS: label, line and status-letter contrast in every theme.");
 }
 

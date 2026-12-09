@@ -109,3 +109,12 @@ export function renderUsage(el: HTMLElement, usage: Partial<Record<"ontology" | 
     el.append(item);
   }
 }
+
+/**
+ * What a click (or Enter or Space) on a session row does: select it, deselect it when it is already selected, or
+ * nothing while an action runs, so the selection cannot change in the middle of a run or a delete.
+ */
+export function nextSelection(current: string | null, clicked: string, busy: boolean): { selectedId: string | null } | null {
+  if (busy) return null;
+  return { selectedId: clicked === current ? null : clicked };
+}
