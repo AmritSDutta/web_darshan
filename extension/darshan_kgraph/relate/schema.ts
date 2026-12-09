@@ -1,6 +1,6 @@
 import { RELATION_TYPES, type OntologyRecord, type RelationType } from "../core/types.ts";
 import { wellFormed } from "../core/text.ts";
-import { computeCentralities } from "../core/centrality.ts";
+import { computeCentralities, probeScores } from "../core/centrality.ts";
 
 /** Relationship names come from this fixed map, never from data. */
 export const REL_NAME: Record<RelationType | "LEADS_TO", string> = {
@@ -17,7 +17,7 @@ export const REL_NAME: Record<RelationType | "LEADS_TO", string> = {
 /** The mirror schema, as described to the model in the query tool. */
 export const MIRROR_SCHEMA = [
   "(:Source {sessionId, title, mainTopic}) one node for the session.",
-  "(:Term {id, label, definition, origin, status, onPath, sessionId, cDegree, cCloseness, cBetweenness}) one node per topic. origin is 'session' or 'general'; status is 'covered', 'missed_prior', 'cover_next', 'unknown_unknown' or absent. cDegree, cCloseness and cBetweenness are centralities over the relations and path steps, treated as undirected; high cBetweenness marks a bridge between topic clusters.",
+  "(:Term {id, label, definition, origin, status, onPath, sessionId, cDegree, cCloseness, cBetweenness, cProbeScore}) one node per topic. origin is 'session' or 'general'; status is 'covered', 'missed_prior', 'cover_next', 'unknown_unknown' or absent. cDegree, cCloseness and cBetweenness are centralities over the relations and path steps, treated as undirected; high cBetweenness marks a bridge between topic clusters. cProbeScore (0 to 1) combines them, 0.45 * betweenness + 0.35 * closeness + 0.2 * degree, each scaled over the topics of the session; a high score marks a topic worth deeper questions.",
   "(:Term)-[:MENTIONED_IN]->(:Source) for every topic discussed in the session (origin 'session').",
   `(:Term)-[:${RELATION_TYPES.join("|")} {origin, evidence, sessionId}]->(:Term) for the ontology relations.`,
   "(:Term)-[:LEADS_TO {step, sessionId}]->(:Term) for the learning path, from prerequisite to dependent; step is the 1-based order.",
@@ -61,9 +61,11 @@ export function seedStatements(record: OntologyRecord, title: string): Statement
   }
   // Last step: centralities over the topics and their relations and path steps, written back as node properties.
   if (record.topics.length) {
+    const centralities = computeCentralities(record);
+    const scores = probeScores(centralities);
     out.push({
-      query: "UNWIND $rows AS row MATCH (t:Term {id: row.id}) SET t.cDegree = row.cDegree, t.cCloseness = row.cCloseness, t.cBetweenness = row.cBetweenness",
-      params: { rows: computeCentralities(record).map((c) => ({ id: c.id, cDegree: c.degree, cCloseness: c.closeness, cBetweenness: c.betweenness })) },
+      query: "UNWIND $rows AS row MATCH (t:Term {id: row.id}) SET t.cDegree = row.cDegree, t.cCloseness = row.cCloseness, t.cBetweenness = row.cBetweenness, t.cProbeScore = row.cProbeScore",
+      params: { rows: centralities.map((c, i) => ({ id: c.id, cDegree: c.degree, cCloseness: c.closeness, cBetweenness: c.betweenness, cProbeScore: scores[i].score })) },
     });
   }
   return out;

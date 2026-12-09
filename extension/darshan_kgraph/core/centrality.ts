@@ -95,28 +95,35 @@ function scale(values: number[]): number[] {
 }
 
 /**
- * Ranks topics by 0.45 * betweenness + 0.35 * closeness + 0.2 * degree (each min-max scaled), highest first.
- * The angle is the weighted part that contributes most: a bridge between clusters, a core of the design, or a hub.
- * Ties keep the order of the record.
+ * The balanced, bridge-first score of each topic: 0.45 * betweenness + 0.35 * closeness + 0.2 * degree, each
+ * min-max scaled over the given topics. The angle is the weighted part that contributes most: a bridge between
+ * clusters, a core of the design, or a hub. Results keep the order of the input.
  */
-export function rankProbeTopics(record: Pick<OntologyRecord, "topics" | "relations" | "path">, limit = 3): ProbeTopic[] {
-  const centralities = computeCentralities(record);
+export function probeScores(centralities: TopicCentrality[]): { score: number; angle: ProbeAngle }[] {
   const bet = scale(centralities.map((c) => c.betweenness));
   const clo = scale(centralities.map((c) => c.closeness));
   const deg = scale(centralities.map((c) => c.degree));
+  return centralities.map((_, i) => {
+    const b = PROBE_WEIGHTS.betweenness * bet[i];
+    const c = PROBE_WEIGHTS.closeness * clo[i];
+    const d = PROBE_WEIGHTS.degree * deg[i];
+    return { score: Number((b + c + d).toFixed(4)), angle: b >= c && b >= d ? "bridge" : c >= d ? "core" : "hub" };
+  });
+}
+
+/** Ranks topics by their probe score, highest first. Ties keep the order of the record. */
+export function rankProbeTopics(record: Pick<OntologyRecord, "topics" | "relations" | "path">, limit = 3): ProbeTopic[] {
+  const scores = probeScores(computeCentralities(record));
   return record.topics
     .map((t, i) => {
-      const b = PROBE_WEIGHTS.betweenness * bet[i];
-      const c = PROBE_WEIGHTS.closeness * clo[i];
-      const d = PROBE_WEIGHTS.degree * deg[i];
-      const probeAngle: ProbeAngle = b >= c && b >= d ? "bridge" : c >= d ? "core" : "hub";
+      const { score, angle } = scores[i];
       const question =
-        probeAngle === "bridge"
+        angle === "bridge"
           ? `How does "${t.label}" link different parts of this topic, and what changes at that boundary?`
-          : probeAngle === "core"
+          : angle === "core"
             ? `Why is "${t.label}" central here, and what do the other topics assume about it?`
             : `What concrete cases, variants or edge cases attach to "${t.label}"?`;
-      return { id: t.id, label: t.label, probeScore: Number((b + c + d).toFixed(4)), probeAngle, question };
+      return { id: t.id, label: t.label, probeScore: score, probeAngle: angle, question };
     })
     .sort((a, b) => b.probeScore - a.probeScore)
     .slice(0, limit);
