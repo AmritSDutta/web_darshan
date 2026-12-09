@@ -125,6 +125,15 @@ const signal = () => new AbortController().signal;
   assert.deepEqual(relinked.study.links.map((l) => l.title).sort(), ["New hub", "Old leaf"], "only the topic with new links loses its old ones");
   const noSearch = await runQuestionsStep({ record: rec, existing: oldLinks, runtime: scripted({ questions: [{ topic: "Hub", question: "Why?" }] }), prompts: PROMPTS, signal: signal(), withLinks: true });
   assert.equal(noSearch.study.links.length, 2, "a run without searches removes no links");
+  // The Questions panel lists topics in the order they were chosen: highest cProbeScore first, then by label.
+  const { topicsByProbeScore } = await import("../extension/darshan_kgraph/core/centrality.ts");
+  const ordered = topicsByProbeScore(rec).map((t) => t.id);
+  assert.equal(ordered[0], "hub", "the best connected topic comes first");
+  assert.deepEqual(ordered.slice(0, 4).sort(), [...r.topicIds].sort(), "the chosen topics come before the one left out");
+  assert.deepEqual(topicsByProbeScore({ topics: [topic("Beta"), topic("Alpha")], relations: [] }).map((t) => t.label), ["Alpha", "Beta"], "equal scores go by label");
+  const graphSrc = readFileSync("extension/darshan_kgraph/options/graph-section.ts", "utf8");
+  assert.match(graphSrc, /for \(const t of topicsByProbeScore\(record\)\)/, "the Questions panel uses that order");
+  assert.ok(!/Pick topics in the Topics tab/.test(graphSrc), "no hint about picking topics, which is gone");
   console.log("  PASS: Suggest questions picks topics by cProbeScore and sends their properties.");
 }
 

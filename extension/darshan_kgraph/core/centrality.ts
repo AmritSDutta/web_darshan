@@ -146,3 +146,13 @@ export function topicPriorities(record: Graph): Map<string, number> {
   for (const [id, v] of best) priority.set(id, v);
   return priority;
 }
+
+/**
+ * The record's topics by cProbeScore, highest first, the order Suggest questions chose them in. Equal scores go by
+ * label (case and accents folded), then id, so the order is stable.
+ */
+export function topicsByProbeScore<T extends Graph["topics"][number]>(record: Graph & { topics: T[] }): T[] {
+  const score = new Map(topicMetrics(record).map((m) => [m.id, m.cProbeScore]));
+  const label = (t: T) => t.label.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
+  return [...record.topics].sort((a, b) => (score.get(b.id) ?? 0) - (score.get(a.id) ?? 0) || label(a).localeCompare(label(b)) || a.id.localeCompare(b.id));
+}
