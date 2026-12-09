@@ -31,13 +31,13 @@ const flat = (s) => s.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/\
 // 3. Release: version agrees, tagging is a manual step, permissions unchanged.
 {
   const manifest = JSON.parse(read("extension/manifest.json"));
-  assert.equal(manifest.version, "3.0.1");
-  assert.equal(JSON.parse(read("package.json")).version, "3.0.1");
+  assert.match(manifest.version, /^\d+\.\d+\.\d+$/, "manifest version is a semantic version");
+  assert.equal(JSON.parse(read("package.json")).version, manifest.version, "package.json and manifest versions agree");
   assert.ok(manifest.description.length <= 132, `manifest description fits the store limit (${manifest.description.length})`);
   assert.deepEqual(manifest.permissions, ["activeTab", "sidePanel", "scripting", "webNavigation", "storage"], "no permission added in 3.0.0");
   const tasks = read(".kiro/specs/darshan-kgraph/tasks.md");
   assert.match(tasks, /- \[ \] 14\.3 \*\*Manual \(maintainer\):\*\* merge `release\/3\.0\.0` into `main`, then tag and push `v3\.0\.0`/);
-  console.log("  PASS: version 3.0.1, permissions unchanged, tagging left as a manual step.");
+  console.log(`  PASS: version ${manifest.version}, permissions unchanged, tagging left as a manual step.`);
 }
 
 console.log("\nALL RELEASE WORDING TESTS PASSED!");
