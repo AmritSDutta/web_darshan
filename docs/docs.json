@@ -37,6 +37,8 @@
           "kgraph-unknown-unknowns",
           "kgraph-ui",
           "kgraph-tools",
+          "kgraph-centrality",
+          "kgraph-clusters",
           "kgraph-data"
         ]
       },

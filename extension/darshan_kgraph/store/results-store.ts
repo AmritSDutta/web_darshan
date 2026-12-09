@@ -36,6 +36,11 @@ export interface ResultsApi {
   listProfiles(): Promise<SessionProfile[]>;
   /** null when the session has no study questions (or the saved set is not valid). */
   loadStudy(sessionId: string): Promise<StudySet | null>;
+  /**
+   * Sets cCluster on saved profiles, by session id. Only profiles of sessions that still exist are touched,
+   * and only when the number changes. Returns how many were written.
+   */
+  saveClusters(clusters: ReadonlyMap<string, number>): Promise<number>;
 }
 
 interface Row {
@@ -97,6 +102,24 @@ export function createResultsApi(db: IDBDatabase): ResultsApi {
       return rows
         .map((r) => validateProfile(r.value, String(r.key).slice(PROFILE_KEY_PREFIX.length)))
         .filter((p): p is SessionProfile => p !== null && (!roots.has(p.sessionId) || roots.get(p.sessionId) === rootOf(p)));
+    },
+
+    async saveClusters(clusters) {
+      if (clusters.size === 0) return 0;
+      const tx = db.transaction(META_STORE, "readwrite");
+      const done = txDone(tx);
+      const meta = tx.objectStore(META_STORE);
+      let written = 0;
+      for (const [sessionId, cCluster] of clusters) {
+        const row = (await reqDone(meta.get(PROFILE_KEY_PREFIX + sessionId))) as Row | undefined;
+        const session = (await reqDone(meta.get(SESSION_META_PREFIX + sessionId))) as { value?: { deleted?: boolean } } | undefined;
+        const p = row ? validateProfile(row.value, sessionId) : null;
+        if (!p || !session || session.value?.deleted || p.cCluster === cCluster) continue;
+        meta.put({ key: PROFILE_KEY_PREFIX + sessionId, value: { ...p, cCluster } } satisfies Row);
+        written += 1;
+      }
+      await done;
+      return written;
     },
 
     async saveRun(sessionId, patch, now = Date.now()) {

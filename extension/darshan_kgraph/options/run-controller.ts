@@ -29,6 +29,8 @@ export interface RunControllerDeps {
   createRuntime: () => Promise<KgraphRuntime>;
   /** The prompts, or a function that renders them when a run starts (persona and month are read then). */
   prompts: RunPrompts | (() => RunPrompts | Promise<RunPrompts>);
+  /** Runs seeded session clustering after a profile is written (see clusters.ts). A failure never fails the run. */
+  recluster?: () => Promise<unknown>;
 }
 
 export interface RunPrompts {
@@ -147,12 +149,20 @@ export class RunController {
     }
   }
 
-  /** Saves the profile; a failure here never fails the run (the next build writes it again). */
+  /**
+   * Saves the profile, then updates the session clusters (seeded). A failure here never fails the run: both are
+   * derived data that the next build writes again.
+   */
   private async saveProfile(sessionId: string, title: string, record: OntologyRecord, messages: SessionMessage[], now: number): Promise<void> {
     try {
       await this.deps.store.saveRun(sessionId, { profile: buildProfile({ sessionId, title, record, messages, now }) });
     } catch {
-      /* the profile is derived data */
+      return;
+    }
+    try {
+      await this.deps.recluster?.();
+    } catch {
+      /* clusters are derived data */
     }
   }
 

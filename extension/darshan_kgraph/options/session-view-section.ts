@@ -1,9 +1,12 @@
 // The Session view tab: a graph of all sessions (live and archived) and a read-only screen for one session.
-// Nothing here changes or deletes a session, the archive or a profile.
+// Nothing here changes or deletes a session or the archive. The one write is Re-evaluate clusters, which sets
+// only the cluster number (cCluster) on the session profiles.
+import { reclusterSessions } from "../clusters.ts";
+import { clusterLetter, clusterWords } from "../core/cluster.ts";
 import { ARCHIVE_CHANNEL, pageArchive } from "../archive/shared.ts";
 import { loadPastSettings } from "../past-settings.ts";
 import { loadSessionRecord, loadViewData } from "../session-view/data.ts";
-import { pickSessions, sessionDetails, sessionLinks, toLayoutModel, type SessionLink, type SessionNode } from "../session-view/model.ts";
+import { clusterSizes, clusterTone, pickSessions, sessionDetails, sessionLinks, toLayoutModel, type SessionLink, type SessionNode } from "../session-view/model.ts";
 import { createSessionRenderer, type SessionScene } from "../session-view/renderer.ts";
 import { createSessionStore, type SessionStore } from "../store/session-store.ts";
 import { DEFAULT_LAYOUT, DEFAULT_RENDERER, registerDefaults } from "../view/defaults.ts";
@@ -65,6 +68,8 @@ export function initSessionViewSection(doc: Document): void {
   const rendererBox = must(doc, "svRenderer");
   const slider = must<HTMLInputElement>(doc, "svThreshold");
   const sliderValue = must<HTMLOutputElement>(doc, "svThresholdValue");
+  const reclusterBtn = must<HTMLButtonElement>(doc, "svReclusterBtn");
+  const clustersEl = must(doc, "svClusters");
   const oneTitle = must(doc, "svOneTitle");
   const oneMeta = must(doc, "svOneMeta");
   const oneNotice = must(doc, "svOneNotice");
@@ -128,6 +133,24 @@ export function initSessionViewSection(doc: Document): void {
     restoreFocus = false;
     sessionRenderer.render(scene);
     renderDetails();
+    renderClusters();
+  }
+
+  /** The cluster legend: one line per cluster of two or more sessions, with its letter, size and shared words. */
+  function renderClusters() {
+    clustersEl.replaceChildren();
+    const sizes = clusterSizes(nodes);
+    const ids = [...sizes.entries()].filter(([, size]) => size > 1).map(([id]) => id).sort((a, b) => a - b);
+    if (!ids.length) return;
+    const group = el("div", "kg-legend-group");
+    group.append(el("span", "kg-caption", "Clusters"));
+    for (const id of ids) {
+      const item = el("span", `kg-legend-item sv-cluster-${clusterTone(id)}`);
+      const shared = clusterWords(nodes.filter((n) => n.cCluster === id));
+      item.append(el("span", "sv-cluster-dot"), el("strong", undefined, clusterLetter(id)), el("span", undefined, `${sizes.get(id)} sessions${shared.length ? `: ${shared.join(", ")}` : ""}`));
+      group.append(item);
+    }
+    clustersEl.append(group);
   }
 
   function renderDetails() {
@@ -140,6 +163,10 @@ export function initSessionViewSection(doc: Document): void {
     detailsEl.append(el("h3", "kg-detail-title", d.title));
     const tags = el("div", "kg-tags");
     tags.append(el("span", "kg-tag", d.sourceText), el("span", "kg-tag", `${d.topicCount} ${d.topicCount === 1 ? "topic" : "topics"}`));
+    if (d.cCluster !== undefined) {
+      const size = clusterSizes(nodes).get(d.cCluster) ?? 0;
+      tags.append(el("span", `kg-tag${size > 1 ? ` sv-cluster-${clusterTone(d.cCluster)}` : ""}`, size > 1 ? `Cluster ${clusterLetter(d.cCluster)} (${size} sessions)` : "In no cluster"));
+    }
     detailsEl.append(tags, el("p", "field-hint", `${d.rootAddress ? `${d.rootAddress}. ` : ""}Written ${new Date(d.writtenAt).toLocaleString()}`));
     detailsEl.append(el("h4", "kg-subhead", "Top words"), el("p", "sv-words", d.topWords.join(", ") || "none"));
     detailsEl.append(el("h4", "kg-subhead", `Linked sessions (${d.linked.length})`));
@@ -183,6 +210,20 @@ export function initSessionViewSection(doc: Document): void {
     }
     drawAll();
   }
+
+  reclusterBtn.addEventListener("click", async () => {
+    reclusterBtn.disabled = true;
+    notice.textContent = "Re-evaluating clusters…";
+    try {
+      const r = await reclusterSessions(await getStore(), archive, { fresh: true });
+      await loadAll();
+      notice.textContent = [`Found ${r.groups} ${r.groups === 1 ? "cluster" : "clusters"} of two or more sessions among ${r.sessions} ${r.sessions === 1 ? "session" : "sessions"}.`, r.archiveProblem].filter(Boolean).join(" ");
+    } catch (error) {
+      notice.textContent = `Clusters were not re-evaluated: ${error instanceof Error ? error.message : "error"}`;
+    } finally {
+      reclusterBtn.disabled = false;
+    }
+  });
 
   slider.addEventListener("input", () => {
     // Changes only this view; not saved.

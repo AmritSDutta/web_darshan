@@ -411,6 +411,12 @@
               <label for="svThreshold" class="kg-caption">Link threshold <output id="svThresholdValue" for="svThreshold"></output></label>
               <input type="range" id="svThreshold" class="sv-slider" min="0" max="1" step="0.05" />
             </div>
+            <div class="kg-control">
+              <span id="svcap-clusters" class="kg-caption">Clusters</span>
+              <div class="kg-chips">
+                <button type="button" id="svReclusterBtn" class="kg-study-btn" title="Group all sessions again from scratch. Earlier cluster numbers are ignored, so groups and colours can change.">Re-evaluate clusters</button>
+              </div>
+            </div>
           </div>
           <p id="svNotice" class="kg-notice" role="status" aria-live="polite"></p>
           <div class="kg-main sv-main">
@@ -429,7 +435,8 @@
               <div id="svDetails" class="kg-tabpanel"></div>
             </aside>
           </div>
-          <p class="field-hint">Solid circles are live sessions, dashed ones archived (deleted) sessions; size follows the number of topics, and the active session has a second ring. Sessions are linked when the Jaccard similarity of their top words reaches the threshold. Click a session for details; double-click it, or press Open session, to see its graph.</p>
+          <div id="svClusters" class="kg-legend sv-clusters" aria-label="Session clusters"></div>
+          <p class="field-hint">Solid circles are live sessions, dashed ones archived (deleted) sessions; size follows the number of topics, and the active session has a second ring. Sessions are linked when the Jaccard similarity of their top words reaches the threshold. Colour and letter show the session cluster: sessions about similar things, grouped after each Update. The threshold changes only the lines, never the clusters. Click a session for details; double-click it, or press Open session, to see its graph.</p>
         </div>
 
         <div id="svOne" class="kg-root sv-root" hidden>

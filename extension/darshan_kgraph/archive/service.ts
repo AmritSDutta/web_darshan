@@ -8,6 +8,7 @@ export type ArchiveOp =
   | { op: "loadRecord"; sessionId: string; rootAddress?: string }
   | { op: "write"; entries: store.ArchiveEntry[] }
   | { op: "prune"; cutoff: number }
+  | { op: "setClusters"; rows: { sessionId: string; rootAddress: string; cCluster: number }[] }
   | { op: "export"; now: number }
   | { op: "import"; text: string; now: number }
   | { op: "close" };
@@ -55,6 +56,8 @@ export function createArchiveService({ open, scratch }: ServiceDeps) {
         return req.entries.length;
       case "prune":
         return store.pruneOlderThan(d, req.cutoff);
+      case "setClusters":
+        return store.setClusters(d, req.rows);
       case "export":
         return store.exportScript(d, new Date(req.now));
       case "import": {

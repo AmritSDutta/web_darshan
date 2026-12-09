@@ -11,6 +11,9 @@ import { forceLayout } from "../extension/darshan_kgraph/view/layouts/force.ts";
 import { keyIntent } from "../extension/darshan_kgraph/view/nav.ts";
 import { createSessionStore } from "../extension/darshan_kgraph/store/session-store.ts";
 import { sessionKey } from "../extension/darshan_kgraph/core/root.ts";
+import { clusterSessions, clusterLetter, clusterWords, CLUSTER_LINK_FLOOR } from "../extension/darshan_kgraph/core/cluster.ts";
+import { reclusterSessions } from "../extension/darshan_kgraph/clusters.ts";
+import { RunController } from "../extension/darshan_kgraph/options/run-controller.ts";
 
 globalThis.IDBKeyRange = IDBKeyRange;
 console.log("Running Session view tests...\n");
@@ -116,6 +119,80 @@ const record = (sid, n = 3, extra = {}) => ({ version: 1, sessionId: sid, topics
   console.log("  PASS: renderer: solid/dashed, active ring, scores, plain text, one tab stop, keyboard and double click.");
 }
 
+// 4b. Session clusters: Louvain over top words; seeded keeps numbers, fresh ignores them; stored and drawn.
+{
+  const plants = ["plant", "leaf", "light", "sugar", "cell"];
+  const tax = ["tax", "income", "rate", "bracket", "return"];
+  const s = (key, topWords, cCluster) => ({ key, topWords, ...(cCluster ? { cCluster } : {}) });
+  const items = [s("p1", plants), s("p2", [...plants.slice(0, 4), "water"]), s("p3", [...plants.slice(1), "root"]), s("t1", tax), s("t2", [...tax.slice(0, 4), "refund"]), s("t3", [...tax.slice(1), "form"]), s("lone", ["guitar", "chord"])];
+  const fresh = clusterSessions(items, { seeded: false });
+  assert.deepEqual(Object.fromEntries(fresh), { p1: 1, p2: 1, p3: 1, t1: 2, t2: 2, t3: 2, lone: 3 }, "two groups and a session alone, numbered largest first");
+  assert.deepEqual(clusterSessions([...items].reverse(), { seeded: false }), fresh, "the input order does not matter");
+  const stored = items.map((it, i) => ({ ...it, cCluster: 40 - i }));
+  assert.deepEqual(clusterSessions(stored, { seeded: false }), fresh, "a fresh run ignores stored numbers");
+  const seeded = items.map((it) => ({ ...it, cCluster: it.key[0] === "p" ? 7 : it.key[0] === "t" ? 3 : 9 }));
+  const next = clusterSessions([...seeded, s("p4", [...plants.slice(0, 3), "stem", "soil"])], { seeded: true });
+  assert.deepEqual(Object.fromEntries(next), { p1: 7, p2: 7, p3: 7, p4: 7, t1: 3, t2: 3, t3: 3, lone: 9 }, "seeded: numbers carry over and a new session joins its group");
+  const split = clusterSessions([s("a", plants, 5), s("b", tax, 5)], { seeded: true });
+  assert.notEqual(split.get("a"), split.get("b"), "seeded sessions that no longer link can split");
+  assert.equal(new Set(split.values()).has(5), true, "one of them keeps the stored number");
+  assert.ok(CLUSTER_LINK_FLOOR > 0 && CLUSTER_LINK_FLOOR < 0.5);
+  assert.deepEqual([1, 2, 26, 27, 52].map(clusterLetter), ["A", "B", "Z", "AA", "AZ"]);
+  assert.deepEqual(clusterWords([{ topWords: plants }, { topWords: [...plants.slice(0, 4), "water"] }, { topWords: ["leaf", "x"] }]), ["leaf", "plant", "light"]);
+  assert.deepEqual(clusterSessions([], { seeded: false }), new Map());
+
+  // Stored on live profiles and archived sessions; a fresh run needs the archive, a seeded one goes on without it.
+  const store = await createSessionStore(new IDBFactory(), () => 10);
+  const prof = (id, topWords) => ({ version: 1, sessionId: id, title: id, writtenAt: 5, topWords });
+  for (const [id, w] of [["p1", plants], ["p2", [...plants.slice(0, 4), "water"]], ["t1", tax]]) {
+    await store.appendTurn({ sessionId: id, userPrompt: `about ${id}`, agentMessage: "ok" });
+    await store.saveRun(id, { record: record(id, 2), profile: prof(id, w) });
+  }
+  const written = [];
+  const archive = {
+    list: async () => [{ sessionId: "t2", rootAddress: "", title: "T2", writtenAt: 1, archivedAt: 3, topWords: [...tax.slice(0, 4), "refund"], topicCount: 2, cCluster: 9 }],
+    loadRecord: async () => null,
+    setClusters: async (rows) => (written.push(...rows), rows.length),
+  };
+  const r = await reclusterSessions(store, archive, { fresh: true });
+  assert.deepEqual([r.sessions, r.groups, r.archiveProblem], [4, 2, ""]);
+  const c = Object.fromEntries((await store.listProfiles()).map((p) => [p.sessionId, p.cCluster]));
+  assert.equal(c.p1, c.p2, "live sessions in one group share a number");
+  assert.notEqual(c.p1, c.t1);
+  assert.deepEqual(written, [{ sessionId: "t2", rootAddress: "", cCluster: c.t1 }], "the archived session joins the live tax session, and only changed numbers are written");
+  assert.equal(await store.saveClusters(new Map([["p1", c.p1], ["nobody", 4]])), 0, "unchanged numbers and unknown sessions are not written");
+  const locked = { ...archive, list: async () => { throw new Error("The archive is open in another tab."); } };
+  await assert.rejects(reclusterSessions(store, locked, { fresh: true }), /Clusters were not changed/);
+  const partial = await reclusterSessions(store, locked, { fresh: false });
+  assert.match(partial.archiveProblem, /Archived sessions are not shown/, "a seeded run goes on with live sessions only");
+  const data = await loadViewData(store, archive, null);
+  assert.equal(data.live.find((n) => n.sessionId === "p1").cCluster, c.p1, "the Session view reads the stored number");
+
+  // Update runs the seeded clustering after it writes the profile; a failure there never fails the run.
+  let calls = 0;
+  const ONT = { mainTopic: "Photosynthesis", topics: [{ label: "Photosynthesis", definition: "d", origin: "session" }, { label: "Chlorophyll", definition: "d", origin: "session" }], relations: [] };
+  const rt = { now: () => 99, makeId: () => "id", async generate(req) { return { text: JSON.stringify(/learning path/i.test(req.system) ? { statuses: [{ topic: "Chlorophyll", status: "covered" }], steps: [] } : ONT) }; } };
+  await store.appendTurn({ sessionId: "u", userPrompt: "Please explain photosynthesis and chlorophyll in a leaf, and how glucose is made from light. ".repeat(9), agentMessage: "Photosynthesis happens in chlorophyll." });
+  const controller = new RunController({ store, createRuntime: async () => rt, prompts: { ontology: "ontology", learningPath: "learning path" }, recluster: async () => { calls += 1; throw new Error("archive down"); } });
+  const end = await controller.start("u", { readChat: false });
+  assert.equal(calls, 1, "clusters are updated once after the profile is written");
+  assert.equal(end.phase, "done", "a clustering failure does not fail the run");
+
+  // Drawn: a group gets a tone class and a letter; a session alone gets neither.
+  const { document } = parseHTML("<!doctype html><div id='h'></div>");
+  const host = document.getElementById("h");
+  const nodes = [node("a", { cCluster: 1 }), node("b", { cCluster: 1 }), node("c", { cCluster: 2 })];
+  const links = sessionLinks(nodes, 0.4);
+  const model = toLayoutModel(nodes, links);
+  createSessionRenderer(host, { onSelect() {}, onOpen() {}, onAnchor() {}, onCursor() {} }).render({ nodes, links, model, positions: ringsLayout(model), selectedId: null, anchorId: null, cursorId: null, zoom: 1, restoreFocus: false });
+  assert.equal(host.querySelectorAll(".sv-cluster-0").length, 2);
+  assert.deepEqual([...host.querySelectorAll(".sv-cluster-tag")].map((t) => t.textContent), ["A", "A"]);
+  assert.match(host.querySelector(`[data-id="${K("a")}"]`).getAttribute("aria-label"), /cluster A/, "the cluster is named for screen readers");
+  assert.doesNotMatch(host.querySelector(`[data-id="${K("c")}"]`).getAttribute("aria-label"), /cluster/);
+  assert.equal(sessionDetails(K("a"), nodes, links).cCluster, 1);
+  console.log("  PASS: session clusters: Louvain groups, seeded and fresh numbering, stored, used by Update, drawn with letters.");
+}
+
 // 5. 200 nodes draw in under 2 seconds with either layout.
 {
   const { document } = parseHTML("<!doctype html><div id='h'></div>");
@@ -140,7 +217,7 @@ const record = (sid, n = 3, extra = {}) => ({ version: 1, sessionId: sid, topics
   const tabs = [...html.matchAll(/data-page-tab="([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(tabs, ["Settings", "Sessions", "Graph", "Session view", "Archive", "Memory", "Help"]);
   const section = html.slice(html.indexOf('id="page-session-view"'), html.indexOf('id="page-archive"'));
-  for (const id of ["svHost", "svDetails", "svThreshold", "svZoomIn", "svExpandBtn", "svOne", "svBack", "svOneHost", "sv1tab-details", "sv1tab-topics", "sv1tab-glossary"]) assert.ok(section.includes(`id="${id}"`), id);
+  for (const id of ["svHost", "svDetails", "svThreshold", "svReclusterBtn", "svClusters", "svZoomIn", "svExpandBtn", "svOne", "svBack", "svOneHost", "sv1tab-details", "sv1tab-topics", "sv1tab-glossary"]) assert.ok(section.includes(`id="${id}"`), id);
   assert.match(section, /id="svThreshold"[^>]*min="0" max="1" step="0.05"/);
   for (const word of ["Analyze", "Update", "Annotate", "Suggest questions", "Generate learning path", "Delete"]) assert.ok(!section.includes(`>${word}`), `no ${word} action in the Session view`);
   assert.ok(section.includes("&larr; All sessions"));
@@ -149,8 +226,10 @@ const record = (sid, n = 3, extra = {}) => ({ version: 1, sessionId: sid, topics
   assert.match(css, /\.sv-archived \.sv-shape \{ stroke-dasharray/);
   const src = readFileSync("extension/darshan_kgraph/options/session-view-section.ts", "utf8");
   for (const call of ["saveRun", "deleteSession", "markDeleted", ".write(", ".prune(", "importScript", "deleteStore", "clearAll", "chrome.storage.local.set"]) assert.ok(!src.includes(call), `the Session view never calls ${call}`);
+  assert.equal(src.match(/reclusterSessions\(/g).length, 1, "its one write is Re-evaluate clusters, run fresh");
+  assert.match(src, /reclusterSessions\(await getStore\(\), archive, \{ fresh: true \}\)/);
   assert.ok(!/cosine|embed(ding)?s?\s*[:=(]|\/embeddings/i.test(src + readFileSync("extension/darshan_kgraph/session-view/model.ts", "utf8")), "no embeddings or cosine");
-  console.log("  PASS: Session view tab, 3:1 layout, slider, read-only screen with Details/Topics/Glossary and no actions.");
+  console.log("  PASS: Session view tab, 3:1 layout, slider, read-only screen with Details/Topics/Glossary, and Re-evaluate clusters as the only action.");
 }
 
 console.log("\nALL SESSION VIEW TESTS PASSED!");

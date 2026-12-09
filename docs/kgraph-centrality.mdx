@@ -1,0 +1,54 @@
+---
+title: Topic Centralities & Probe Score
+description: The cDegree, cCloseness, cBetweenness and cProbeScore of each topic, how Suggest questions uses them to choose topics, and how unknown unknowns survive and sort by them.
+---
+
+# Topic Centralities & Probe Score
+
+Every topic of a session's ontology gets four numbers that describe where it sits in the graph. They are computed from the saved record in `extension/darshan_kgraph/core/centrality.ts`. That pure module imports no chrome, DOM or provider code. The numbers are never stored in the record, so saved records need no migration.
+
+## The four properties
+
+The graph is the session's topics, joined by their relations and their learning path steps. It is treated as undirected and unweighted, and two topics joined more than once count as one link.
+
+| Property | Meaning | Range |
+| --- | --- | --- |
+| `cDegree` | How many topics the topic is joined to directly. | whole number, 0 when alone |
+| `cCloseness` | Wasserman–Faust closeness: how near the topic is to every topic it can reach. It stays meaningful on a graph in pieces. | 0 to 1 |
+| `cBetweenness` | Brandes betweenness, halved for an undirected graph: how often the topic lies on the shortest path between two others. | 0 or more |
+| `cProbeScore` | The balanced, bridge-first score: `0.45 × betweenness + 0.35 × closeness + 0.20 × degree`, each min-max scaled over the session's topics. A metric that is the same on every topic counts as 0. | 0 to 1 |
+
+A high `cBetweenness` marks a bridge between groups of ideas. A high `cCloseness` marks a topic the others build on. A high `cDegree` marks a hub with many attachments. A topic with `cBetweenness` 0 and a low `cDegree` is a leaf.
+
+## In the RelateDB mirror
+
+The last statement that builds the side panel's mirror writes all four onto every `(:Term)` node. So `darshan_kgraph_query` can read them, for example `MATCH (t:Term) RETURN t.label, t.cProbeScore ORDER BY t.cProbeScore DESC`. They are rebuilt with the mirror. The archive store does not carry them, so a query that may meet a node without them should use `coalesce(t.cProbeScore, 0)`.
+
+## Suggest questions
+
+**Suggest questions** takes no picked topics. It ranks the topics by `cProbeScore` and takes the top 80%, rounded up, at most 8 (`QUESTION_TOPIC_SHARE` and `MAX_QUESTION_TOPICS` in `core/limits.ts`). Ties keep the order of the record.
+
+Each chosen topic goes to the model with its four numbers, next to its label, status and definition. The prompt (`prompts/questions.md`) tells the model how to use them:
+
+- A high `cProbeScore` earns the full number of questions and the deepest ones. A low one gets one or two, kept short.
+- A high `cBetweenness` asks how the linked ideas interact and what happens at the hand-off.
+- A high `cCloseness` asks why the topic is central and what the others assume about it.
+- A high `cDegree` asks about variants, exceptions and failure cases.
+- A leaf gets a precise question on an exact constraint, a concrete example, or when not to use it.
+
+The status rules still apply, and code still keeps at most three questions per topic. A run replaces the session's earlier questions.
+
+## Unknown unknowns: survival and order
+
+An unknown unknown is joined to one covered topic, so its own score is always low. What counts is its **anchor**, the covered topic it joins:
+
+- **Survival.** The learning path keeps at most `MAX_UNKNOWN_UNKNOWNS` (6) new unknown unknowns per run. Candidates are ranked by their anchor's `cProbeScore`, computed on the record as it was before the run, and the highest are kept. Equal scores keep the model's order, and a candidate with no covered anchor ranks last. The cohesion check then runs on the survivors only.
+- **Order.** Within a status, the Learning path numbering and the summary's "Unknown unknowns" line put the higher priority first. Priority is a topic's own `cProbeScore`, and for an unknown unknown its anchor's best score. The saved order of the steps does not change.
+
+## Continue
+
+- [Session Ontology](/kgraph): overview and the rules for topics and relations.
+- [Unknown Unknowns (Technical)](/kgraph-unknown-unknowns): how blind spots are proposed, checked and drawn.
+- [Sessions & Graph Tabs](/kgraph-ui): running a build, the Graph views, Suggest questions and token usage.
+- [Side Panel Tools & Past Search](/kgraph-tools): the read-only RelateDB tools and past-session search.
+- [Session Clusters](/kgraph-clusters): grouping sessions by their top words.

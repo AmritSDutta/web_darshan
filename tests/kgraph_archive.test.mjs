@@ -66,6 +66,24 @@ const entry = (sid, archivedAt = 5000) => ({ profile: profile(sid), record: reco
   console.log("  PASS: write, list, load, replace and prune on the real engine; schema tagged, no embedding fields.");
 }
 
+// 2b. Cluster numbers on archived sessions: set in place, listed, kept on rewrite, never exported.
+{
+  const db = mem();
+  A.writeSession(db, { ...entry("c1"), profile: { ...profile("c1"), cCluster: 4 } });
+  A.writeSession(db, entry("c2"));
+  assert.deepEqual(A.listSessions(db).map((s) => [s.sessionId, s.cCluster]).sort(), [["c1", 4], ["c2", undefined]]);
+  assert.equal(A.setClusters(db, [{ sessionId: "c2", rootAddress: "", cCluster: 4 }, { sessionId: "nobody", rootAddress: "", cCluster: 1 }, { sessionId: "c1", rootAddress: "", cCluster: 0 }]), 1, "unknown sessions and invalid numbers are skipped");
+  assert.deepEqual(A.listSessions(db).map((s) => s.cCluster), [4, 4]);
+  const text = A.exportScript(db, new Date(0)).text;
+  assert.ok(!text.includes("cCluster"), "cluster numbers are local to this archive and are not exported");
+  const svc = createArchiveService({ open: async () => db, scratch: mem });
+  assert.deepEqual(await svc.handle({ op: "setClusters", rows: [{ sessionId: "c1", rootAddress: "", cCluster: 2 }] }), { ok: true, result: 1 });
+  assert.equal(A.listSessions(db).find((s) => s.sessionId === "c1").cCluster, 2);
+  const cands = await archivedCandidates({ list: async () => A.listSessions(db), loadRecord: async () => null });
+  assert.equal(cands.find((c) => c.profile.sessionId === "c1").profile.cCluster, 2, "past search sees archived cluster numbers");
+  console.log("  PASS: archived cluster numbers are set, listed and used by past search, and left out of exports.");
+}
+
 // 3. Export and round trip.
 {
   const db = mem();

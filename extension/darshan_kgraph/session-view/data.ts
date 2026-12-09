@@ -34,12 +34,12 @@ export async function loadViewData(store: Store, archive: Archive, activeId: str
       continue;
     }
     const rootAddress = rootOf(s);
-    live.push({ key: sessionKey({ sessionId: s.sessionId, rootAddress }), sessionId: s.sessionId, rootAddress, title: s.title || profile.title, source: "live", writtenAt: profile.writtenAt, topicCount: record?.topics.length ?? 0, topWords: profile.topWords, active: s.sessionId === activeId });
+    live.push({ key: sessionKey({ sessionId: s.sessionId, rootAddress }), sessionId: s.sessionId, rootAddress, title: s.title || profile.title, source: "live", writtenAt: profile.writtenAt, topicCount: record?.topics.length ?? 0, topWords: profile.topWords, active: s.sessionId === activeId, ...(profile.cCluster !== undefined ? { cCluster: profile.cCluster } : {}) });
   }
   let archived: SessionNode[] = [];
   let archiveProblem = "";
   try {
-    archived = (await archive.list()).map((a) => ({ key: sessionKey(a), sessionId: a.sessionId, rootAddress: a.rootAddress, title: a.title, source: "archived" as const, writtenAt: a.archivedAt, topicCount: a.topicCount, topWords: a.topWords, active: false }));
+    archived = (await archive.list()).map((a) => ({ key: sessionKey(a), sessionId: a.sessionId, rootAddress: a.rootAddress, title: a.title, source: "archived" as const, writtenAt: a.archivedAt, topicCount: a.topicCount, topWords: a.topWords, active: false, ...(a.cCluster !== undefined ? { cCluster: a.cCluster } : {}) }));
   } catch (error) {
     archiveProblem = `Archived sessions are not shown: ${error instanceof Error ? error.message : "the archive could not be read"}.`;
   }

@@ -92,6 +92,12 @@ export class ArchiveClient {
     await this.call({ op: "write", entries });
   }
 
+  /** Sets cCluster on archived sessions. Skips the worker when there is nothing to write or no store. */
+  async setClusters(rows: { sessionId: string; rootAddress: string; cCluster: number }[]): Promise<number> {
+    if (rows.length === 0 || !(await this.exists())) return 0;
+    return (await this.call({ op: "setClusters", rows })) as number;
+  }
+
   /** Removes archived sessions archived before `cutoff`. Deletes the folder when that leaves it empty. */
   async prune(cutoff: number): Promise<{ removed: number; remaining: number }> {
     if (!(await this.exists())) return { removed: 0, remaining: 0 };

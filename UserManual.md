@@ -235,6 +235,8 @@ The **Session view** tab shows all your sessions as circles. Lines join sessions
 - Solid circles are saved sessions, and dashed circles are archived ones.
 - A bigger circle has more topics.
 - Move **Link threshold** to show more or fewer lines.
+- Sessions about similar things share a colour and a letter (A, B, …); the legend under the graph lists these groups. They are updated after each **Update**. Click **Re-evaluate clusters** to group every session again from scratch, which can change the groups and colours.
+- When you ask the assistant about earlier sessions, it looks first at the sessions in the same group.
 - Click a circle to see its details, then **Open session** to view its map. **← All sessions** goes back.
 
 ### 12.6 The archive of deleted sessions

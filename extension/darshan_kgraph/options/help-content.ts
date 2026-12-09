@@ -152,10 +152,11 @@ export const HELP_TOPICS: HelpTopic[] = [
     steps: [
       "Open the Session view tab. Each circle is a session, and lines join sessions about similar things.",
       "Move the Link threshold slider to show fewer or more lines.",
+      "Sessions about similar things share a colour and a letter. Click Re-evaluate clusters to group them again from scratch.",
       "Click a session, then Open session, to look at it. ← All sessions goes back.",
     ],
-    tip: "Solid circles are saved sessions, dashed ones are archived.",
-    words: "session view similar related circles threshold",
+    tip: "Solid circles are saved sessions, dashed ones are archived. Groups are also updated after each Update.",
+    words: "session view similar related circles threshold cluster group colour re-evaluate",
   },
   {
     id: "archive",
