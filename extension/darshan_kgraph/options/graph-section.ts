@@ -8,6 +8,7 @@ import { nextTabIndex } from "./page-tabs.ts";
 import { optionsBus } from "./bus.ts";
 import { renderUsage, runStatusText } from "./format.ts";
 import { createSessionStore, type SessionStore } from "../store/session-store.ts";
+import { topicsByProbeScore } from "../core/centrality.ts";
 import { RELATION_TYPES, TOPIC_STATUSES, type OntologyRecord, type ReadingLink, type RelationType, type StudyQuestion, type StudySet, type TopicStatus } from "../core/types.ts";
 
 const LAYOUT_KEY = "darshan_kgraph_view_layout";
@@ -374,9 +375,10 @@ export function initGraphSection(doc: Document): void {
     questionsPanel.replaceChildren();
     const all = study?.questions ?? [];
     if (all.length === 0) {
-      questionsPanel.append(el("p", "field-hint", "No study questions yet. Pick topics in the Topics tab (or select one in the graph) and press Suggest questions."));
+      questionsPanel.append(el("p", "field-hint", "No study questions yet. Press Suggest questions."));
     } else {
-      for (const t of sortNodes(record.topics)) {
+      // Topics in the order Suggest questions chose them: highest cProbeScore first.
+      for (const t of topicsByProbeScore(record)) {
         const qs = all.filter((q) => q.topicId === t.id);
         if (qs.length === 0) continue;
         questionsPanel.append(el("h4", "kg-subhead", t.label));

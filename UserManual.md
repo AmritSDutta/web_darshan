@@ -224,7 +224,7 @@ Open the **Graph** tab. It is greyed out until you pick a session on the Session
 ### 12.4 Study questions
 
 1. On the Graph tab, click **Suggest questions**. You do not pick topics: the extension chooses the ones that matter most in the graph (the best connected, and the ones that link other topics together), up to 8.
-2. Open the **Questions** panel. Each question comes with a hint. If web search is set up, reading links are added for some topics.
+2. Open the **Questions** panel. The most important topics come first. Each question comes with a hint. If web search is set up, reading links are added for some topics.
 
 For an "unknown unknown" topic, you get a short question that helps you check whether it really is a gap for you.
 

@@ -142,7 +142,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     title: "Get study questions",
     steps: [
       "On the Graph tab, click Suggest questions. The topics that matter most in the graph are chosen for you (up to 8).",
-      "Read them in the Questions panel. With web search set up, reading links are added.",
+      "Read them in the Questions panel, most important topics first. With web search set up, reading links are added.",
     ],
     words: "study questions quiz learn suggest reading links",
   },
