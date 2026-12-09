@@ -21,6 +21,16 @@ Deleting a session that has an ontology keeps its ontology and profile in an **a
 
 **Download** saves `darshan_kgraph_relatedb_<YYYY-MM-DD>.cypher` with every archived session (saved sessions are not included). It is UTF-8 text with `//` header lines (app, format `darshan-kgraph-relatedb v1`, date, session count), then one literal-only Cypher statement per line ending with `;`: escaped strings, finite numbers, booleans, null and lists, no parameters. Loading it into an empty Relate and reading it back gives the same sessions, profiles and ontologies.
 
+To load and inspect an exported `.cypher` file locally with the Relate CLI:
+
+```bat
+relate query --database my_graph.rl < darshan_kgraph_relatedb_2026-12-xx.cypher
+relate query "MATCH (s:Session) RETURN s.sessionId AS id, s.title AS title, s.topWords AS topWords;" --database my_graph.rl
+relate query "MATCH (a:Term)-[r]->(b:Term) RETURN a.label AS from, type(r) AS rel, b.label AS to LIMIT 50;" --database my_graph.rl
+```
+
+*(If your `relate` CLI rejects leading `//` comment lines, strip them first on Windows with `findstr /v /b "//" darshan_kgraph_relatedb_2026-12-10.cypher | relate query --database my_graph.rl`.)*
+
 **Import** takes such a file (at most 2 MB) and merges it into the archive, all or nothing. The file is first run in an empty, isolated in-memory Relate, and the whole file is rejected, with a message that names the problem, for: a size over 2 MB, invalid UTF-8, a missing header (this includes bAssistant's `bassistant-relatedb v1` files), a statement that fails (with its number and the engine error), no sessions or more than 200, an invalid profile or ontology (with the session id), a session id that appears twice, or a node that is not a `:Session` or a `:Term` of a listed session.
 
 Then each session of the file is compared with the archive by its root address and session id. A session the archive already holds is **kept** exactly as it is and the imported copy is discarded: nothing of it is written, not its record, its profile or its archived time. Only new sessions are written, through the normal archive writer, with the import time as their archive time (**added**). Relate has no transactions, so the new sessions are listed in a hidden `:ImportJournal` node first and removed again at once on an error; an import cut off by a timeout (120 seconds) or a closed browser is undone the next time the archive opens. The Archive tab then lists each session as added or kept (with the reason).

@@ -266,6 +266,16 @@ There is **no single-file mode**: the WebAssembly engine offers only `new Relate
 
 **Why live sessions are not kept in OPFS.** The OPFS store is locked as a whole, not per session: the engine writes it through synchronous file handles, and only one context (one tab, side panel or worker) can hold it at a time. Unique session ids do not help, because every session lives in the same store. The side panel records a turn after every chat message while the options page reads and writes during Update, so the two would wait on each other (the archive client retries a locked store three times, two seconds apart). IndexedDB lets several pages write at once and gives each write a transaction, which the live store relies on. Relate has no transactions; the archive uses an `:ImportJournal` for its one multi-step write.
 
+**Inspecting an exported `.cypher` archive locally.** Load a file downloaded from **Archive → Download** into a local Relate database and query it with the Relate CLI:
+
+```bat
+relate query --database my_graph.rl < darshan_kgraph_relatedb_2026-12-xx.cypher
+relate query "MATCH (s:Session) RETURN s.sessionId AS id, s.title AS title, s.topWords AS topWords;" --database my_graph.rl
+relate query "MATCH (a:Term)-[r]->(b:Term) RETURN a.label AS from, type(r) AS rel, b.label AS to LIMIT 50;" --database my_graph.rl
+```
+
+*(If your `relate` CLI rejects leading `//` comment lines, strip them first on Windows with `findstr /v /b "//" darshan_kgraph_relatedb_2026-12-10.cypher | relate query --database my_graph.rl`.)*
+
 ## Documentation
 
 Comprehensive project documentation is built with docs7 in the `docs/` directory. The session ontology, learning path, archive and Session view are described in [`docs/kgraph.mdx`](docs/kgraph.mdx).
