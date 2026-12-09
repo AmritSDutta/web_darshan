@@ -114,6 +114,25 @@ const record = () => ({
   console.log("  PASS: real engine: seed, read queries, parameters, engine errors, write undo, re-seed.");
 }
 
+// 4b. Centralities are written to every Term as the last seed step, and a probe ranking uses them.
+{
+  const mirror = new OntologyMirror(nodeLoader);
+  await mirror.ensure(record(), "Plants");
+  const q = await mirror.query("MATCH (t:Term) RETURN t.id AS id, t.cDegree AS degree, t.cCloseness AS closeness, t.cBetweenness AS betweenness");
+  const byId = Object.fromEntries(q.rows.map((r) => [r.id, r]));
+  assert.equal(q.rows.length, 5);
+  assert.deepEqual(byId.photosynthesis, { id: "photosynthesis", degree: 3, closeness: 0.8, betweenness: 3 });
+  assert.deepEqual(byId.atoms, { id: "atoms", degree: 1, closeness: 0.5, betweenness: 0 }, "a path step that repeats a relation counts once");
+  mirror.dispose();
+  const { rankProbeTopics, computeCentralities } = await import("../extension/darshan_kgraph/core/centrality.ts");
+  const top = rankProbeTopics(record());
+  assert.equal(top.length, 3);
+  assert.deepEqual([top[0].id, top[0].probeAngle, top[0].probeScore], ["photosynthesis", "bridge", 0.45 + 0.35 + 0.2]);
+  assert.deepEqual(computeCentralities({ topics: [topic("A"), topic("B")], relations: [], path: undefined }).map((c) => [c.degree, c.closeness, c.betweenness]), [[0, 0, 0], [0, 0, 0]], "isolated topics score 0");
+  assert.deepEqual(computeCentralities({ topics: [], relations: [] }), []);
+  console.log("  PASS: cDegree, cCloseness and cBetweenness are written to :Term nodes; probe topics are ranked.");
+}
+
 // 5. A WebAssembly trap rebuilds the mirror and keeps the record.
 {
   let generations = 0;
