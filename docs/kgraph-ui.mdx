@@ -1,0 +1,60 @@
+---
+title: Sessions & Graph Tabs
+description: Running an ontology build from the Sessions tab, the Graph tab views, filters and keyboard rules, Suggest questions, and the token usage line.
+---
+
+# Sessions & Graph Tabs
+
+The two main options-page tabs drive the whole feature: **Sessions** lists saved conversations and runs a build, and **Graph** draws the result and writes study questions.
+
+## Running it: the Sessions tab
+
+The Sessions tab first lists, under a heading with the root address, the saved sessions of the site you are on: the web page in the tab the side panel is attached to, or else the active tab, never the options page itself. Then come all the other sessions, including those without a root address. A site you come back to later shows its earlier sessions at the top. Only saved sessions (IndexedDB) are listed here; the archive is not read. The background remembers the root address of each tab as it becomes active, using the extension's existing host permissions; no new permission is needed.
+
+Open the options page (the gear in the side panel) and choose the **Sessions** tab. It lists saved sessions, newest first, with an "Ontology ready" marker. Select one and press **Update**:
+
+1. The first time, the page asks you to confirm that the session's conversation is sent to your language model provider. It asks once per provider.
+2. Step 1 builds the ontology and saves it at once. Step 2 builds the learning path. The option "Learning path also reads the chat" controls whether step 2 sees the conversation.
+3. **Cancel** stops the run and writes nothing for the step in progress. A failed ontology step offers **Retry**. A failed learning path step keeps the ontology and offers **Retry the learning path**.
+4. Each step shows its language model calls and tokens, or "not reported" when the provider sends no usage.
+
+The run lives in the options page, so keep it open. Closing it cancels the run. A result is saved under the session it was started for, even if you select another session meanwhile, and it is dropped if that session was deleted.
+
+## The Graph tab
+
+The **Graph** tab draws the session picked on the Sessions tab and uses the full width of the window. The header shows the session title (shortened to 20 characters) and the token usage line (see Token usage). The toolbar groups View, Layout and Options (Renderer is hidden while only SVG is registered). Zoom and **Expand** sit inside the graph box, top right: at 100% the whole graph fits the box, zooming in enlarges it and the box scrolls, and Expand makes only the graph box fill the window (Exit or Escape returns). Hovering a relation highlights it and shows its name; the relations of the selected topic show their names too. Colours follow the selected theme (accent for highlighted relations and the learning path, the theme's panel and text colours), and the relations of the selected topic are highlighted.
+
+- **Ontology view** (the default, also whenever the page opens or the session changes) shows every topic and relation. **Learning path view** shows the topics that have a status and the "leads to" steps, from prerequisite to dependent. With no learning path yet it offers **Generate learning path**; with no ontology yet it offers **Analyze**.
+- **Layout** (Rings, Force) and **Renderer** (SVG) come from registries, so a new layout or renderer appears without a change to the page. Both layouts are deterministic: the same record gives the same picture. The options **Interactive**, **Learning path colours** and **Show shortcuts**, the layout and the renderer are remembered in `chrome.storage.local` (`darshan_kgraph_view_layout`, `darshan_kgraph_view_renderer`, `darshan_kgraph_view_features`); an id that is no longer registered falls back to the default.
+- **Filters** hide topics by origin and status and relations by type. Zoom and Expand keep the selection.
+- The side panel has **Details** (definition, status, whether the learning path added the topic, relations with their evidence), **Topics** and **Glossary**.
+
+Meaning never depends on colour alone. Session topics are circles and general knowledge topics are rounded squares; statuses carry a letter (C covered, M missed prior, N cover next); each relation type has its own line pattern, width and end marker, shown in the legend. Text from the conversation or the model is always drawn as plain text.
+
+Keyboard: Tab moves into the graph (one tab stop), the arrow keys move between topics, Enter focuses a topic's relations so the arrows move between related topics, Space selects and opens Details, and Escape clears the focus.
+
+## Suggest questions
+
+**Suggest questions** works on the saved ontology of the session shown on the Graph tab, from the **Study** group of the toolbar. Tick topics in the **Topics** tab to pick them (1 to 8), or select one topic in the graph.
+
+It writes up to three study questions, each with a short answer hint, per topic. The questions follow the status: a Missed prior topic gets a question that checks the prerequisite itself, a Covered topic one that checks understanding, a Cover next topic one about what to find out next. Questions for the picked topics replace the earlier ones for those topics; questions for other topics stay. They are saved as a study set under `darshan_kgraph_study:<sessionId>` and shown in Details and in the **Questions** tab. Every question must make the learner think rather than recall a definition, must have a definite answer that its hint points to, and, across a topic, moves from the core idea to a concrete use to a recent development, a change of conditions or a common mistake.
+
+**Reading links** are added when a web search provider is set up in Settings (Web search) and the model asks for them. The questions are written first; the model's answer may list the topics that need outside reading, with a short query each, and only those are searched afterwards, once each, with that provider (after a one-time confirmation for it). No web page text is given to the model, and a run that fails at the model step makes no search. At most two `https` links per topic are kept; a failed search becomes a note. Without a web search provider the questions are still written, with a note on how to get links.
+
+The model gets the picked topics (names, definitions, statuses and their relations) in TOON. It never gets the conversation. Runs follow the same rules as Update: one run at a time, saved under the session they were started for, dropped if the session was deleted, and Cancel writes nothing.
+
+Annotate (general-knowledge details per topic) was removed in 3.0.0. Records that carry topic `details` from earlier builds still validate and load; the details are not shown or sent to the RelateDB mirror.
+
+## Token usage
+
+The Graph header and the Sessions tab show the tokens the saved runs used, in one line: `Tokens · Ontology 1 call ↑864 ↓2348 · Learning path 1 call ↑1272 ↓1326 · Questions 1 call ↑338 ↓104`. ↑ is input and ↓ is output; each arrow has its own theme colour (the accent for input, the theme's second highlight for output) and an accessible name. A step whose provider sent no usage shows "not reported"; nothing is estimated.
+
+## Continue
+
+- [Session Ontology](/kgraph): overview and the rules for topics and relations.
+- [Ontology Record & Runtime](/kgraph-record): the saved record, the runtime contract, prompts, the root address and TOON.
+- [Learning Path & Unknown Unknowns](/kgraph-path): statuses, ordered steps, the cohesion check and the 1..N order.
+- [Graph Engine (Technical)](/kgraph-graph): the view model, layouts, SVG geometry and keyboard rules.
+- [Unknown Unknowns (Technical)](/kgraph-unknown-unknowns): how blind spots are proposed, checked and drawn.
+- [Side Panel Tools & Past Search](/kgraph-tools): the read-only RelateDB tools, session profiles and past-session search.
+- [Archive, Session View & Memory](/kgraph-data): the archive of deleted sessions, export/import, the Session view and the Memory tab.

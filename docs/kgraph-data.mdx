@@ -1,0 +1,50 @@
+---
+title: Archive, Session View & Memory
+description: The archive of deleted sessions and its Cypher export/import, the read-only Session view graph, and the Memory tab.
+---
+
+# Archive, Session View & Memory
+
+Beyond building and drawing an ontology, the extension keeps deleted sessions in an on-device archive, shows every session as one read-only graph, and reports how much each store holds.
+
+## Archive of deleted sessions
+
+Deleting a session that has an ontology keeps its ontology and profile in an **archive**: a RelateDB store in the extension's origin-private file system, `opfs://darshan_kgraph_v1`. The conversation itself is not archived, and archived sessions are never restored as sessions or shown in the Sessions list. Past-session search uses them only when **Session search** is on; the Session view shows them always.
+
+- **Order on delete:** the session is marked deleted (it leaves the list and late saves are dropped), its ontology and profile are read (a missing profile is built from the ontology and the conversation), the archive write finishes, and only then are its records removed. A failed archive write never blocks the delete; a notice says the session was not archived.
+- **Worker:** RelateDB opens OPFS only in a dedicated worker (`dist/archive-worker.js`). Each page has one archive client. The worker starts only when there is work (counting, listing and pruning skip it when the store folder does not exist), handles one request at a time, and is closed and terminated 5 seconds after the last call, or at once after a timeout.
+- **Other tabs:** the store is held by one worker at a time. A "locked" answer is retried three times, two seconds apart. If another tab keeps it, the session is deleted anyway and the notice says it was not archived.
+- **Schema:** one hidden `(:Session {sessionId, title, writtenAt, archivedAt, topWords, record})` per session (`record` is the ontology JSON, validated when read), `(:Term)-[:IN_SESSION]->(:Session)`, the typed relations and `LEADS_TO` steps, all tagged with `sessionId`. No embedding fields.
+- **Size and retention:** the store is written only on delete and import. "Clear saved conversations" archives every session that has an ontology, then removes archived sessions older than the retention (Settings, Archive of deleted sessions; 30 days by default), and nothing else. When that leaves the archive empty, its folder is deleted. A non-empty store is never deleted automatically; **Delete archive** on the Archive tab deletes it on request.
+
+### Export and Import (Archive tab)
+
+**Download** saves `darshan_kgraph_relatedb_<YYYY-MM-DD>.cypher` with every archived session (saved sessions are not included). It is UTF-8 text with `//` header lines (app, format `darshan-kgraph-relatedb v1`, date, session count), then one literal-only Cypher statement per line ending with `;`: escaped strings, finite numbers, booleans, null and lists, no parameters. Loading it into an empty Relate and reading it back gives the same sessions, profiles and ontologies.
+
+**Import** takes such a file (at most 2 MB) and merges it into the archive, all or nothing. The file is first run in an empty, isolated in-memory Relate, and the whole file is rejected, with a message that names the problem, for: a size over 2 MB, invalid UTF-8, a missing header (this includes bAssistant's `bassistant-relatedb v1` files), a statement that fails (with its number and the engine error), no sessions or more than 200, an invalid profile or ontology (with the session id), a session id that appears twice, or a node that is not a `:Session` or a `:Term` of a listed session.
+
+Then each session of the file is compared with the archive by its root address and session id. A session the archive already holds is **kept** exactly as it is and the imported copy is discarded: nothing of it is written, not its record, its profile or its archived time. Only new sessions are written, through the normal archive writer, with the import time as their archive time (**added**). Relate has no transactions, so the new sessions are listed in a hidden `:ImportJournal` node first and removed again at once on an error; an import cut off by a timeout (120 seconds) or a closed browser is undone the next time the archive opens. The Archive tab then lists each session as added or kept (with the reason).
+
+## Session view
+
+The **Session view** tab shows every session as one graph, then any single session read-only. It uses no embeddings: similarity is Jaccard on top words only, and it never changes or deletes a session, the archive or a profile.
+
+**All sessions.** About three quarters graph and one quarter details (one column on narrow screens). There is one node per session: live sessions that have an ontology or a profile (a profile is computed from the ontology when missing), and archived sessions, always, whatever the Session search setting. Node size follows the topic count; live sessions are solid circles, archived ones dashed, and the active session (picked on the Sessions tab) has a second ring. Two sessions are linked when the Jaccard similarity of their top words reaches the **link threshold**; each link shows its score. The threshold slider (0 to 1, step 0.05) starts at the Session search threshold and changes only this view; it is not saved. Layout (Rings, Force), zoom and Expand work as on the Graph tab.
+
+A click shows the session in the panel: title, live or archived, written time, topic count, top words, and its linked sessions with score and shared words. A double click, or **Open session**, opens the session screen. With the keyboard, Tab enters the graph, Enter focuses a session's links (the arrow keys then move between linked sessions), and Space selects it. At most 200 sessions are shown: the active one first, then live sessions, then the newest archived ones; the view says when sessions were left out. If the archive cannot be read (another tab holds it, no OPFS, a timeout), live sessions are still shown with a notice that names the reason.
+
+**Session screen.** The same layout: the session's ontology graph with the Ontology view / Learning path view switch (the learning path only when the session has one), Layout, Renderer and zoom, and a panel with Details, Topics and Glossary. It has no Analyze, Update, Suggest questions or Generate learning path actions. **← All sessions** returns. Live sessions load from IndexedDB and archived ones from the archive; an archived record is validated before it is drawn, and a session that cannot be loaded shows the reason while the all-sessions screen stays usable.
+
+## Memory tab
+
+The **Memory** tab of the options page shows how much each store holds (saved conversations, miscellaneous, `chrome.storage.session` and the archive) and the total; a size the browser does not report exactly is marked as an estimate, and one it cannot read is shown as not available. Its button **Delete all conversations and memory**, which works only after its tickbox is selected, deletes every saved conversation with its ontology, learning path, token usage, study questions and profile, the whole archive of deleted sessions (no copy is kept first, unlike "Clear saved conversations"), the list of recently active tabs and the chat in an open side panel. It keeps the API keys, the key that decrypts them, every setting and the pause state of each tab. The sizes are read when the tab opens and again after a delete; nothing leaves the device and no permission is used for them. When one part cannot be deleted (for example the archive is open in another tab), the notice names it and does not say everything was deleted.
+
+## Continue
+
+- [Session Ontology](/kgraph): overview and the rules for topics and relations.
+- [Ontology Record & Runtime](/kgraph-record): the saved record, the runtime contract, prompts, the root address and TOON.
+- [Learning Path & Unknown Unknowns](/kgraph-path): statuses, ordered steps, the cohesion check and the 1..N order.
+- [Graph Engine (Technical)](/kgraph-graph): the view model, layouts, SVG geometry and keyboard rules.
+- [Unknown Unknowns (Technical)](/kgraph-unknown-unknowns): how blind spots are proposed, checked and drawn.
+- [Sessions & Graph Tabs](/kgraph-ui): running a build, the Graph views, Suggest questions and token usage.
+- [Side Panel Tools & Past Search](/kgraph-tools): the read-only RelateDB tools, session profiles and past-session search.

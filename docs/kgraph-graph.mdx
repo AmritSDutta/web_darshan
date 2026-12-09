@@ -1,0 +1,119 @@
+---
+title: Graph Engine (Technical)
+description: How the topology graph is computed and drawn, covering the view model, layout algorithms, SVG geometry, keyboard navigation, and determinism guarantees.
+---
+
+# Graph Engine (Technical)
+
+The Graph tab is a deterministic, framework-free pipeline: a saved record is turned into a **view model**, laid out to coordinates, and drawn as SVG. This page documents that pipeline from the code in `extension/darshan_kgraph/view/`.
+
+## Pipeline
+
+`extension/darshan_kgraph/options/graph-section.ts` wires the stages. Every redraw is the same three calls:
+
+```
+record ──buildModel(view, filters)──► GraphModel ──layout.run──► Positions ──renderer.render──► SVG
+```
+
+- **`buildModel(record, view, filters)`** (`view/model.ts`) selects nodes and edges.
+- The chosen **layout** (`view/layouts/`) maps node ids to `{x, y}` points.
+- The chosen **renderer** (`view/renderers/svg.ts`) draws a `Scene` (model + positions + selection + zoom + features).
+
+The active session comes from `optionsBus`; the record is read with `store.loadOntology(id)`. A new session resets to Ontology view with nothing selected.
+
+## Building the view model
+
+`buildModel` walks the record once for nodes and once for edges:
+
+- **Nodes.** A topic is kept when its `origin` passes the origin filter, its `status` (or `"none"`) passes the status filter, and, in **Learning path view**, it has a `status`. Each node carries `id`, `label`, `definition`, `origin`, and optional `status` / `onPath`.
+- **Edges, Ontology view.** From `record.relations`: an edge is kept only when both ends survive the node filters, its `type` passes the relation-type filter, and its `origin` passes the origin filter. So an edge never outlives an end.
+- **Edges, Learning path view.** From `record.path.steps`, typed `LEADS_TO` with origin `"path"`, again only when both ends are visible.
+- **Sorting.** Nodes are sorted by `sortNodes`: folded label, then id. This ordering is the input to every layout, so the same record always gives the same picture.
+
+### The 1..N numbering
+
+`pathNumbers(record)` computes the numbering once, from the **whole saved path** and statuses, not from the filtered view, so a filter never renumbers the steps:
+
+1. It collects the topics that have a status (`shown`) plus every topic used by a step.
+2. It runs `orderPath` (`core/order.ts`), a Kahn topological sort.
+3. Index `i` becomes `Step i+1`; `1` is the suggested start and `N` the suggested end.
+
+`topicDetails` builds the Details panel from the full record (not the filtered view): direction (`out`/`in`), the relation verb, the other topic's label, and the evidence.
+
+## Layouts: deterministic by construction
+
+Both layouts live in `view/layouts/` and are registered in `view/defaults.ts` (`DEFAULT_LAYOUT = "rings"`). Neither uses randomness: the sorted node order seeds every position, so output repeats exactly.
+
+### Rings (`layouts/rings.ts`)
+
+Main topic in the centre, everything else on rings by hop distance.
+
+1. **Centre.** The `mainTopic` node if it is present; otherwise the node with the highest degree, tie-broken by session origin, from the sorted order.
+2. **Depth.** Breadth-first search from the centre; `depth(id)` is the hop count. Nodes with no path to the centre are placed on the outer ring (`maxDepth + 1`).
+3. **Radius.** For ring `d`, `radius = max(previous + 120, count·78 / 2π)`, so a crowded ring grows instead of overlapping.
+4. **Angle.** Ring members are placed at `-π/2 + 2π·i/count`, session topics first, then general, each in label order.
+
+Cost is `O(V + E)` after the degree pass; it scales to the 30-topic / 150-relation limits without layout tuning.
+
+### Force (`layouts/force.ts`)
+
+A fixed-step, fixed-seed force simulation — not a random-seeded one.
+
+- Start positions sit on a circle of radius 160 in sorted order.
+- Each of `ITERATIONS = 260` steps adds (a) pairwise repulsion `push = IDEAL² / d`, (b) link springs `pull = d² / IDEAL`, (c) gravity toward the centre (`×0.9`), scaled by a cooling factor `40·(1 − step/ITER) + 0.5` that caps each move.
+- Positions are rounded to one decimal, so equal inputs give byte-identical coordinates.
+
+Cost is `O(V² · ITERATIONS)` (pairwise repulsion dominates). That is why the record limits cap topics at 30.
+
+## Renderer: SVG geometry
+
+`createSvgRenderer` (`view/renderers/svg.ts`) owns a single `<svg class="kg-svg">`. Every conversation or model string goes in through `textContent`.
+
+- **ViewBox.** `bounds` takes the position extents, adds `PAD = 80` on each side, and enforces a `640 × 420` minimum, centred. `preserveAspectRatio="xMidYMid meet"` makes 100% fit the box; zoom sets the element's `width`/`height` style to `zoom·100%` and the box scrolls.
+- **Edge path.** `edgePath(a, b, offset)` shortens the segment to the circle edge by `NODE_RADIUS + 3`. With `offset ≠ 0` it bends the line into a quadratic Bézier, so parallel edges between the same two topics never overlap. `parallelOffsets` groups edges by unordered pair and spaces them symmetrically (`base = (i − (n−1)/2)·20`, sign flipped so the two directions separate).
+- **Edge cues.** Each relation type has its own **dash, width and end marker** from `EDGE_STYLES`, not just a colour; markers are `defs` entries selected by CSS class because a marker cannot inherit the line's colour. A 14px transparent `kg-edge-hit` copy widens the hover target, and the relation name fades in at the edge midpoint.
+- **Node shape encodes origin**: `circle` for a session topic, rounded `rect` for general knowledge. The status is a letter badge (`C`, `M`, `N`, `?`), and the main topic gets a thicker stroke. In Learning path view a numbered tag sits at the node's top-right.
+- **Focus.** One roving tab stop: the tabbable node is the cursor, else the selected node, else the first. `selected` draws a dashed ring; when a node is an `anchor`, unrelated nodes and edges are dimmed.
+
+## Keyboard navigation
+
+`keyIntent` (`view/nav.ts`) is a pure function of the key and the current focus, so it is unit-testable without a DOM:
+
+| Key | Intent |
+| --- | --- |
+| `Enter` | Toggle `anchor` on the cursor topic (focus its relations) |
+| `Space` | `select` the cursor topic (opens Details) |
+| `Escape` | Clear the `anchor` |
+| Arrows | Move the `cursor` in a cycle; when an anchor is set the cycle is `[anchor, ...neighbors]`, otherwise all nodes in sorted order |
+
+The renderer translates intents into `onCursor` / `onAnchor` / `onSelect` handler calls and re-focuses the DOM node the intent names.
+
+## Registries and features
+
+`view/registry.ts` holds three small `Map`-backed registries — `layouts`, `renderers`, `features`. `registerDefaults()` (`view/defaults.ts`) is idempotent and registers:
+
+- layouts `rings`, `force`;
+- renderer `svg`;
+- features `interactive` (default on), `statusColours` (default on), `showShortcuts` (default off).
+
+The Graph toolbar is built from `layouts.list()` and `renderers.list()`, so a new entry appears without touching the page. `resolveId` falls back to the default when a saved id is no longer registered; `resolveFeatures` fills missing flags from their defaults. The three choices persist in `chrome.storage.local` (`darshan_kgraph_view_layout`, `darshan_kgraph_view_renderer`, `darshan_kgraph_view_features`).
+
+## Zoom, Expand and filters
+
+- **Zoom** steps through `[0.5, 0.67, 0.8, 1, 1.25, 1.5, 2, 3]`; the reset button shows the current percentage. Zoom changes the SVG's rendered size, not the layout, so the selection is preserved.
+- **Expand** toggles `.kg-expanded` on the frame, which becomes `position: fixed; inset: 0` in `styles.css`; `Escape` or **Exit** returns.
+- **Filters** mutate the `Filters` object (origins, relation types, statuses) and call `draw()` again; the numbering and details always come from the unfiltered record.
+
+## Non-colour cues
+
+Meaning never depends on colour alone: shape encodes origin, a letter encodes status, and line pattern, width and marker encode relation type, all shown in the legend built in `buildLegend()`.
+
+## Continue
+
+- [Session Ontology](/kgraph): overview and the rules for topics and relations.
+- [Ontology Record & Runtime](/kgraph-record): the saved record, the runtime contract, prompts, the root address and TOON.
+- [Learning Path & Unknown Unknowns](/kgraph-path): statuses, ordered steps, and the cohesion check.
+- [Unknown Unknowns (Technical)](/kgraph-unknown-unknowns): how blind spots are proposed, checked and drawn.
+- [Sessions & Graph Tabs](/kgraph-ui): running a build, the Graph views, Suggest questions and token usage.
+- [Side Panel Tools & Past Search](/kgraph-tools): the read-only RelateDB tools, session profiles and past-session search.
+- [Archive, Session View & Memory](/kgraph-data): the archive of deleted sessions, export/import, the Session view and the Memory tab.

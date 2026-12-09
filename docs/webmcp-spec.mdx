@@ -15,8 +15,8 @@ interface ModelContext {
   unregisterTool(name: string): void;
   getTools(options?: GetToolsOptions): Promise<WebMCPTool[]>;
   executeTool(tool: WebMCPTool, args: Record<string, unknown>): Promise<unknown>;
-  addEventListener(type: "toolsChanged", listener: () => void): void;
-  removeEventListener(type: "toolsChanged", listener: () => void): void;
+  addEventListener(type: "toolchange", listener: () => void): void;
+  removeEventListener(type: "toolchange", listener: () => void): void;
 }
 
 interface WebMCPTool {

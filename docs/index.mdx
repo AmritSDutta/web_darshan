@@ -56,11 +56,13 @@ flowchart TD
     <Tree.File name="injected.ts" highlight />
     <Tree.File name="sidebar.html" />
     <Tree.File name="sidebar.ts" highlight />
+    <Tree.File name="settings-summary.ts" />
     <Tree.File name="options.html" />
     <Tree.File name="options.ts" />
     <Tree.File name="styles.css" />
     <Tree.File name="providers.ts" />
-    <Tree.File name="connection-tester.ts" highlight />
+    <Tree.File name="connection-tester.ts" />
+    <Tree.File name="build-check.ts" />
     <Tree.File name="crypto.ts" highlight />
     <Tree.File name="schema.ts" />
     <Tree.File name="storage.ts" />
@@ -70,12 +72,37 @@ flowchart TD
     <Tree.File name="date-suffix.ts" />
     <Tree.File name="doc-theme.ts" />
     <Tree.File name="page-read.ts" />
+    <Tree.File name="page-highlight.ts" />
+    <Tree.File name="llm-free-highlights.ts" />
     <Tree.File name="page-banner.ts" />
     <Tree.File name="pause.ts" />
     <Tree.File name="tools.ts" />
     <Tree.File name="markdown.ts" />
     <Tree.File name="privacy.html" />
     <Tree.File name="terms.html" />
+    <Tree.Folder name="prompts">
+      <Tree.File name="index.ts" />
+      <Tree.File name="chat-system.md" />
+      <Tree.File name="ontology.md" />
+      <Tree.File name="learning-path.md" />
+      <Tree.File name="questions.md" />
+      <Tree.File name="suggest-query.md" />
+      <Tree.File name="connection-ping.md" />
+    </Tree.Folder>
+    <Tree.Folder name="darshan_kgraph">
+      <Tree.File name="runtime-factory.ts" />
+      <Tree.File name="memory.ts" />
+      <Tree.File name="page-root.ts" />
+      <Tree.File name="past-settings.ts" />
+      <Tree.Folder name="core" />
+      <Tree.Folder name="store" />
+      <Tree.Folder name="options" />
+      <Tree.Folder name="view" />
+      <Tree.Folder name="relate" />
+      <Tree.Folder name="tools" />
+      <Tree.Folder name="archive" />
+      <Tree.Folder name="session-view" />
+    </Tree.Folder>
     <Tree.Folder name="dictionary">
       <Tree.File name="index.ts" />
     </Tree.Folder>
@@ -113,6 +140,8 @@ flowchart TD
       <Tree.File name="doc-theme.js" />
       <Tree.File name="content.js" />
       <Tree.File name="injected.js" />
+      <Tree.File name="archive-worker.js" />
+      <Tree.Folder name="relate" />
     </Tree.Folder>
   </Tree.Folder>
   <Tree.Folder name="public" defaultOpen>
@@ -127,12 +156,19 @@ flowchart TD
   </Tree.Folder>
   <Tree.Folder name="scripts">
     <Tree.File name="build.mjs" highlight />
-    <Tree.File name="package-extension.mjs" highlight />
+    <Tree.File name="package-extension.mjs" />
   </Tree.Folder>
   <Tree.Folder name="tests">
+    <Tree.File name="smoke.test.mjs" highlight />
     <Tree.File name="security_remediation.test.mjs" highlight />
-    <Tree.File name="major_usecases.test.mjs" highlight />
-    <Tree.File name="v2_features.test.mjs" highlight />
+    <Tree.File name="major_usecases.test.mjs" />
+    <Tree.File name="v2_features.test.mjs" />
+    <Tree.File name="kgraph_core.test.mjs" />
+    <Tree.File name="kgraph_runtime.test.mjs" />
+    <Tree.File name="kgraph_archive.test.mjs" />
+    <Tree.File name="help.test.mjs" />
+    <Tree.File name="memory.test.mjs" />
+    <Tree.File name="release.test.mjs" />
   </Tree.Folder>
   <Tree.Folder name="store-assets">
     <Tree.Folder name="1280x800">
@@ -150,6 +186,7 @@ flowchart TD
     <Tree.File name="appearance.mdx" />
     <Tree.File name="typography.mdx" />
     <Tree.File name="lifecycle.mdx" />
+    <Tree.File name="kgraph.mdx" />
     <Tree.File name="security.mdx" />
     <Tree.File name="permissions.mdx" />
     <Tree.File name="guarded-execution.mdx" />
@@ -163,6 +200,7 @@ flowchart TD
   <Tree.File name="package.json" />
   <Tree.File name="README.md" />
   <Tree.File name="AGENTS.md" />
+  <Tree.File name="UserManual.md" />
   <Tree.File name="PRIVACY.md" />
   <Tree.File name="TERMS.md" />
   <Tree.File name="LICENSE" />
