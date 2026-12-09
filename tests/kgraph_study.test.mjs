@@ -118,6 +118,13 @@ const signal = () => new AbortController().signal;
   assert.match(PROMPTS.questions, /cProbeScore/, "the prompt tells the model how to use the properties");
   assert.deepEqual(r.study.questions.map((q) => q.topicId), ["hub"], "an automatic run replaces the whole set, and only chosen topics keep questions");
   await assert.rejects(runQuestionsStep({ record: { ...rec, topics: [], relations: [] }, existing: null, runtime: rt, prompts: PROMPTS, signal: signal() }), /no topics/);
+  // Saved reading links stay unless the run found new ones for that topic.
+  const oldLinks = { version: 1, sessionId: "s1", generatedAt: 1, questions: [], links: [{ topicId: "hub", title: "Old hub", url: "https://example.org/hub" }, { topicId: "leaf", title: "Old leaf", url: "https://example.org/leaf" }] };
+  const linking = scripted({ questions: [{ topic: "Hub", question: "Why?" }], search: [{ topic: "Hub" }] }, { search: async () => [{ title: "New hub", url: "https://example.org/new" }] });
+  const relinked = await runQuestionsStep({ record: rec, existing: oldLinks, runtime: linking, prompts: PROMPTS, signal: signal(), withLinks: true });
+  assert.deepEqual(relinked.study.links.map((l) => l.title).sort(), ["New hub", "Old leaf"], "only the topic with new links loses its old ones");
+  const noSearch = await runQuestionsStep({ record: rec, existing: oldLinks, runtime: scripted({ questions: [{ topic: "Hub", question: "Why?" }] }), prompts: PROMPTS, signal: signal(), withLinks: true });
+  assert.equal(noSearch.study.links.length, 2, "a run without searches removes no links");
   console.log("  PASS: Suggest questions picks topics by cProbeScore and sends their properties.");
 }
 

@@ -51,8 +51,9 @@ export function initSessionsSection(doc: Document): void {
     createRuntime: async () => createKgraphRuntime(await loadSettings()),
     // Rendered when a run starts: the persona from Settings and the current month.
     prompts: async () => kgraphPrompts((await loadSettings({ decrypt: "none" })).persona),
-    // Seeded: sessions start in the clusters they have, so numbers and colours mostly stay.
-    recluster: async () => reclusterSessions(await getStore(), pageArchive(), { fresh: false }),
+    // Seeded: sessions start in the clusters they have, so numbers and colours mostly stay. Live sessions
+    // first, then the archived ones within a time limit; the run reports done after both.
+    recluster: async (signal) => reclusterSessions(await getStore(), pageArchive(), { fresh: false, signal }),
   });
 
   let sessions: SessionSummary[] = [];

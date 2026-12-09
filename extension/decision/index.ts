@@ -1,10 +1,10 @@
 // Decision models: typed answers from exactly one active provider.
 
-import { validateQuestion, validateState, MAX_JEV_STATE_CHARS, MAX_TOOL_STATE_CHARS } from "./common.ts";
+import { validateQuestion, validateQuestions, validateState, MAX_JEV_STATE_CHARS, MAX_TOOL_STATE_CHARS } from "./common.ts";
 import type { DecisionQuestion, DecisionUsage, NormalizedAnswer } from "./common.ts";
-import { decideWithJev } from "./jev.ts";
-import { decideWithGemini } from "./gemini.ts";
-import { decideWithOpenAI } from "./openai.ts";
+import { decideManyWithJev, decideWithJev } from "./jev.ts";
+import { decideManyWithGemini, decideWithGemini } from "./gemini.ts";
+import { decideManyWithOpenAI, decideWithOpenAI } from "./openai.ts";
 import type { DecisionProvider, ExtensionSettings } from "../types.ts";
 
 export const DECISION_PROVIDERS = ["none", "jev", "gemini", "openai"] as const;
@@ -82,6 +82,46 @@ export async function decide({
   if (answer.legend) result.legend = answer.legend;
   if (answer.usage) result.usage = answer.usage;
   return result;
+}
+
+const MANY_ADAPTERS: Record<
+  ActiveDecisionProvider,
+  (args: { settings: ExtensionSettings; state: string; questions: Record<string, DecisionQuestion>; signal?: AbortSignal }) => Promise<{ model: string; answers: Record<string, NormalizedAnswer>; usage?: DecisionUsage }>
+> = {
+  jev: decideManyWithJev,
+  gemini: decideManyWithGemini,
+  openai: decideManyWithOpenAI,
+};
+
+export interface DecideManyResult {
+  provider: ActiveDecisionProvider;
+  model: string;
+  latencyMs: number;
+  /** One answer per question name. */
+  answers: Record<string, NormalizedAnswer>;
+  usage?: DecisionUsage;
+}
+
+/** Several named questions about one state, answered in one request by the active provider. */
+export async function decideMany({
+  settings,
+  state,
+  questions,
+  signal,
+}: {
+  settings: ExtensionSettings;
+  state: string;
+  questions: unknown;
+  signal?: AbortSignal;
+}): Promise<DecideManyResult> {
+  if (!decisionReady(settings)) throw new Error("No decision provider is configured.");
+  const clean = validateQuestions(questions);
+  validateState(state, MAX_JEV_STATE_CHARS);
+  const provider = settings.decisionProvider;
+  if (provider === "none") throw new Error("No decision provider is configured.");
+  const start = Date.now();
+  const result = await MANY_ADAPTERS[provider]({ settings, state, questions: clean, ...(signal ? { signal } : {}) });
+  return { provider, model: result.model, latencyMs: Date.now() - start, answers: result.answers, ...(result.usage ? { usage: result.usage } : {}) };
 }
 
 export { getDecisionTools, isDecisionTool, executeDecisionTool, resetDecisionToolBudget, DECISION_BUDGET } from "./tool.ts";

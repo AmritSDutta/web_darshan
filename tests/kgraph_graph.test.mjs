@@ -262,6 +262,22 @@ const big = () => {
       assert.ok(ratio(pal[s], t.panel) >= 3, `${name}: ${s} outline on the graph background`);
     }
   }
+  // Session cluster tones: the letter on the node fill, and the outline on the graph background.
+  const svTones = (sel) => Object.fromEntries([...css.match(new RegExp("(?:^|\\n)" + sel.replace(/[.[\]"=]/g, "\\$&") + "\\s*\\{([^}]*--sv-c0[^}]*)\\}"))[1].matchAll(/--sv-(c\d):\s*(#[0-9a-fA-F]{6})/g)].map((x) => [x[1], x[2]]));
+  const svDark = svTones(".sv-root");
+  const svLight = svTones('[data-theme="light"] .sv-root');
+  assert.equal(Object.keys(svDark).length, 8);
+  assert.equal(Object.keys(svLight).length, 8);
+  const weak = [];
+  for (const [name, t] of Object.entries(themes)) {
+    const pal = name === "light" ? svLight : svDark;
+    const p = parseInt((name === "light" ? lightPal : darkPal)["fill-mix"], 10) / 100;
+    for (const [k, c] of Object.entries(pal)) {
+      const onFill = ratio(c, mix(c, t.panel, p));
+      if (onFill < 4.5 || ratio(c, t.panel) < 4.5) weak.push(`${name} ${k} ${c}: ${onFill.toFixed(2)} on fill, ${ratio(c, t.panel).toFixed(2)} on background`);
+    }
+  }
+  assert.deepEqual(weak, [], "cluster letters reach 4.5:1 on the node fill and on the graph background");
   console.log("  PASS: label, line and status-letter contrast in every theme.");
 }
 

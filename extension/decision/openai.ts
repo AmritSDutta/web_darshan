@@ -2,7 +2,7 @@
 
 import { requestJson } from "../web/http.ts";
 import { assertSecureBaseUrl } from "../utils.ts";
-import { buildAnswerSchema, buildPrompt, legendFor, normalizeLlmAnswer, parseJsonText, readDecisionUsage } from "./common.ts";
+import { buildAnswerSchema, buildManyPrompt, buildManySchema, buildPrompt, legendFor, normalizeLlmAnswer, parseJsonText, readDecisionUsage } from "./common.ts";
 import type { DecisionQuestion, DecisionUsage, NormalizedAnswer } from "./common.ts";
 import type { ExtensionSettings } from "../types.ts";
 
@@ -73,8 +73,8 @@ function isHttpStatus(err: unknown, statuses: number[]): boolean {
   return typeof status === "number" && statuses.includes(status);
 }
 
-function toDecisionQuestion(question: DecisionQuestion): Record<string, unknown> {
-  const base = { name: "decision", instructions: question.instructions || DEFAULT_INSTRUCTIONS[question.type] };
+function toDecisionQuestion(question: DecisionQuestion, name = "decision"): Record<string, unknown> {
+  const base = { name, instructions: question.instructions || DEFAULT_INSTRUCTIONS[question.type] };
   if (question.type === "yes_no") return { type: "predicate", ...base };
   if (question.type === "choice") return { type: "choice", ...base, choices: question.options.map((option) => ({ value: option.value, description: option.description })) };
   return { type: "score", ...base, levels: question.tiers.map((tier) => ({ label: tier })) };
@@ -104,14 +104,17 @@ async function decideWithDecisionsApi({
     secrets: [key],
     signal,
   });
-  const answer = data?.answers?.[0];
   const usage = readDecisionUsage(data);
-  const withUsage = usage ? { usage } : {};
+  return { model, ...parseDecisionsAnswer(question, data?.answers?.[0]), ...(usage ? { usage } : {}) };
+}
+
+/** Reads one answer of the Decisions API for its question. */
+function parseDecisionsAnswer(question: DecisionQuestion, answer: unknown): NormalizedAnswer {
   const bad = (reason: string) => new Error(`${LABEL}: ${reason}`);
   if (isObject(answer) && answer.type === "refusal") throw bad("the model refused to answer.");
   if (question.type === "yes_no") {
     if (!isObject(answer) || answer.type !== "predicate" || !isProb(answer.probability)) throw bad("the response has no predicate probability from 0 to 1.");
-    return { model, value: answer.probability >= 0.5, ...withUsage };
+    return { value: answer.probability >= 0.5 };
   }
   const out: NormalizedAnswer = { value: undefined };
   if (question.type === "choice") {
@@ -135,7 +138,7 @@ async function decideWithDecisionsApi({
   }
   const confidence = isObject(answer) ? answer.confidence : undefined;
   if (isProb(confidence)) out.confidence = confidence;
-  return { model, ...out, ...withUsage };
+  return out;
 }
 
 export async function decideWithOpenAI({
@@ -176,4 +179,62 @@ export async function decideWithOpenAI({
   if (!text.trim()) throw new Error(`${LABEL}: the response had no content.`);
   const usage = readDecisionUsage(data);
   return { model, ...normalizeLlmAnswer(question, parseJsonText(text, LABEL), LABEL), ...(usage ? { usage } : {}) };
+}
+
+/** Several named questions about one state, in one request: the Decisions API, or one JSON answer from chat/completions. */
+export async function decideManyWithOpenAI({
+  settings,
+  state,
+  questions,
+  signal,
+}: {
+  settings: ExtensionSettings;
+  state: string;
+  questions: Record<string, DecisionQuestion>;
+  signal?: AbortSignal;
+}): Promise<{ model: string; answers: Record<string, NormalizedAnswer>; usage?: DecisionUsage }> {
+  const key = settings.openaiApiKey;
+  const model = settings.decisionOpenaiModel;
+  const base = settings.openaiBaseUrl;
+  assertSecureBaseUrl(base);
+  const names = Object.keys(questions);
+  try {
+    const data = await requestJson<DecisionsResponse>({
+      provider: LABEL,
+      url: `${base}/decisions`,
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}` },
+      body: { model, input: state, questions: names.map((name) => toDecisionQuestion(questions[name]!, name)) },
+      secrets: [key],
+      signal,
+    });
+    const list = Array.isArray(data?.answers) ? data.answers : [];
+    // Answers carry their question's name; without one, they come in the order of the questions.
+    const byName = (name: string, i: number) => list.find((a) => isObject(a) && a.name === name) ?? list[i];
+    const answers = Object.fromEntries(names.map((name, i) => [name, parseDecisionsAnswer(questions[name]!, byName(name, i))]));
+    const usage = readDecisionUsage(data);
+    return { model, answers, ...(usage ? { usage } : {}) };
+  } catch (err) {
+    if (!isHttpStatus(err, [404, 405])) throw err;
+  }
+  const url = `${base}/chat/completions`;
+  const schema = buildManySchema(questions);
+  const prompt = buildManyPrompt({ state, questions });
+  let data: OpenAIResponse;
+  try {
+    data = await post({ url, key, model, content: prompt, signal, responseFormat: { type: "json_schema", json_schema: { name: "decisions", strict: true, schema } } });
+  } catch (err) {
+    if (!isHttpStatus(err, [400])) throw err;
+    const content = `${prompt}\n\nReturn a single JSON object that matches this JSON Schema, and nothing else:\n${JSON.stringify(schema)}`;
+    data = await post({ url, key, model, content, signal, responseFormat: { type: "json_object" } });
+  }
+  const message = data?.choices?.[0]?.message;
+  if (message?.refusal) throw new Error(`${LABEL}: the model refused to answer.`);
+  const text = typeof message?.content === "string" ? message.content : "";
+  if (!text.trim()) throw new Error(`${LABEL}: the response had no content.`);
+  const parsed = parseJsonText(text, LABEL);
+  const obj = isObject(parsed) ? parsed : {};
+  const answers = Object.fromEntries(names.map((name) => [name, normalizeLlmAnswer(questions[name]!, obj[name], LABEL)]));
+  const usage = readDecisionUsage(data);
+  return { model, answers, ...(usage ? { usage } : {}) };
 }

@@ -19,6 +19,8 @@ export interface SessionScene {
   cursorId: string | null;
   zoom: number;
   restoreFocus: boolean;
+  /** Sessions per cluster over every loaded session, not only the ones drawn (at most 200 are drawn). */
+  clusterSizes?: ReadonlyMap<number, number>;
 }
 
 export interface SessionHandlers {
@@ -105,7 +107,7 @@ export function createSessionRenderer(host: HTMLElement, handlers: SessionHandle
         edges.append(g);
       }
 
-      const sizes = clusterSizes(scene.nodes);
+      const sizes = scene.clusterSizes ?? clusterSizes(scene.nodes);
       const tabbable = scene.cursorId && byId.has(scene.cursorId) ? scene.cursorId : scene.selectedId && byId.has(scene.selectedId) ? scene.selectedId : scene.nodes[0]?.key ?? null;
       const nodes = el("g", { class: "sv-nodes" });
       for (const n of scene.nodes) {
