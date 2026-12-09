@@ -9,7 +9,7 @@ import { buildTranscript } from "../core/ontology.ts";
 import { createSessionStore, type SessionStore, type SessionSummary } from "../store/session-store.ts";
 import { loadSettings } from "../../storage.ts";
 import { consentMessage, loadConfirmed, needsConsent, saveConfirmed, searchConsentMessage, withConsent } from "./consent.ts";
-import { groupSessions, renderUsage, runStatusText, sessionRow } from "./format.ts";
+import { groupSessions, nextSelection, renderUsage, runStatusText, sessionRow } from "./format.ts";
 import { readPageRoot, TAB_HISTORY_KEY, EXTENSION_TABS_KEY } from "../page-root.ts";
 import { optionsBus } from "./bus.ts";
 import { RunController, type RunState } from "./run-controller.ts";
@@ -152,6 +152,7 @@ export function initSessionsSection(doc: Document): void {
     const running = controller.isRunning();
     const mine = runForSelected(state);
     actions.hidden = selectedId === null;
+    list.classList.toggle("sessions-locked", busy());
     const summary = sessions.find((s) => s.sessionId === selectedId);
     title.textContent = summary ? summary.title || "(no title)" : "";
     const tooShort = selectedId !== null && selectedChars < MIN_SESSION_CHARS;
@@ -216,7 +217,25 @@ export function initSessionsSection(doc: Document): void {
     savedProblem = saved && !saved.ok ? `The saved ontology is invalid and will not be replaced: ${saved.reason}` : "";
   }
 
+  /** True while an Update, Retry, Suggest questions or Delete runs: the selection stays as it is. */
+  let deleting = false;
+  const busy = () => controller.isRunning() || deleting;
+
   async function select(id: string) {
+    const next = nextSelection(selectedId, id, busy());
+    if (!next) return;
+    if (next.selectedId === null) {
+      // A second click on the selected session deselects it.
+      selectedId = null;
+      selectedChars = 0;
+      storedUsage = null;
+      savedProblem = "";
+      notice = "";
+      optionsBus.setActive(null);
+      renderList();
+      renderRun();
+      return;
+    }
     if (id !== selectedId) notice = "";
     selectedId = id;
     optionsBus.setActive(id);
@@ -282,6 +301,8 @@ export function initSessionsSection(doc: Document): void {
     const id = selectedId;
     if (controller.isRunning() && controller.getState().sessionId === id) controller.cancel();
     deleteBtn.disabled = true;
+    deleting = true;
+    list.classList.add("sessions-locked");
     status.textContent = "Deleting…";
     let result;
     try {
@@ -289,10 +310,13 @@ export function initSessionsSection(doc: Document): void {
       channel?.postMessage("changed");
       if (result.archived) announceArchiveChange();
     } catch (error) {
+      deleting = false;
+      list.classList.remove("sessions-locked");
       deleteBtn.disabled = false;
       status.textContent = `Could not delete: ${error instanceof Error ? error.message : "storage error"}`;
       return;
     }
+    deleting = false;
     selectedId = null;
     storedUsage = null;
     savedProblem = "";

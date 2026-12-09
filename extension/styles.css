@@ -1551,7 +1551,10 @@ body.doc-body {
 .session-item { display: flex; flex-direction: column; gap: 0.1rem; padding: 0.4rem 0.65rem; border: 1px solid rgba(127, 127, 127, 0.35); border-radius: 8px; cursor: pointer; }
 .session-item:hover { border-color: currentColor; }
 .session-item:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-.session-item[aria-selected="true"] { border-width: 2px; padding: calc(0.4rem - 1px) calc(0.65rem - 1px); font-weight: 600; }
+/* The selected session keeps its highlight whether or not the mouse is over it. */
+.session-item[aria-selected="true"],
+.session-item[aria-selected="true"]:hover { border-width: 2px; border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); padding: calc(0.4rem - 1px) calc(0.65rem - 1px); font-weight: 600; }
+.sessions-locked .session-item { cursor: progress; }
 .session-item .session-meta { font-weight: 400; font-size: 0.88rem; opacity: 0.8; }
 .session-badge { align-self: flex-start; font-size: 0.78rem; font-weight: 600; padding: 0.05rem 0.5rem; border: 1px solid currentColor; border-radius: 999px; }
 .run-notes { margin: 0; padding-left: 1.1rem; }

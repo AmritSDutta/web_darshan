@@ -11,7 +11,7 @@ The two main options-page tabs drive the whole feature: **Sessions** lists saved
 
 The Sessions tab first lists, under a heading with the root address, the saved sessions of the site you are on: the web page in the tab the side panel is attached to, or else the active tab, never the options page itself. Then come all the other sessions, including those without a root address. A site you come back to later shows its earlier sessions at the top. Only saved sessions (IndexedDB) are listed here; the archive is not read. The background remembers the root address of each tab as it becomes active, using the extension's existing host permissions; no new permission is needed.
 
-Open the options page (the gear in the side panel) and choose the **Sessions** tab. It lists saved sessions, newest first, with an "Ontology ready" marker. Select one and press **Update**:
+Open the options page (the gear in the side panel) and choose the **Sessions** tab. It lists saved sessions, newest first, with an "Ontology ready" marker. The selected session keeps an accent border and tint whether or not the mouse is over it; a second click (or Enter or Space) deselects it, and the selection cannot change while Update, Retry, Suggest questions or Delete runs. Select one and press **Update**:
 
 1. The first time, the page asks you to confirm that the session's conversation is sent to your language model provider. It asks once per provider.
 2. Step 1 builds the ontology and saves it at once. Step 2 builds the learning path. The option "Learning path also reads the chat" controls whether step 2 sees the conversation.
