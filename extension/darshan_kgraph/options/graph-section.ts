@@ -9,7 +9,6 @@ import { optionsBus } from "./bus.ts";
 import { renderUsage, runStatusText } from "./format.ts";
 import { createSessionStore, type SessionStore } from "../store/session-store.ts";
 import { RELATION_TYPES, TOPIC_STATUSES, type OntologyRecord, type ReadingLink, type RelationType, type StudyQuestion, type StudySet, type TopicStatus } from "../core/types.ts";
-import { MAX_QUESTION_TOPICS } from "../core/limits.ts";
 
 const LAYOUT_KEY = "darshan_kgraph_view_layout";
 const RENDERER_KEY = "darshan_kgraph_view_renderer";
@@ -53,8 +52,6 @@ export function initGraphSection(doc: Document): void {
   // --- state ---
   let record: OntologyRecord | null = null;
   let study: StudySet | null = null;
-  /** Topics picked in the Topics tab for Suggest questions. */
-  const picked = new Set<string>();
   let problem = "";
   let view: ViewKind = "ontology";
   const filters: Filters = defaultFilters();
@@ -353,17 +350,6 @@ export function initGraphSection(doc: Document): void {
     for (const id of sortNodes(visibleIds.map((x) => byId.get(x)!).filter(Boolean)).map((t) => t.id)) {
       const t = byId.get(id)!;
       const li = el("li", "kg-topic-row");
-      const pick = el("input");
-      pick.type = "checkbox";
-      pick.className = "kg-pick";
-      pick.checked = picked.has(id);
-      pick.setAttribute("aria-label", `Pick ${t.label} for Suggest questions`);
-      pick.addEventListener("change", () => {
-        if (pick.checked) picked.add(id);
-        else picked.delete(id);
-        renderStudyControls();
-      });
-      li.append(pick);
       const b = el("button", "kg-topic-btn", t.label);
       b.type = "button";
       b.setAttribute("aria-pressed", String(id === selectedId));
@@ -378,7 +364,6 @@ export function initGraphSection(doc: Document): void {
       li.append(b);
       list.append(li);
     }
-    topics.append(el("p", "field-hint", "Tick topics to pick them for Suggest questions."));
     topics.append(visibleIds.length ? list : el("p", "field-hint", "No topics in this view."));
 
     glossary.replaceChildren();
@@ -431,29 +416,15 @@ export function initGraphSection(doc: Document): void {
     return wrap;
   }
 
-  function studyTargets(): string[] | string {
-    const pickedNow = [...picked].filter((id) => record?.topics.some((t) => t.id === id));
-    const ids = pickedNow.length ? pickedNow : selectedId ? [selectedId] : [];
-    if (ids.length === 0) return "Pick topics in the Topics tab, or select one in the graph, then press Suggest questions.";
-    if (ids.length > MAX_QUESTION_TOPICS) return `Pick at most ${MAX_QUESTION_TOPICS} topics for study questions.`;
-    return ids;
-  }
-
   function renderStudyControls() {
     const run = optionsBus.lastRun();
     const busy = run !== null && ["ontology", "path", "questions"].includes(run.phase);
     questionsBtn.disabled = busy || !record;
-    questionsBtn.textContent = picked.size ? `Suggest questions (${picked.size})` : "Suggest questions";
   }
 
   async function startStudy() {
-    const targets = studyTargets();
-    if (typeof targets === "string") {
-      noticeText.textContent = targets;
-      return;
-    }
     noticeText.textContent = "Starting…";
-    await optionsBus.runStudy("questions", { topicIds: targets });
+    await optionsBus.runStudy("questions", {});
   }
 
   // --- loading the active session ---
@@ -509,7 +480,6 @@ export function initGraphSection(doc: Document): void {
     selectedId = null;
     anchorId = null;
     cursorId = null;
-    picked.clear();
     zoomIndex = ZOOM_STEPS.indexOf(1);
     void load();
   }

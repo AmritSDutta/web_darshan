@@ -1,6 +1,7 @@
 // Node centralities of one ontology, and the ranking of topics worth probing with deeper questions.
 // Pure: no chrome, DOM, provider or engine imports. The graph is treated as undirected and unweighted;
 // relations and learning path steps both count as edges, repeated links between two topics count once.
+import { MAX_QUESTION_TOPICS, QUESTION_TOPIC_SHARE } from "./limits.ts";
 import type { OntologyRecord } from "./types.ts";
 
 export interface TopicCentrality {
@@ -73,17 +74,6 @@ export function computeCentralities(record: Pick<OntologyRecord, "topics" | "rel
   return ids.map((id, i) => ({ id, degree: adjacency[i].size, closeness: closeness[i], betweenness: round6(betweenness[i] / 2) }));
 }
 
-export type ProbeAngle = "bridge" | "core" | "hub";
-
-export interface ProbeTopic {
-  id: string;
-  label: string;
-  probeScore: number;
-  probeAngle: ProbeAngle;
-  /** A starting point for the question, not a finished one. */
-  question: string;
-}
-
 export const PROBE_WEIGHTS = { betweenness: 0.45, closeness: 0.35, degree: 0.2 } as const;
 
 /** Min-max scaling to 0..1; a metric that is the same everywhere becomes 0. */
@@ -96,35 +86,63 @@ function scale(values: number[]): number[] {
 
 /**
  * The balanced, bridge-first score of each topic: 0.45 * betweenness + 0.35 * closeness + 0.2 * degree, each
- * min-max scaled over the given topics. The angle is the weighted part that contributes most: a bridge between
- * clusters, a core of the design, or a hub. Results keep the order of the input.
+ * min-max scaled over the given topics. Results keep the order of the input.
  */
-export function probeScores(centralities: TopicCentrality[]): { score: number; angle: ProbeAngle }[] {
+export function probeScores(centralities: TopicCentrality[]): number[] {
   const bet = scale(centralities.map((c) => c.betweenness));
   const clo = scale(centralities.map((c) => c.closeness));
   const deg = scale(centralities.map((c) => c.degree));
-  return centralities.map((_, i) => {
-    const b = PROBE_WEIGHTS.betweenness * bet[i];
-    const c = PROBE_WEIGHTS.closeness * clo[i];
-    const d = PROBE_WEIGHTS.degree * deg[i];
-    return { score: Number((b + c + d).toFixed(4)), angle: b >= c && b >= d ? "bridge" : c >= d ? "core" : "hub" };
-  });
+  return centralities.map((_, i) => Number((PROBE_WEIGHTS.betweenness * bet[i] + PROBE_WEIGHTS.closeness * clo[i] + PROBE_WEIGHTS.degree * deg[i]).toFixed(4)));
 }
 
-/** Ranks topics by their probe score, highest first. Ties keep the order of the record. */
-export function rankProbeTopics(record: Pick<OntologyRecord, "topics" | "relations" | "path">, limit = 3): ProbeTopic[] {
-  const scores = probeScores(computeCentralities(record));
-  return record.topics
-    .map((t, i) => {
-      const { score, angle } = scores[i];
-      const question =
-        angle === "bridge"
-          ? `How does "${t.label}" link different parts of this topic, and what changes at that boundary?`
-          : angle === "core"
-            ? `Why is "${t.label}" central here, and what do the other topics assume about it?`
-            : `What concrete cases, variants or edge cases attach to "${t.label}"?`;
-      return { id: t.id, label: t.label, probeScore: score, probeAngle: angle, question };
-    })
-    .sort((a, b) => b.probeScore - a.probeScore)
-    .slice(0, limit);
+/** The four properties written to a :Term node of the mirror, under the same names. */
+export interface TopicMetrics {
+  id: string;
+  cDegree: number;
+  cCloseness: number;
+  cBetweenness: number;
+  cProbeScore: number;
+}
+
+type Graph = Pick<OntologyRecord, "topics" | "relations" | "path">;
+
+/** All topics of the record with their four properties, in record order. */
+export function topicMetrics(record: Graph): TopicMetrics[] {
+  const centralities = computeCentralities(record);
+  const scores = probeScores(centralities);
+  return centralities.map((c, i) => ({ id: c.id, cDegree: c.degree, cCloseness: c.closeness, cBetweenness: c.betweenness, cProbeScore: scores[i] }));
+}
+
+/**
+ * The topics Suggest questions writes for: the top share of topics by cProbeScore (rounded up), at most
+ * MAX_QUESTION_TOPICS, highest first. Ties keep the order of the record.
+ */
+export function selectProbeTopics(record: Graph, limit = MAX_QUESTION_TOPICS, share = QUESTION_TOPIC_SHARE): TopicMetrics[] {
+  const count = Math.min(limit, Math.ceil(share * record.topics.length));
+  return topicMetrics(record)
+    .map((m, i) => ({ m, i }))
+    .sort((a, b) => b.m.cProbeScore - a.m.cProbeScore || a.i - b.i)
+    .slice(0, count)
+    .map((x) => x.m);
+}
+
+/**
+ * How much a topic matters for ordering lists, higher first: its own cProbeScore. An unknown unknown is joined
+ * to one covered topic and has no standing of its own, so it takes the best score among the covered topics it
+ * is joined to (its own score when it is joined to none).
+ */
+export function topicPriorities(record: Graph): Map<string, number> {
+  const score = new Map(topicMetrics(record).map((m) => [m.id, m.cProbeScore]));
+  const status = new Map(record.topics.map((t) => [t.id, t.status]));
+  const priority = new Map(score);
+  const edges = [...record.relations.map((r) => [r.from, r.to] as const), ...(record.path?.steps ?? []).map((s) => [s.from, s.to] as const)];
+  const best = new Map<string, number>();
+  for (const [a, b] of edges) {
+    for (const [uu, other] of [[a, b], [b, a]] as const) {
+      if (status.get(uu) !== "unknown_unknown" || status.get(other) !== "covered") continue;
+      best.set(uu, Math.max(best.get(uu) ?? 0, score.get(other) ?? 0));
+    }
+  }
+  for (const [id, v] of best) priority.set(id, v);
+  return priority;
 }

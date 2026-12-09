@@ -163,6 +163,27 @@ const run = (rt, record, opts = {}) => runPathStep({ record, runtime: rt, prompt
   console.log("  PASS: unknown unknowns: new only, one-sentence why, at most 3, joined to a covered topic, no extra call.");
 }
 
+// 6b. Unknown unknowns survive by the score of the covered topic they join, and list that way.
+{
+  const rec = () => ({
+    version: 1, sessionId: "s1", mainTopic: "hub", createdAt: 1, updatedAt: 2,
+    topics: ["Hub", "Left", "Middle", "Bridge", "Leaf"].map((l) => topic(l)),
+    relations: [["hub", "left"], ["hub", "middle"], ["hub", "bridge"], ["bridge", "leaf"]].map(([from, to]) => ({ id: `${from}|RELATED_TO|${to}`, from, to, type: "RELATED_TO", origin: "session", evidence: "e" })),
+  });
+  const uu = (label) => ({ label, definition: `${label} def`, status: "unknown_unknown", why: `Because ${label}.` });
+  const rt = scripted({
+    statuses: [{ topic: "Hub", status: "covered" }, { topic: "Leaf", status: "covered" }],
+    newTopics: [uu("Low One"), uu("High One"), uu("High Two"), uu("High Three")],
+    steps: [{ from: "Leaf", to: "Low One" }, { from: "Hub", to: "High One" }, { from: "Hub", to: "High Two" }, { from: "Hub", to: "High Three" }],
+  });
+  const r = await run(rt, rec());
+  assert.deepEqual(r.record.topics.filter((t) => t.status === "unknown_unknown").map((t) => t.id), ["high-one", "high-two", "high-three"], "the candidate joined to a low-scoring topic was first in the proposal and is the one dropped over the cap");
+
+  const listed = { ...rec(), topics: [...rec().topics.map((t) => (t.id === "hub" || t.id === "leaf" ? { ...t, status: "covered" } : t)), { ...topic("Low One", "general", { status: "unknown_unknown", why: "w" }) }, { ...topic("High One", "general", { status: "unknown_unknown", why: "w" }) }], path: { steps: [{ from: "leaf", to: "low-one" }, { from: "hub", to: "high-one" }], generatedAt: 1, readsChat: false } };
+  assert.match(summarizeOntology(listed), /Unknown unknowns: High One, Low One\n/, "listed by the score of the covered topic each one joins");
+  console.log("  PASS: unknown unknowns survive and list by the score of the covered topic they join.");
+}
+
 // 7. Cohesion gate: decision model keeps cohesive ones, drops tangential or unsure ones with their steps, never fails the run.
 {
   const proposal = {
@@ -249,6 +270,7 @@ const run = (rt, record, opts = {}) => runPathStep({ record, runtime: rt, prompt
   const statuses = { a: "covered", b: "missed_prior", c: "cover_next", d: "unknown_unknown", e: "covered", f: undefined };
   const steps = [{ from: "b", to: "a" }, { from: "d", to: "a" }, { from: "a", to: "c" }, { from: "e", to: "c" }, { from: "f", to: "e" }];
   const first = orderPath(steps, (id) => statuses[id]);
+  assert.deepEqual(orderPath([], (id) => statuses[id], ["a", "e"], (id) => (id === "e" ? 1 : 0)).nodes, ["e", "a"], "within a status, the higher weight comes first");
   assert.deepEqual(first.nodes, ["b", "d", "a", "f", "e", "c"], "ready ties: missed_prior, unknown_unknown, covered, cover_next, then no status; then id");
   for (let k = 0; k < 20; k++) {
     const shuffled = [...steps].sort(() => Math.random() - 0.5);

@@ -1,6 +1,6 @@
 import { RELATION_TYPES, type OntologyRecord, type RelationType } from "../core/types.ts";
 import { wellFormed } from "../core/text.ts";
-import { computeCentralities, probeScores } from "../core/centrality.ts";
+import { topicMetrics } from "../core/centrality.ts";
 
 /** Relationship names come from this fixed map, never from data. */
 export const REL_NAME: Record<RelationType | "LEADS_TO", string> = {
@@ -61,11 +61,9 @@ export function seedStatements(record: OntologyRecord, title: string): Statement
   }
   // Last step: centralities over the topics and their relations and path steps, written back as node properties.
   if (record.topics.length) {
-    const centralities = computeCentralities(record);
-    const scores = probeScores(centralities);
     out.push({
       query: "UNWIND $rows AS row MATCH (t:Term {id: row.id}) SET t.cDegree = row.cDegree, t.cCloseness = row.cCloseness, t.cBetweenness = row.cBetweenness, t.cProbeScore = row.cProbeScore",
-      params: { rows: centralities.map((c, i) => ({ id: c.id, cDegree: c.degree, cCloseness: c.closeness, cBetweenness: c.betweenness, cProbeScore: scores[i].score })) },
+      params: { rows: topicMetrics(record) },
     });
   }
   return out;

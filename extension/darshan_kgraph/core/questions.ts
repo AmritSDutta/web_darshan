@@ -1,5 +1,6 @@
 import { KgraphStepError } from "./errors.ts";
 import { extractJson } from "./json.ts";
+import { selectProbeTopics, topicMetrics } from "./centrality.ts";
 import { MAX_HINT_CHARS, MAX_LINKS_PER_TOPIC, MAX_QUESTION_CHARS, MAX_QUESTION_TOPICS, MAX_QUESTIONS_PER_TOPIC } from "./limits.ts";
 import type { KgraphRuntime } from "./runtime.ts";
 import { clip, fold, topicId } from "./text.ts";
@@ -9,9 +10,9 @@ import { UsageTracker, type StepUsage } from "./usage.ts";
 
 export interface QuestionsInput {
   record: OntologyRecord;
-  /** Selected topics (1 to MAX_QUESTION_TOPICS). */
-  topicIds: string[];
-  /** The study set saved for this session, if any. Questions for other topics are kept. */
+  /** Topics to write for (1 to MAX_QUESTION_TOPICS). Absent: the top share of topics by cProbeScore, and the whole study set is replaced. */
+  topicIds?: string[];
+  /** The study set saved for this session, if any. After a run on given topics, questions for other topics are kept. */
   existing: StudySet | null;
   runtime: KgraphRuntime;
   prompts: { questions: string };
@@ -22,6 +23,8 @@ export interface QuestionsInput {
 
 export interface QuestionsResult {
   study: StudySet;
+  /** The topics questions were asked for. */
+  topicIds: string[];
   usage: StepUsage;
   notes: string[];
 }
@@ -95,8 +98,10 @@ export function verifyLinks(topicIdValue: string, hits: { title?: unknown; url?:
 }
 
 export async function runQuestionsStep({ record, topicIds, existing, runtime, prompts, signal, withLinks = false }: QuestionsInput): Promise<QuestionsResult> {
-  const chosen = record.topics.filter((t) => topicIds.includes(t.id));
-  if (chosen.length === 0) throw new KgraphStepError("Select at least one topic for study questions.");
+  const metrics = new Map(topicMetrics(record).map((m) => [m.id, m]));
+  const auto = topicIds === undefined;
+  const chosen = auto ? selectProbeTopics(record).map((m) => record.topics.find((t) => t.id === m.id)!) : record.topics.filter((t) => topicIds.includes(t.id));
+  if (chosen.length === 0) throw new KgraphStepError(auto ? "There are no topics to write study questions for." : "Select at least one topic for study questions.");
   if (chosen.length > MAX_QUESTION_TOPICS) throw new KgraphStepError(`Select at most ${MAX_QUESTION_TOPICS} topics for study questions.`);
   signal.throwIfAborted();
 
@@ -108,7 +113,10 @@ export async function runQuestionsStep({ record, topicIds, existing, runtime, pr
   // Questions first. The model gets no web page text; it decides which topics need reading, and only those
   // are searched afterwards, so a run that fails at the model step costs no search calls.
   const prompt = `Selected topics (TOON):\n${encodeToon({
-    topics: chosen.map((t) => ({ label: t.label, status: t.status ?? null, definition: t.definition })),
+    topics: chosen.map((t) => {
+      const m = metrics.get(t.id)!;
+      return { label: t.label, status: t.status ?? null, definition: t.definition, cDegree: m.cDegree, cCloseness: m.cCloseness, cBetweenness: m.cBetweenness, cProbeScore: m.cProbeScore };
+    }),
     related,
   })}`;
 
@@ -139,11 +147,12 @@ export async function runQuestionsStep({ record, topicIds, existing, runtime, pr
     }
   }
 
-  // Questions and links for the selected topics are replaced; those for other topics stay.
-  const kept = (existing?.questions ?? []).filter((q) => !selected.has(q.topicId) && byId.has(q.topicId));
-  const keptLinks = (existing?.links ?? []).filter((l) => (!withLinks || !selected.has(l.topicId)) && byId.has(l.topicId));
+  // Given topics: their questions and links are replaced and those for other topics stay. Automatic: the choice
+  // follows the record, so the whole set of questions is replaced; links stay unless new ones were searched.
+  const kept = auto ? [] : (existing?.questions ?? []).filter((q) => !selected.has(q.topicId) && byId.has(q.topicId));
+  const keptLinks = (existing?.links ?? []).filter((l) => (!withLinks || !(auto || selected.has(l.topicId))) && byId.has(l.topicId));
   const study: StudySet = { version: 1, sessionId: record.sessionId, generatedAt: runtime.now(), questions: [...kept, ...questions], links: [...keptLinks, ...links] };
-  return { study, usage: usage.snapshot(), notes };
+  return { study, topicIds: [...selected], usage: usage.snapshot(), notes };
 }
 
 /** Checks a stored study set. Returns null when it is not valid. */

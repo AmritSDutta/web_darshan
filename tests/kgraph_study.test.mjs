@@ -63,7 +63,7 @@ const signal = () => new AbortController().signal;
   assert.equal(atoms[0].answerHint, "Think of protons, neutrons, electrons.");
   assert.ok(r.study.questions.some((q) => q.question === "Old glucose question"), "questions of other topics are kept");
   assert.ok(!r.study.questions.some((q) => q.question === "Old atoms question"), "questions of the selected topics are replaced");
-  assert.match(rt.calls[0].prompt, /topics\[1\]\{label,status,definition\}:\n  Atoms,missed_prior/, "model input is TOON with the status");
+  assert.match(rt.calls[0].prompt, /topics\[1\]\{label,status,definition,cDegree,cCloseness,cBetweenness,cProbeScore\}:\n  Atoms,missed_prior,Atoms def,0,0,0,0/, "model input is TOON with the status");
   assert.equal(r.study.links.length, 0, "reading links are off by default");
   assert.equal(rt.calls.length, 1);
 
@@ -99,6 +99,26 @@ const signal = () => new AbortController().signal;
   assert.equal(validateStudySet({ ...existing, sessionId: "other" }, "s1"), null);
   assert.equal(validateStudySet({ ...existing, links: [{ topicId: "a", title: "t", url: "http://x" }] }, "s1").links.length, 0, "stored non-https links are dropped");
   console.log("  PASS: Suggest questions checks questions and links, replaces only the selected topics.");
+}
+
+// 3b. No topics given: the top share by cProbeScore, with the four properties in the prompt.
+{
+  const rec = {
+    version: 1, sessionId: "s1", mainTopic: "hub", createdAt: 1, updatedAt: 2,
+    topics: ["Hub", "Left", "Middle", "Bridge", "Leaf"].map((l) => topic(l)),
+    relations: [["hub", "left"], ["hub", "middle"], ["hub", "bridge"], ["bridge", "leaf"]].map(([from, to]) => ({ id: `${from}|RELATED_TO|${to}`, from, to, type: "RELATED_TO", origin: "session", evidence: "e" })),
+  };
+  const rt = scripted({ questions: [{ topic: "Hub", question: "Why is the hub central?" }, { topic: "Leaf", question: "Not asked for." }] });
+  const existing = { version: 1, sessionId: "s1", generatedAt: 1, questions: [{ topicId: "left", question: "Old question" }], links: [] };
+  const r = await runQuestionsStep({ record: rec, existing, runtime: rt, prompts: PROMPTS, signal: signal() });
+  assert.equal(r.topicIds.length, 4, "the top 80% of 5 topics, rounded up");
+  const sent = rt.calls[0].prompt;
+  assert.match(sent, /^Selected topics \(TOON\):\ntopics\[4\]\{label,status,definition,cDegree,cCloseness,cBetweenness,cProbeScore\}:/);
+  assert.match(sent, /Hub,null,Hub def,3,/, "the hub row carries its properties");
+  assert.match(PROMPTS.questions, /cProbeScore/, "the prompt tells the model how to use the properties");
+  assert.deepEqual(r.study.questions.map((q) => q.topicId), ["hub"], "an automatic run replaces the whole set, and only chosen topics keep questions");
+  await assert.rejects(runQuestionsStep({ record: { ...rec, topics: [], relations: [] }, existing: null, runtime: rt, prompts: PROMPTS, signal: signal() }), /no topics/);
+  console.log("  PASS: Suggest questions picks topics by cProbeScore and sends their properties.");
 }
 
 // 4. Search from the existing Web search settings.

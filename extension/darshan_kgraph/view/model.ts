@@ -2,6 +2,7 @@ import { fold } from "../core/text.ts";
 import { RELATION_TYPES, TOPIC_STATUSES, type OntologyRecord, type Origin } from "../core/types.ts";
 import { STATUS_INFO } from "./styles.ts";
 import { orderPath } from "../core/order.ts";
+import { topicPriorities } from "../core/centrality.ts";
 import type { Filters, GEdge, GNode, GraphModel, ViewKind } from "./types.ts";
 
 export function defaultFilters(): Filters {
@@ -112,12 +113,13 @@ export function topicDetails(record: OntologyRecord, id: string): TopicDetails |
  * The 1..N position of each topic on the learning path, computed from the saved steps and statuses (so saved
  * records need no migration). 1 is the suggested start and N the suggested end; for every step, from < to.
  * Every topic with a status is numbered, since the Learning path view shows them all; one that no step uses
- * is placed by the status and topic id tie-break.
+ * is placed by the status tie-break, then by priority (cProbeScore; an unknown unknown takes the best score of the covered topic it joins), then by topic id.
  */
 export function pathNumbers(record: OntologyRecord): Map<string, number> {
   const status = new Map(record.topics.map((t) => [t.id, t.status]));
   const shown = record.topics.filter((t) => t.status !== undefined).map((t) => t.id);
-  const order = orderPath(record.path?.steps ?? [], (id) => status.get(id), shown);
+  const priority = topicPriorities(record);
+  const order = orderPath(record.path?.steps ?? [], (id) => status.get(id), shown, (id) => priority.get(id) ?? 0);
   return new Map((order?.nodes ?? []).map((id, i) => [id, i + 1]));
 }
 

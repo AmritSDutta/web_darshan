@@ -26,7 +26,7 @@ The candidates arrive in the model's learning path JSON under `newTopics`, next 
 `applyPathProposal(raw, record, now, readsChat)` runs before anything is saved. For unknown unknowns it enforces, in order:
 
 1. **New only.** The id (folded label → kebab case, `topicId`) must not already be in the ontology and must not repeat within the proposal. A topic already in view is not a blind spot.
-2. **A run cap.** At most `MAX_UNKNOWN_UNKNOWNS = 3` per run; extras are dropped.
+2. **A run cap, by alliance.** At most `MAX_UNKNOWN_UNKNOWNS = 3` per run. Candidates are ranked by the `cProbeScore` of the covered topic each one joins (the best one, if it joins several), computed on the record as it was before the run, and the highest are kept. Equal scores keep the model's order. A candidate that joins no covered topic ranks last.
 3. **A "why".** A candidate without a why is refused. The why is clipped to `MAX_WHY_CHARS = 240`.
 4. **A join to a covered topic.** When steps are applied, `badUnknown` drops any step where the unknown-unknown end is not joined to a topic that (a) already existed in the record and (b) has status `covered`. So it cannot be linked to another new topic, and the labelled topic must be a real covered topic.
 5. **Used by a step.** After steps are kept, a new topic stays only when a step references it; an unjoined unknown unknown is deleted and counted in `droppedUnknowns`.
@@ -64,7 +64,7 @@ It is always `origin: "general"` and `onPath: true` (the learning path added it)
 
 ## Ordering and numbering
 
-`orderPath` (`core/order.ts`) ranks statuses `missed_prior < unknown_unknown < covered < cover_next < none`, then by topic id. So within the Learning path view an unknown unknown sorts after a missed prior and before a covered topic, and its `Step k of N` number follows that order. The number is computed from the whole saved path, so filters never renumber it.
+`orderPath` (`core/order.ts`) ranks statuses `missed_prior < unknown_unknown < covered < cover_next < none`, then by priority (a topic's `cProbeScore`; for an unknown unknown, the best score of the covered topic it joins), then by topic id. The summary lists unknown unknowns in the same priority order. So within the Learning path view an unknown unknown sorts after a missed prior and before a covered topic, and its `Step k of N` number follows that order. The number is computed from the whole saved path, so filters never renumber it.
 
 ## How they are drawn
 
@@ -80,7 +80,7 @@ In the Graph tab the node is a rounded square (general knowledge) with a dashed 
 ## In Details and Suggest questions
 
 - **Details** shows the why under the heading "Why you might not notice it" (`kg-why`), because `topicDetails` copies `why` from the record.
-- **Suggest questions** on an unknown unknown writes a short diagnostic question, so the learner can check whether it really is a blind spot.
+- **Suggest questions** chooses topics by their `cProbeScore`. An unknown unknown has a low score of its own, so it is asked about only when it is chosen. Its question is a short diagnostic, so the learner can check whether it really is a blind spot.
 
 ## Continue
 

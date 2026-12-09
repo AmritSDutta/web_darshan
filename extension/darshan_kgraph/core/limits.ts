@@ -15,6 +15,8 @@ export const MAX_DETAILS_PER_TOPIC = 3;
 export const MAX_DETAIL_CHARS = 240;
 /** Suggest questions: topics per call, questions per topic, characters, links per topic. */
 export const MAX_QUESTION_TOPICS = 8;
+/** Suggest questions picks the top share of topics by probe score (rounded up), at most MAX_QUESTION_TOPICS. */
+export const QUESTION_TOPIC_SHARE = 0.8;
 export const MAX_QUESTIONS_PER_TOPIC = 3;
 export const MAX_QUESTION_CHARS = 300;
 export const MAX_HINT_CHARS = 300;
