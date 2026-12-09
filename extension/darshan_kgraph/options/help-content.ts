@@ -18,7 +18,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     id: "start",
     title: "Getting started",
     steps: [
-      "Click the WebMCP Darshan icon in the Chrome toolbar to open the side panel next to the page.",
+      "Click the Web Darshan icon in the Chrome toolbar to open the side panel next to the page.",
       "Click the gear (⚙) in the side panel to open this page, then open the Settings tab.",
       "Pick an AI provider on the Language model tab, paste its API key, and click Save.",
       "Click ⚡ Test Connection. A green result means the key works.",

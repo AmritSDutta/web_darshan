@@ -1,9 +1,9 @@
 {
   "name": "webmcp-darshan",
-  "version": "3.0.1",
+  "version": "3.0.2",
   "private": true,
   "license": "UNLICENSED",
-  "description": "WebMCP Darshan - Local WebMCP inspector with multi-provider text agents, page reading, web search, and decision models",
+  "description": "Web Darshan - Local WebMCP inspector with multi-provider text agents, page reading, web search, and decision models",
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js",

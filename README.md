@@ -1,9 +1,9 @@
-# WebMCP Darshan
+# Web Darshan
 
-WebMCP Darshan (visibly known as **Web Darshan**) is a local Chrome extension for discovering and running `document.modelContext` tools on the active page. It can execute tools manually and drive them through text models.
+Web Darshan is a local Chrome extension for discovering and running `document.modelContext` tools on the active page. It can execute tools manually and drive them through text models.
 
 > [!WARNING]
-> **Sensitive sites.** Do not use WebMCP Darshan on sensitive sites, such as online banking, payment, brokerage or other financial sites, or sensitive government, federal or sovereign sites (for example tax, identity, health-record, defence or classified portals). Content from a page you use it on can be sent to the AI and web services you selected. On such sites, close the side panel or press Pause for the tab.
+> **Sensitive sites.** Do not use Web Darshan on sensitive sites, such as online banking, payment, brokerage or other financial sites, or sensitive government, federal or sovereign sites (for example tax, identity, health-record, defence or classified portals). Content from a page you use it on can be sent to the AI and web services you selected. On such sites, close the side panel or press Pause for the tab.
 
 New to the extension? Read the [User Manual](UserManual.md), a plain-language guide for everyone. The options page also has a searchable **Help** tab.
 
@@ -175,7 +175,7 @@ The extension can read and act on every page, so it is worth knowing what it doe
 - **Tool calls made by the model.** A tool the page marks as read-only runs immediately provided the target frame independently verifies its genuine annotations; any other tool waits in the side panel with its origin, name, and full scrollable arguments until you allow or decline it. **Always allow from this origin** covers that origin until you switch tabs, and origin freshness is verified in real time. To turn the prompts off, untick **Ask before running tools that can change the page** in Settings. Running a tool by hand with **Execute Tool** never prompts.
 - **Where tools come from.** By default only tools from the page's own origin are listed. Tools in iframes on other origins appear after you tick **Include tools from other origins**, and that choice is remembered. Cross-origin executions are refused unless this toggle is on.
 - **Permissions.** HTTPS and loopback host access, `scripting` and `webNavigation` are what make discovery work in any frame of any HTTPS or loopback page and drive the toolbar badge. The extension does not ask for access to your browsing history.
-- **Sensitive sites.** Do not use WebMCP Darshan on sensitive sites, such as online banking, payment, brokerage or other financial sites, or sensitive government, federal or sovereign sites (for example tax, identity, health-record, defence or classified portals). Content from a page you use it on can be sent to the AI and web services you selected. On such sites, close the side panel or press Pause for the tab.
+- **Sensitive sites.** Do not use Web Darshan on sensitive sites, such as online banking, payment, brokerage or other financial sites, or sensitive government, federal or sovereign sites (for example tax, identity, health-record, defence or classified portals). Content from a page you use it on can be sent to the AI and web services you selected. On such sites, close the side panel or press Pause for the tab.
 - **Keys.** Encrypted at rest using AES-GCM-256 via the Web Cryptography API with a non-extractable master key in IndexedDB before storing in `chrome.storage.local`, and sent only to the endpoint configured for their provider.
 
 Tool annotations are written by the page. The prompt protects you from injected content on an honest site. A page that mislabels a tool can still change its own content, which it can do with or without this extension. The full findings matrix, including the accepted risks, is on the [Security & Trust Model](/docs/security) documentation page and asserted by `tests/security_remediation.test.mjs`.
@@ -280,7 +280,7 @@ package.json   npm scripts and project metadata
 
 ## License, terms and privacy
 
-WebMCP Darshan is proprietary software, licensed for personal use only. See [`LICENSE`](LICENSE), the [Terms of Service](extension/terms.html), and the [Privacy Policy](extension/privacy.html) (full public copies in [`TERMS.md`](TERMS.md) and [`PRIVACY.md`](PRIVACY.md)). Bundled open-source packages are listed in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). Questions and licensing requests: <https://github.com/AmritSDutta/webmcp_darshan/issues>.
+Web Darshan is proprietary software, licensed for personal use only. See [`LICENSE`](LICENSE), the [Terms of Service](extension/terms.html), and the [Privacy Policy](extension/privacy.html) (full public copies in [`TERMS.md`](TERMS.md) and [`PRIVACY.md`](PRIVACY.md)). Bundled open-source packages are listed in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). Questions and licensing requests: <https://github.com/AmritSDutta/webmcp_darshan/issues>.
 
 ## Project background
 

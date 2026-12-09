@@ -6,16 +6,16 @@ This file is the public copy of [`extension/terms.html`](extension/terms.html), 
 
 ## In short
 
-- WebMCP Darshan has no servers. The Maintainer receives nothing you type, read or run. See the [Privacy Policy](PRIVACY.md).
+- Web Darshan has no servers. The Maintainer receives nothing you type, read or run. See the [Privacy Policy](PRIVACY.md).
 - Your prompts, page content and tool results go from your browser to the AI and web services that you choose, under your own accounts and keys.
 - AI output can be wrong, and the Extension can run tools that change web pages. You use it at your own risk and you answer for everything you approve.
-- **Sensitive sites.** Do not use WebMCP Darshan on sensitive sites, such as online banking, payment, brokerage or other financial sites, or sensitive government, federal or sovereign sites (for example tax, identity, health-record, defence or classified portals). Content from a page you use it on can be sent to the AI and web services you selected. On such sites, close the side panel or press Pause for the tab.
+- **Sensitive sites.** Do not use Web Darshan on sensitive sites, such as online banking, payment, brokerage or other financial sites, or sensitive government, federal or sovereign sites (for example tax, identity, health-record, defence or classified portals). Content from a page you use it on can be sent to the AI and web services you selected. On such sites, close the side panel or press Pause for the tab.
 - The Software is proprietary. It is licensed for your personal use only, not sold, and may not be copied, redistributed or repackaged.
 - By downloading, installing, loading unpacked, enabling or using it, you agree to these Terms. If you do not agree, do not use it, and remove it.
 
 ## 1. Definitions and acceptance
 
-- **The Software** or **the Extension** means WebMCP Darshan: the Chrome extension, its source code, documentation, assets and the local playground, in any form (a store install, a GitHub Release, a source checkout, or an unpacked folder).
+- **The Software** or **the Extension** means Web Darshan: the Chrome extension, its source code, documentation, assets and the local playground, in any form (a store install, a GitHub Release, a source checkout, or an unpacked folder).
 - **The Maintainer** means Amrit Shankar Dutta, who publishes the Software and is named in the `LICENSE` file.
 - **You** means the person or organisation that installs or uses the Software.
 - By downloading, installing, loading unpacked, enabling or using the Software, from any source, you agree to these Terms, to the [Privacy Policy](PRIVACY.md), and to the license in `LICENSE`. These Terms apply to every version of the Software, including older versions that remain available.
@@ -24,7 +24,7 @@ This file is the public copy of [`extension/terms.html`](extension/terms.html), 
 
 ## 2. Description
 
-WebMCP Darshan is a client-side Chrome extension that inspects, tests and runs WebMCP (`document.modelContext`) tools exposed by web pages, reads pages, searches the web, looks up words, calculates, highlights page text, and talks to AI models you configure. It includes no hosting, no server infrastructure and no AI quota.
+Web Darshan is a client-side Chrome extension that inspects, tests and runs WebMCP (`document.modelContext`) tools exposed by web pages, reads pages, searches the web, looks up words, calculates, highlights page text, and talks to AI models you configure. It includes no hosting, no server infrastructure and no AI quota.
 
 ## 3. License and status
 
@@ -58,7 +58,7 @@ You act on your own behalf and at your own risk. Using the Software creates no a
 
 - **Keys and charges.** You bring your own API keys. You are solely responsible for every charge, token, quota, suspension or rate limit on your provider accounts, including those caused by loops, errors or another person using a key. Set spending limits with each provider, keep keys secret, and remove a key that you think is exposed.
 - **Your device.** Keys are encrypted at rest with AES-GCM-256 using a non-extractable key in your browser, but that protection depends on your operating system and browser profile. Do not store keys on shared, public or untrusted devices.
-- **Sensitive sites.** Do not use WebMCP Darshan on sensitive sites, such as online banking, payment, brokerage or other financial sites, or sensitive government, federal or sovereign sites (for example tax, identity, health-record, defence or classified portals). Content from a page you use it on can be sent to the AI and web services you selected. On such sites, close the side panel or press Pause for the tab. If you use it on such a site anyway, you do so entirely at your own risk.
+- **Sensitive sites.** Do not use Web Darshan on sensitive sites, such as online banking, payment, brokerage or other financial sites, or sensitive government, federal or sovereign sites (for example tax, identity, health-record, defence or classified portals). Content from a page you use it on can be sent to the AI and web services you selected. On such sites, close the side panel or press Pause for the tab. If you use it on such a site anyway, you do so entirely at your own risk.
 - **Content and law.** You are responsible for the content you process, for having the right to process it, for following the terms of every website and service you use with the Software (including the Chrome Web Store, Google, OpenAI and your search providers), and for following the laws that apply to you. Do not use the Software to break a law, a site's terms or another person's rights, or to harm anyone.
 - **Other people's personal data.** If you use the Software with personal data of other people, you decide why and how it is processed. You are solely responsible for every duty that applies to the person who decides that, including notice, consent, security and breach duties under the Digital Personal Data Protection Act, 2023 (India) and any other law that applies. The Maintainer does not process that data, is not your processor, and keeps no logs.
 
