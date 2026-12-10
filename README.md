@@ -22,8 +22,8 @@ From a saved chat it builds a small graph, and the relationships are what matter
 
 ## How it uses Relate
 
-- **Mode:** in memory for the side panel's query mirror, and a directory-backed store in the browser's origin-private file system (`opfs://darshan_kgraph_v1`) for the archive of deleted sessions. The engine offers no single-file mode.
-- **Why this mode:** the mirror is a disposable, read-only copy of the current session's ontology, rebuilt from the saved record, so memory is enough. The archive has to survive restarts and be exportable, so it lives in OPFS. Live sessions stay in IndexedDB because the OPFS store is locked as a whole and Relate has no transactions (see [RelateDB storage modes](#relatedb-storage-modes)).
+- **Mode:** the extension embeds [Relate](https://www.npmjs.com/package/@relate/relate-wasm), an openCypher graph engine compiled to WebAssembly, and uses two of its modes: **in memory** (`new RelateDb()`) in the side panel for a query mirror (`extension/darshan_kgraph/relate/mirror.ts`), and **a directory** in the browser's origin-private file system (`RelateDb.open("opfs://darshan_kgraph_v1")`, opened only in a dedicated worker, `extension/darshan_kgraph/archive/worker.ts`) for the archive of deleted sessions. The engine offers no single-file mode.
+- **Why this mode:** the mirror is a disposable, read-only copy of the current session's ontology, rebuilt from the saved record, so memory is enough. The archive has to survive restarts and be exportable, so it lives in OPFS. Live sessions stay in IndexedDB: the OPFS store is locked as a whole (only one tab, side panel or worker can hold it at a time), so the side panel saving a turn after every message and the options page writing during Update would wait on each other, and Relate has no transactions, which IndexedDB gives each write. The archive uses an `:ImportJournal` for its one multi-step write.
 - **What the graph models:** `(:Term)` nodes (topics, with status, origin and the centralities `cDegree`, `cCloseness`, `cBetweenness`, `cProbeScore`), typed relation edges between them, `[:LEADS_TO {step}]` path steps, and in the archive `(:Session)` nodes (title, root address, top words, the saved ontology) joined to their topics by `[:IN_SESSION]`.
 
 ## Setup and run
@@ -48,6 +48,17 @@ There is no database file in this repository. Everything is stored in your Chrom
 - **Query mirror:** memory only, never written to disk.
 
 The options page **Memory** tab shows the size of each store and can delete them.
+
+**Inspecting an exported `.cypher` archive locally.** Load a file downloaded from **Archive → Download** into a local Relate database and query it with the Relate CLI:
+
+```bat
+relate query --database my_graph.rl < darshan_kgraph_relatedb_2026-12-xx.cypher
+relate query "MATCH (s:Session) RETURN s.sessionId AS id, s.title AS title, s.topWords AS topWords;" --database my_graph.rl
+relate query "MATCH (a:Term)-[r]->(b:Term) RETURN a.label AS from, type(r) AS rel, b.label AS to LIMIT 50;" --database my_graph.rl
+relate query "MATCH (n:Term) RETURN n.id AS id, n.label AS label, n.status AS status, n.cDegree AS cDegree, n.cCloseness AS cCloseness, n.cBetweenness AS cBetweenness, n.cProbeScore AS cProbeScore ORDER BY n.cProbeScore DESC LIMIT 15;" --database my_graph.rl
+```
+
+*(If your `relate` CLI rejects leading `//` comment lines, strip them first on Windows with `findstr /v /b "//" darshan_kgraph_relatedb_2026-12-10.cypher | relate query --database my_graph.rl`.)*
 
 ## Features
 
@@ -292,30 +303,6 @@ After review, people install it from the store. For an update, raise `version` i
 ### Managed machines
 
 To roll the extension out across an organisation, pack it with **Pack extension** on `chrome://extensions`. Keep the `.pem` file it creates, because later versions must be packed with the same key. Host the `.crx` file with an update manifest, then deploy it with Chrome's `ExtensionInstallForcelist` policy. See [Distribute your extension](https://developer.chrome.com/docs/extensions/how-to/distribute) in Chrome's documentation.
-
-## RelateDB storage modes
-
-The extension embeds [Relate](https://www.npmjs.com/package/@relate/relate-wasm), an openCypher graph engine compiled to WebAssembly, and uses **two** of its storage modes:
-
-| Mode | How it runs | Where | What it holds |
-| --- | --- | --- | --- |
-| **In memory** | `new RelateDb()` | The side panel page (`extension/darshan_kgraph/relate/mirror.ts`) | A read-only query mirror of the current chat session's saved ontology. It is rebuilt from the saved record and is disposable. |
-| **As a directory** | `RelateDb.open("opfs://darshan_kgraph_v1")`, opened only in a dedicated worker (`extension/darshan_kgraph/archive/worker.ts`) | The browser's origin-private file system (OPFS) | The durable archive of deleted sessions. The engine creates a directory of slots, not a single file. |
-
-There is **no single-file mode**: the WebAssembly engine offers only `new RelateDb()` (in memory) and `opfs://<name>` (a directory-backed store in a dedicated worker). The saved conversation, its ontology and its settings stay in IndexedDB; Relate only powers the query mirror and the archive.
-
-**Why live sessions are not kept in OPFS.** The OPFS store is locked as a whole, not per session: the engine writes it through synchronous file handles, and only one context (one tab, side panel or worker) can hold it at a time. Unique session ids do not help, because every session lives in the same store. The side panel records a turn after every chat message while the options page reads and writes during Update, so the two would wait on each other (the archive client retries a locked store three times, two seconds apart). IndexedDB lets several pages write at once and gives each write a transaction, which the live store relies on. Relate has no transactions; the archive uses an `:ImportJournal` for its one multi-step write.
-
-**Inspecting an exported `.cypher` archive locally.** Load a file downloaded from **Archive → Download** into a local Relate database and query it with the Relate CLI:
-
-```bat
-relate query --database my_graph.rl < darshan_kgraph_relatedb_2026-12-xx.cypher
-relate query "MATCH (s:Session) RETURN s.sessionId AS id, s.title AS title, s.topWords AS topWords;" --database my_graph.rl
-relate query "MATCH (a:Term)-[r]->(b:Term) RETURN a.label AS from, type(r) AS rel, b.label AS to LIMIT 50;" --database my_graph.rl
-relate query "MATCH (n:Term) RETURN n.id AS id, n.label AS label, n.status AS status, n.cDegree AS cDegree, n.cCloseness AS cCloseness, n.cBetweenness AS cBetweenness, n.cProbeScore AS cProbeScore ORDER BY n.cProbeScore DESC LIMIT 15;" --database my_graph.rl
-```
-
-*(If your `relate` CLI rejects leading `//` comment lines, strip them first on Windows with `findstr /v /b "//" darshan_kgraph_relatedb_2026-12-10.cypher | relate query --database my_graph.rl`.)*
 
 ## Documentation
 
