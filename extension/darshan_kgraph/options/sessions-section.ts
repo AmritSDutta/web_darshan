@@ -320,6 +320,12 @@ export function initSessionsSection(doc: Document): void {
     renderRun();
     optionsBus.publishRun(state);
   });
+  // The Graph tab's session picker asks here, so this tab stays the one owner of the selection and its run lock.
+  optionsBus.setSelector(async (id) => {
+    if (busy() || id === selectedId || !sessions.some((s) => s.sessionId === id)) return false;
+    await select(id);
+    return true;
+  });
   optionsBus.setRunner((from) => run(from));
   optionsBus.setStudyRunner(async (kind, options) => {
     const id = selectedId;

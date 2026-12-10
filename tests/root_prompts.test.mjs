@@ -8,7 +8,8 @@ import { buildProfile, validateProfile } from "../extension/darshan_kgraph/core/
 import { createSessionStore } from "../extension/darshan_kgraph/store/session-store.ts";
 import { createTurnRecorder } from "../extension/darshan_kgraph/store/turn-recorder.ts";
 import { RunController } from "../extension/darshan_kgraph/options/run-controller.ts";
-import { groupSessions, sessionRow } from "../extension/darshan_kgraph/options/format.ts";
+import { createBus } from "../extension/darshan_kgraph/options/bus.ts";
+import { groupSessions, pickerChoices, sessionRow } from "../extension/darshan_kgraph/options/format.ts";
 import { withVisit, withoutTab, currentPageRoot, recordVisit, registerExtensionTab, readPageRoot } from "../extension/darshan_kgraph/page-root.ts";
 import { rankCandidates } from "../extension/darshan_kgraph/core/past-search.ts";
 import * as A from "../extension/darshan_kgraph/archive/store.ts";
@@ -133,6 +134,8 @@ const prof = (sessionId, rootAddress, words = ["photosynthesis"]) => ({ version:
   console.log("  PASS: archive keys, loads, prunes and imports by the pair; a match is kept as it is.");
 }
 
+const sessionsSrc = () => readFileSync("extension/darshan_kgraph/options/sessions-section.ts", "utf8");
+
 // 5. Past-session search and the Sessions tab.
 {
   const c = (sessionId, rootAddress) => ({ profile: prof(sessionId, rootAddress, ["a", "b"]), source: "live", loadRecord: async () => null });
@@ -144,6 +147,22 @@ const prof = (sessionId, rootAddress, words = ["photosynthesis"]) => ({ version:
   assert.deepEqual(g.here.map((s) => s.sessionId), ["1", "4"], "this site's sessions first, order kept");
   assert.deepEqual(g.others.map((s) => s.sessionId), ["2", "3"], "then all the others, including no root address");
   assert.deepEqual(groupSessions(sessions, ""), { here: null, others: sessions }, "no current site: one list");
+  // The Graph tab's picker: sessions with a graph, not the active one, with labels that name one session each.
+  const mk = (sessionId, title, updatedAt) => ({ sessionId, title, createdAt: 0, updatedAt, turnCount: 1 });
+  const all = [mk("a", "Atoms", 3), mk("b", "Atoms", 2), mk("c", "Cells", 1), mk("d", "No graph", 0), mk("e", "Atoms", 3)];
+  const choices = pickerChoices(all, new Set(["a", "b", "c", "e"]), "c", "en-US");
+  assert.deepEqual(choices.map((x) => x.id), ["a", "b", "e"], "only sessions with a graph, without the active one, order kept");
+  assert.equal(new Set(choices.map((x) => x.label)).size, 3, "every label is unique");
+  assert.ok(choices.every((x) => x.label.startsWith("Atoms")));
+  assert.deepEqual(pickerChoices(all, new Set(["c"]), "c"), [], "nothing else to switch to");
+  const bus = createBus();
+  assert.equal(await bus.select("a"), false, "no Sessions tab yet: refused");
+  bus.setSelector(async (id) => id === "a");
+  assert.deepEqual([await bus.select("a"), await bus.select("z")], [true, false], "the Sessions tab decides");
+  const optionsHtml = readFileSync("extension/options.html", "utf8");
+  assert.match(optionsHtml, /<input type="text" id="graphPicker"[^>]*list="graphPickerList"/);
+  assert.match(optionsHtml, /<datalist id="graphPickerList">/);
+  assert.match(sessionsSrc(), /optionsBus\.setSelector\(async \(id\) => \{\n    if \(busy\(\)/, "a run, gist or delete refuses the switch");
   assert.match(sessionRow({ sessionId: "1", title: "t", rootAddress: W, createdAt: 0, updatedAt: 0, turnCount: 1 }, false).meta, new RegExp(`^${W}, 1 turn`));
 
   let h = withVisit([], { tabId: 1, root: W, at: 1 });

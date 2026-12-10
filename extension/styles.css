@@ -1616,6 +1616,8 @@ body.options-body[data-active-tab] .container { padding: 12px 28px 24px; }
 
 .kg-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 0.25rem 1.5rem; }
 .kg-head h2 { margin: 0; font-size: 1.15rem; }
+.kg-head-main { display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem 0.75rem; min-width: 0; }
+.kg-picker { width: 11rem; padding: 4px 8px; font-size: 0.75rem; }
 .kg-usage { margin: 0; font-size: 0.74rem; color: var(--muted); }
 
 /* Toolbar: every group is a caption over one row of controls of the same height. */

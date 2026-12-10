@@ -17,6 +17,25 @@ export function sessionRow(summary: SessionSummary, ready: boolean, locale?: str
 }
 
 /**
+ * What the Graph tab's session picker offers: sessions that have a saved ontology, other than the active one, in
+ * the order given (newest first), each with a label that is unique in the list (a repeated title gets the date,
+ * then a number) so a label always names one session.
+ */
+export function pickerChoices(sessions: SessionSummary[], ready: ReadonlySet<string>, activeId: string | null, locale?: string): { id: string; label: string }[] {
+  const eligible = sessions.filter((s) => ready.has(s.sessionId) && s.sessionId !== activeId);
+  const titles = new Map<string, number>();
+  for (const s of eligible) titles.set(s.title || "(no title)", (titles.get(s.title || "(no title)") ?? 0) + 1);
+  const used = new Set<string>();
+  return eligible.map((s) => {
+    const title = s.title || "(no title)";
+    let label = (titles.get(title) ?? 0) > 1 ? `${title} (${new Date(s.updatedAt).toLocaleDateString(locale)})` : title;
+    for (let n = 2; used.has(label); n++) label = `${title} #${n}`;
+    used.add(label);
+    return { id: s.sessionId, label };
+  });
+}
+
+/**
  * The Sessions tab's groups: first the sessions saved on the page the user is on (same root address), then all
  * the others, including those with no root address. With no current root address there is one group.
  * Order inside each group is kept (newest first).

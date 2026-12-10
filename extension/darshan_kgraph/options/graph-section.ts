@@ -6,7 +6,7 @@ import { EDGE_STYLES, STATUS_INFO } from "../view/styles.ts";
 import type { Filters, GraphRenderer, Scene, ViewKind } from "../view/types.ts";
 import { nextTabIndex } from "./page-tabs.ts";
 import { optionsBus } from "./bus.ts";
-import { renderUsage, runStatusText } from "./format.ts";
+import { pickerChoices, renderUsage, runStatusText } from "./format.ts";
 import { createSessionStore, type SessionStore } from "../store/session-store.ts";
 import { topicsByProbeScore } from "../core/centrality.ts";
 import { RELATION_TYPES, TOPIC_STATUSES, type OntologyRecord, type ReadingLink, type RelationType, type StudyQuestion, type StudySet, type TopicStatus } from "../core/types.ts";
@@ -28,6 +28,8 @@ export function initGraphSection(doc: Document): void {
   const empty = must(doc, "graphEmpty");
   const card = must(doc, "graphCard");
   const titleEl = must(doc, "graphTitle");
+  const picker = must<HTMLInputElement>(doc, "graphPicker");
+  const pickerList = must(doc, "graphPickerList");
   const expandBtn = must<HTMLButtonElement>(doc, "graphExpandBtn");
   const frame = must(doc, "graphFrame");
   const usageEl = must(doc, "graphUsage");
@@ -430,9 +432,40 @@ export function initGraphSection(doc: Document): void {
     await optionsBus.runStudy("questions", {});
   }
 
+  // --- switching to another session that has a graph ---
+  let choices: { id: string; label: string }[] = [];
+  async function refreshPicker() {
+    try {
+      const store = await getStore();
+      const [sessions, ready] = await Promise.all([store.listSessions(), store.listOntologyReady()]);
+      choices = pickerChoices(sessions, ready, optionsBus.active());
+    } catch {
+      choices = [];
+    }
+    pickerList.replaceChildren(
+      ...choices.map((c) => {
+        const option = doc.createElement("option");
+        option.value = c.label; // plain text: titles come from the conversation
+        return option;
+      }),
+    );
+    picker.disabled = choices.length === 0;
+    picker.placeholder = choices.length ? "Switch session…" : "No other graphs yet";
+  }
+  // "change" fires when a suggestion is chosen or the typed text is committed, never on a partial title.
+  async function pick() {
+    const choice = choices.find((c) => c.label === picker.value);
+    if (!choice) return;
+    picker.value = "";
+    if (!(await optionsBus.select(choice.id))) picker.placeholder = "Wait for the current run";
+  }
+  picker.addEventListener("focus", () => void refreshPicker());
+  picker.addEventListener("change", () => void pick());
+
   // --- loading the active session ---
   async function load() {
     const id = optionsBus.active();
+    void refreshPicker();
     record = null;
     study = null;
     problem = "";
