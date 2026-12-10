@@ -2,6 +2,7 @@
 import { ARCHIVE_CHANNEL, announceArchiveChange, pageArchive } from "../archive/shared.ts";
 import { exportFileName, MAX_ARCHIVE_IMPORT_BYTES, type ImportOutcome } from "../archive/store.ts";
 import { nextTabIndex } from "./page-tabs.ts";
+import { confirmDialog } from "./confirm-dialog.ts";
 
 function must<T extends HTMLElement>(doc: Document, id: string): T {
   const node = doc.getElementById(id);
@@ -150,7 +151,7 @@ export function initArchiveSection(doc: Document): void {
   });
 
   deleteBtn.addEventListener("click", async () => {
-    if (!window.confirm(`Delete the archive with ${total} ${total === 1 ? "session" : "sessions"}? This cannot be undone. Download it first if you want a copy.`)) return;
+    if (!(await confirmDialog({ title: "Delete the archive?", message: `The archive holds ${total} ${total === 1 ? "session" : "sessions"}. This cannot be undone. Download it first if you want a copy.`, confirmLabel: "Delete archive", danger: true }))) return;
     deleteStatus.textContent = "Deleting…";
     try {
       await archive.deleteStore();

@@ -12,6 +12,7 @@ import { consentMessage, loadConfirmed, needsConsent, saveConfirmed, searchConse
 import { groupSessions, nextSelection, renderUsage, runStatusText, sessionRow } from "./format.ts";
 import { readPageRoot, TAB_HISTORY_KEY, EXTENSION_TABS_KEY } from "../page-root.ts";
 import { optionsBus } from "./bus.ts";
+import { confirmDialog } from "./confirm-dialog.ts";
 import { RunController, type RunState } from "./run-controller.ts";
 import { reclusterSessions } from "../clusters.ts";
 
@@ -257,13 +258,13 @@ export function initSessionsSection(doc: Document): void {
     const area = chrome.storage.local;
     let confirmed = await loadConfirmed(area);
     if (needsConsent(settings.provider, confirmed)) {
-      if (!window.confirm(consentMessage(providerLabel(settings)))) return false;
+      if (!(await confirmDialog({ title: "Send this conversation?", message: consentMessage(providerLabel(settings)) }))) return false;
       confirmed = withConsent(settings.provider, confirmed);
       await saveConfirmed(area, confirmed);
     }
     const search = withSearch ? activeWebIntegration(settings) : null;
     if (search && needsConsent(`search:${search.id}`, confirmed)) {
-      if (!window.confirm(searchConsentMessage(search.label))) return false;
+      if (!(await confirmDialog({ title: "Search the web?", message: searchConsentMessage(search.label) }))) return false;
       await saveConfirmed(area, withConsent(`search:${search.id}`, confirmed));
     }
     return true;
@@ -297,7 +298,8 @@ export function initSessionsSection(doc: Document): void {
   retryBtn.addEventListener("click", () => void run(controller.getState().failedStep === "path" ? "path" : "ontology"));
   cancelBtn.addEventListener("click", () => controller.cancel());
   deleteBtn.addEventListener("click", async () => {
-    if (!selectedId || !window.confirm("Delete this session? Its conversation is removed. If it has an ontology, the ontology is kept in the archive (Archive tab) and can be searched later; it cannot be restored as a session.")) return;
+    if (!selectedId) return;
+    if (!(await confirmDialog({ title: "Delete this session?", message: "Its conversation is removed. If it has an ontology, the ontology is kept in the archive (Archive tab) and can be searched later; it cannot be restored as a session.", confirmLabel: "Delete session", danger: true }))) return;
     const id = selectedId;
     if (controller.isRunning() && controller.getState().sessionId === id) controller.cancel();
     deleteBtn.disabled = true;

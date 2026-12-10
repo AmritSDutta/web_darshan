@@ -3,6 +3,7 @@ import { initArchiveSection } from "./darshan_kgraph/options/archive-section.ts"
 import { initSessionViewSection } from "./darshan_kgraph/options/session-view-section.ts";
 import { initMemorySection } from "./darshan_kgraph/options/memory-section.ts";
 import { initHelpSection } from "./darshan_kgraph/options/help-section.ts";
+import { confirmDialog } from "./darshan_kgraph/options/confirm-dialog.ts";
 import { initSessionsSection } from "./darshan_kgraph/options/sessions-section.ts";
 import { initPageTabs, nextTabIndex, setPageTabDisabled } from "./darshan_kgraph/options/page-tabs.ts";
 import { optionsBus } from "./darshan_kgraph/options/bus.ts";
@@ -333,7 +334,7 @@ void loadPastSettings().then((p) => {
 ontologyContextBox.checked = settings.kgraphOntologyContext !== false;
 const clearConversationsStatus = $id("clearConversationsStatus") as HTMLElement;
 $id("clearConversationsBtn").onclick = async () => {
-  if (!window.confirm("Delete all saved conversations on this device? Sessions with an ontology are kept in the archive, and archived sessions older than the retention period are removed. This cannot be undone.")) return;
+  if (!(await confirmDialog({ title: "Delete all saved conversations?", message: "Sessions with an ontology are kept in the archive, and archived sessions older than the retention period are removed. This cannot be undone.", confirmLabel: "Delete conversations", danger: true }))) return;
   clearConversationsStatus.textContent = "Clearing…";
   try {
     const store = await createSessionStore();
