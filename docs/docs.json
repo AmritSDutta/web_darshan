@@ -39,7 +39,8 @@
           "kgraph-tools",
           "kgraph-centrality",
           "kgraph-clusters",
-          "kgraph-data"
+          "kgraph-data",
+          "kgraph-queries"
         ]
       },
       {

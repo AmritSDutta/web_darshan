@@ -2,13 +2,6 @@
 
 A local Chrome extension that discovers and runs WebMCP tools on the active page, and turns your saved chats into study maps and learning paths.
 
-> [!WARNING]
-> **Sensitive sites.** Do not use Web Darshan on sensitive sites, such as online banking, payment, brokerage or other financial sites, or sensitive government, federal or sovereign sites (for example tax, identity, health-record, defence or classified portals). Content from a page you use it on can be sent to the AI and web services you selected. On such sites, close the side panel or press Pause for the tab.
-
-New to the extension? Read the [User Manual](UserManual.md), a plain-language guide for everyone. The options page also has a searchable **Help** tab.
-
-The repository also contains a small local playground site. The playground includes a WebMCP polyfill, so the extension can be tested without relying on browser-native WebMCP support.
-
 ## Use case
 
 Pages that expose WebMCP tools (`document.modelContext`) are hard to inspect and drive by hand, and a chat with a model is gone when the side panel closes. Web Darshan lists a page's tools, runs them through the model you choose (with an approval prompt before anything that changes the page), and can save chats on your device.
@@ -28,7 +21,7 @@ From a saved chat it builds a small graph, and the relationships are what matter
 
 ## Where the data lives
 
-There is no live database in this repository (only the sample export below). Everything is stored in your Chrome profile on your machine:
+The live stores are in your Chrome profile on your machine, not in this repository. The repository ships sample data instead: [`darshan.rl`](darshan.rl), a Relate single-file database, and [`darshan_kgraph_relatedb_2026-12-10.cypher`](darshan_kgraph_relatedb_2026-12-10.cypher), the same data as text. Where the extension keeps its own data:
 
 - **Archive of deleted sessions:** OPFS store `darshan_kgraph_v1` (under `relate/darshan_kgraph_v1/` in the extension's origin-private file system). **Archive → Download** writes it out as `darshan_kgraph_relatedb_<YYYY-MM-DD>.cypher`.
 - **Saved conversations, ontologies, learning paths, study questions, gists and profiles:** IndexedDB database `darshan_sessions`.
@@ -37,18 +30,31 @@ There is no live database in this repository (only the sample export below). Eve
 
 The options page **Memory** tab shows the size of each store and can delete them.
 
-**Inspecting an exported `.cypher` archive locally.** Load a file downloaded from **Archive → Download** into a local Relate database and query it with the Relate CLI. The repository includes a sample export, [`darshan_kgraph_relatedb_2026-12-10.cypher`](darshan_kgraph_relatedb_2026-12-10.cypher) (a few study sessions, with the centrality properties on every topic), so you can try the queries below without running the extension:
+## Try the sample data
+
+The same four study sessions are included in two forms. Both need no API key.
+
+**1. Query the Relate database file.** Install the [Relate CLI](https://relatedb.ai/docs/get-started/install), then run from the repository root:
 
 ```bat
-relate query --database my_graph.rl < darshan_kgraph_relatedb_2026-12-10.cypher
-relate query "MATCH (s:Session) RETURN s.sessionId AS id, s.title AS title, s.topWords AS topWords;" --database my_graph.rl
-relate query "MATCH (a:Term)-[r]->(b:Term) RETURN a.label AS from, type(r) AS rel, b.label AS to LIMIT 50;" --database my_graph.rl
-relate query "MATCH (n:Term) RETURN n.id AS id, n.label AS label, n.status AS status, n.cDegree AS cDegree, n.cCloseness AS cCloseness, n.cBetweenness AS cBetweenness, n.cProbeScore AS cProbeScore ORDER BY n.cProbeScore DESC LIMIT 15;" --database my_graph.rl
+relate query "MATCH (n:Term) RETURN count(n) AS topics;" --database darshan.rl
+relate query "MATCH (t:Term) RETURN properties(t) AS p LIMIT 1;" --database darshan.rl
+relate query "MATCH (n:Term) RETURN n.label AS label, n.status AS status, n.cDegree AS cDegree, n.cCloseness AS cCloseness, n.cBetweenness AS cBetweenness, n.cProbeScore AS cProbeScore ORDER BY n.cProbeScore DESC LIMIT 10;" --database darshan.rl
 ```
 
-*(If your `relate` CLI rejects leading `//` comment lines, strip them first on Windows with `findstr /v /b "//" darshan_kgraph_relatedb_2026-12-10.cypher | relate query --database my_graph.rl`.)*
+More example queries, grouped by what they show (importance, status, relationships and others), are in [docs/kgraph-queries.mdx](docs/kgraph-queries.mdx).
 
-## Setup
+**2. Upload the `.cypher` export into the extension.** Open the options page, then **Archive → Import**, and choose `darshan_kgraph_relatedb_2026-12-10.cypher`. The four sessions are added to the archive (a session the archive already holds is kept as it is) and appear in the **Session view** as archived sessions. This is the same file that **Archive → Export** writes.
+
+**3. Rebuild the database file from the text export:**
+
+```bat
+relate query --database darshan.rl < darshan_kgraph_relatedb_2026-12-10.cypher
+```
+
+*(If your `relate` CLI rejects leading `//` comment lines, strip them first on Windows with `findstr /v /b "//" darshan_kgraph_relatedb_2026-12-10.cypher | relate query --database darshan.rl`.)*
+
+## Setup and run
 
 Needs Google Chrome 116+ and Node.js 18+ (22.18+ for `npm test`). To chat, add an API key for Gemini, OpenAI or an OpenAI-compatible service.
 
@@ -62,9 +68,13 @@ npm start
 
 In Chrome: `chrome://extensions` → **Developer mode** → **Load unpacked** → select the `extension/` folder. Pin it and open the side panel.
 
+- **API key (judges and users):** no key is bundled; bring your own. Open the options page (gear icon) → **Settings** → **Language model**, pick Google Gemini (default model `gemini-3.8-flash`), OpenAI (`gpt-6-luna`) or any OpenAI-compatible endpoint, paste the key, press **Test Connection**, then **Save**. Save stays off until a test passes.
+- **Provider and model:** any provider the extension supports works: Google Gemini, OpenAI or an OpenAI-compatible endpoint. A fast model suits chat, and a high-reasoning model gives better graphs, learning paths, study questions and gists. Chat and those steps use the one model selected in Settings, so switch the model there before pressing **Update** (and back for quick chat).
 - **First result:** open [http://localhost:8000](http://localhost:8000) (the playground, started by `npm start`) and the side panel lists its tools.
 - **Graph:** set a provider on the options page (gear icon, see [Configure providers](#configure-providers)), chat for a few turns, then **Sessions** → select the session → **Update**. The **Graph** tab draws it.
 - **After editing `extension/`:** run `npm run build`, then click **Reload** on the extension card. A banner on the options page or side panel means the scripts were not rebuilt.
+
+The repository also contains a small local playground site. The playground/localhost-site includes a WebMCP polyfill, so the extension can be tested without relying on browser-native WebMCP support.
 
 ## Features
 
@@ -299,7 +309,8 @@ extension/     Chrome MV3 extension source and icons
 extension/darshan_kgraph/  Session ontology, learning path, graph view, RelateDB mirror, archive and Session view
 public/        Playground HTML, CSS, JavaScript, and WebMCP polyfill
 server.js      Dependency-free static playground server
-darshan_kgraph_relatedb_2026-12-10.cypher  Sample archive export to try the Relate queries on
+darshan.rl                                  Sample Relate database (single file) to query with the Relate CLI
+darshan_kgraph_relatedb_2026-12-10.cypher  Sample archive export the same data as text, for Archive → Import
 package.json   npm scripts and project metadata
 ```
 
@@ -311,6 +322,20 @@ Web Darshan is proprietary software, licensed for personal use only. See [`LICEN
 
 This project is inspired by [WebMCP - Model Context Tool Inspector](https://github.com/beaufortfrancois/model-context-tool-inspector), rebuilt to run unpacked on current Chrome and support multiple text providers.
 
+## Built with and AI use
+
+- **Relate:** the WebAssembly build ([`@relate/relate-wasm`](https://www.npmjs.com/package/@relate/relate-wasm)), in memory in the side panel and as a directory store in the browser's origin-private file system (opened in a dedicated worker); openCypher queries with parameters; Cypher export and import; the Relate CLI for the sample database `darshan.rl`.
+- **Third-party libraries:** `markdown-it` (runtime); `esbuild`, `typescript` and `chrome-types` (build and typecheck); `fake-indexeddb` and `linkedom` (tests). Licenses of the bundled packages are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+- **AI models at run time:** Google Gemini, OpenAI or any OpenAI-compatible endpoint, chosen and keyed by the user.
+- **AI tools used to build it:** agent harnesses, including Kiro, AGY and Command Code, among others. [AGENTS.md](AGENTS.md) is the guide the coding agents follow, and `.kiro/` holds the Kiro specs and steering. The maintainer remains responsible for the result, including its originality and license compliance.
+
 ## Kiro
 
 Kiro workspace context lives in `.kiro/steering/`. These files only point to sections of `AGENTS.md`, which remains the single source of truth.
+
+## Notice
+
+> [!WARNING]
+> **Sensitive sites.** Do not use Web Darshan on sensitive sites, such as online banking, payment, brokerage or other financial sites, or sensitive government, federal or sovereign sites (for example tax, identity, health-record, defence or classified portals). Content from a page you use it on can be sent to the AI and web services you selected. On such sites, close the side panel or press Pause for the tab.
+
+New to the extension? Read the [User Manual](UserManual.md), a plain-language guide for everyone. The options page also has a searchable **Help** tab.

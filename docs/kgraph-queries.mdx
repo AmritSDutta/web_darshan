@@ -1,0 +1,43 @@
+---
+title: Relate Sample Queries
+description: Example queries for the sample Relate database darshan.rl and its text export, grouped by what they show.
+---
+
+# Relate Sample Queries
+
+Run these from the repository root against `darshan.rl` (see "Try the sample data" in the README for the Relate CLI install and the first queries). They also work on any archive you export from the extension: change the database name, and note that the session id `c7dda89a` in the learning path query belongs to the sample file.
+
+## What is in the data
+
+```bat
+relate query "MATCH (n) RETURN labels(n) AS kind, count(*) AS n;" --database darshan.rl
+relate query "MATCH (s:Session) RETURN s.sessionId AS id, s.title AS title, s.rootAddress AS site, s.topWords AS topWords ORDER BY s.title;" --database darshan.rl
+relate query "MATCH (t:Term)-[:IN_SESSION]->(s:Session) RETURN s.title AS session, count(t) AS topics ORDER BY topics DESC;" --database darshan.rl
+relate query "MATCH (t:Term) WHERE toLower(t.label) CONTAINS 'boost' RETURN t.label AS label, t.definition AS definition;" --database darshan.rl
+```
+
+## Importance
+
+```bat
+relate query "MATCH (n:Term) RETURN n.label AS label, n.cBetweenness AS cBetweenness ORDER BY n.cBetweenness DESC LIMIT 5;" --database darshan.rl
+relate query "MATCH (t:Term)-[:IN_SESSION]->(s:Session) WITH s.title AS session, t ORDER BY t.cProbeScore DESC RETURN session, collect(t.label)[0..3] AS top3;" --database darshan.rl
+relate query "MATCH (t:Term)-[r]-() RETURN t.label AS label, count(r) AS connections ORDER BY connections DESC LIMIT 10;" --database darshan.rl
+```
+
+## Status and learning path
+
+```bat
+relate query "MATCH (t:Term) RETURN t.status AS status, count(t) AS n ORDER BY n DESC;" --database darshan.rl
+relate query "MATCH (t:Term {status: 'missed_prior'}) RETURN t.label AS label, t.definition AS definition;" --database darshan.rl
+relate query "MATCH (t:Term {status: 'unknown_unknown'}) RETURN t.label AS label, t.definition AS definition;" --database darshan.rl
+relate query "MATCH (a:Term)-[r:LEADS_TO]->(b:Term) WHERE a.sessionId STARTS WITH 'c7dda89a' RETURN r.step AS step, a.label AS from, b.label AS to ORDER BY r.step;" --database darshan.rl
+```
+
+## Relationships
+
+```bat
+relate query "MATCH (a:Term)-[r]->(b:Term) RETURN type(r) AS relation, count(*) AS n ORDER BY n DESC;" --database darshan.rl
+relate query "MATCH (a:Term {label: 'Gradient Boosting'})-[r]-(b:Term) RETURN type(r) AS relation, b.label AS other;" --database darshan.rl
+relate query "MATCH (a:Term {label: 'Gradient Boosting'})-[*1..2]-(b:Term) RETURN DISTINCT b.label AS reachable ORDER BY reachable LIMIT 15;" --database darshan.rl
+relate query "MATCH (a:Term)-[r:REQUIRES]->(b:Term) RETURN a.label AS needs, b.label AS prerequisite, r.evidence AS evidence LIMIT 5;" --database darshan.rl
+```
