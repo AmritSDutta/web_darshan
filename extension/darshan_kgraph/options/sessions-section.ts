@@ -45,7 +45,12 @@ export function initSessionsSection(doc: Document): void {
   const gistWriteBtn = must<HTMLButtonElement>(doc, "gistWriteBtn");
   const gistDownloadBtn = must<HTMLButtonElement>(doc, "gistDownloadBtn");
   const gistCopyBtn = must<HTMLButtonElement>(doc, "gistCopyBtn");
-  const gistStatus = must(doc, "gistStatus");
+  const actionNote = must(doc, "sessionActionStatus");
+  /** One short line for the result of Rename or Gist; hidden when empty so it takes no room. */
+  const note = (text: string) => {
+    actionNote.textContent = text;
+    actionNote.hidden = text === "";
+  };
 
   let storePromise: Promise<SessionStore> | null = null;
   const getStore = () => (storePromise ??= createSessionStore().catch((e) => ((storePromise = null), Promise.reject(e))));
@@ -169,6 +174,7 @@ export function initSessionsSection(doc: Document): void {
     list.classList.toggle("sessions-locked", busy());
     const summary = sessions.find((s) => s.sessionId === selectedId);
     title.textContent = summary ? summary.title || "(no title)" : "";
+    title.title = title.textContent;
     const tooShort = selectedId !== null && selectedChars < MIN_SESSION_CHARS;
     updateBtn.disabled = running || gistWorking || selectedId === null || tooShort;
     updateBtn.title = tooShort ? `Need at least ${MIN_SESSION_CHARS} characters across all turns (currently ${selectedChars}).` : "";
@@ -219,7 +225,7 @@ export function initSessionsSection(doc: Document): void {
       selectedChars = 0;
       storedUsage = null;
       storedGist = null;
-      gistStatus.textContent = "";
+      note("");
       optionsBus.setActive(null);
     }
     renderList();
@@ -254,7 +260,7 @@ export function initSessionsSection(doc: Document): void {
       selectedChars = 0;
       storedUsage = null;
       storedGist = null;
-      gistStatus.textContent = "";
+      note("");
       savedProblem = "";
       notice = "";
       optionsBus.setActive(null);
@@ -265,7 +271,7 @@ export function initSessionsSection(doc: Document): void {
     if (id !== selectedId) {
       renameInput.value = "";
       notice = "";
-      gistStatus.textContent = "";
+      note("");
     }
     selectedId = id;
     optionsBus.setActive(id);
@@ -330,7 +336,7 @@ export function initSessionsSection(doc: Document): void {
     if (!(await confirmProviders(false, "Writing the gist"))) return;
     gistWorking = true;
     gistAbort = new AbortController();
-    gistStatus.textContent = "Writing the gist…";
+    note("Writing the gist…");
     renderRun();
     try {
       const store = await getStore();
@@ -344,9 +350,9 @@ export function initSessionsSection(doc: Document): void {
         signal: gistAbort.signal,
       });
       if (!(await store.saveGist(gist))) throw new Error("Not saved: the session no longer exists.");
-      gistStatus.textContent = truncated ? "Gist saved with the session (only the newest part of a long conversation was read)." : "Gist saved with the session.";
+      note(truncated ? "Gist saved with the session (only the newest part of a long conversation was read)." : "Gist saved with the session.");
     } catch (error) {
-      gistStatus.textContent = gistAbort?.signal.aborted ? "Cancelled. No gist was saved." : `No gist was saved: ${error instanceof Error ? error.message : "error"}`;
+      note(gistAbort?.signal.aborted ? "Cancelled. No gist was saved." : `No gist was saved: ${error instanceof Error ? error.message : "error"}`);
     } finally {
       gistWorking = false;
       gistAbort = null;
@@ -361,16 +367,16 @@ export function initSessionsSection(doc: Document): void {
     try {
       const name = await (await getStore()).renameSession(id, renameInput.value);
       if (name === null) {
-        say("Could not rename: the name is empty or the session no longer exists.");
+        note("Could not rename: the name is empty or the session no longer exists.");
       } else {
         renameInput.value = "";
         channel?.postMessage("changed");
         await refresh();
         optionsBus.notifyResults(id);
-        say(`Renamed to "${name}".`);
+        note(`Renamed to "${name}".`);
       }
     } catch (error) {
-      say(`Could not rename: ${error instanceof Error ? error.message : "storage error"}`);
+      note(`Could not rename: ${error instanceof Error ? error.message : "storage error"}`);
     }
     renderRun();
   }
@@ -395,15 +401,15 @@ export function initSessionsSection(doc: Document): void {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    gistStatus.textContent = "Gist downloaded.";
+    note("Gist downloaded.");
   });
   gistCopyBtn.addEventListener("click", async () => {
     if (!storedGist) return;
     try {
       await navigator.clipboard.writeText(storedGist.text);
-      gistStatus.textContent = "Gist copied to the clipboard.";
+      note("Gist copied to the clipboard.");
     } catch (error) {
-      gistStatus.textContent = `Could not copy: ${error instanceof Error ? error.message : "the clipboard is not available"}`;
+      note(`Could not copy: ${error instanceof Error ? error.message : "the clipboard is not available"}`);
     }
   });
   updateBtn.addEventListener("click", () => void run("ontology"));
@@ -434,7 +440,7 @@ export function initSessionsSection(doc: Document): void {
     selectedId = null;
     storedUsage = null;
     storedGist = null;
-    gistStatus.textContent = "";
+    note("");
     savedProblem = "";
     optionsBus.setActive(null);
     await refresh();

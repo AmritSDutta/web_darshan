@@ -151,7 +151,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     title: "Rename a session",
     steps: [
       "On the Sessions tab, select a session.",
-      "Type a new name of up to 15 characters in the box under its title and press Rename (or Enter).",
+      "Type a new name of up to 15 characters in the box at the top right of its panel and press the pencil button (or Enter).",
     ],
     tip: "The name is kept when you chat more in that session.",
     words: "rename name title session",
