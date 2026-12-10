@@ -26,18 +26,6 @@ From a saved chat it builds a small graph, and the relationships are what matter
 - **Why this mode:** the mirror is a disposable, read-only copy of the current session's ontology, rebuilt from the saved record, so memory is enough. The archive has to survive restarts and be exportable, so it lives in OPFS. Live sessions stay in IndexedDB: the OPFS store is locked as a whole (only one tab, side panel or worker can hold it at a time), so the side panel saving a turn after every message and the options page writing during Update would wait on each other, and Relate has no transactions, which IndexedDB gives each write. The archive uses an `:ImportJournal` for its one multi-step write.
 - **What the graph models:** `(:Term)` nodes (topics, with status, origin and the centralities `cDegree`, `cCloseness`, `cBetweenness`, `cProbeScore`), typed relation edges between them, `[:LEADS_TO {step}]` path steps, and in the archive `(:Session)` nodes (title, root address, top words, the saved ontology) joined to their topics by `[:IN_SESSION]`.
 
-## Setup and run
-
-Prerequisites: Google Chrome 116 or newer, and Node.js 18+ (22.18+ for `npm run typecheck` and `npm test`). The Relate engine needs no separate install: `@relate/relate-wasm` is an npm dependency that the build copies into `extension/dist/relate/`.
-
-```bash
-npm install
-npm run build
-npm start
-```
-
-Then open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and choose the `extension/` folder. First result: open [http://localhost:8000](http://localhost:8000), open the side panel from the toolbar and see the playground's tools listed. To reach the graph, set a provider on the options page (gear icon), chat for a few turns, open the options page **Sessions** tab, select the session and press **Update**; the **Graph** tab then draws it. `npm test` runs the automated checks. More detail is in [Install from source](#install-from-source) and [Configure providers](#configure-providers).
-
 ## Where the data lives
 
 There is no live database in this repository (only the sample export below). Everything is stored in your Chrome profile on your machine:
@@ -59,6 +47,24 @@ relate query "MATCH (n:Term) RETURN n.id AS id, n.label AS label, n.status AS st
 ```
 
 *(If your `relate` CLI rejects leading `//` comment lines, strip them first on Windows with `findstr /v /b "//" darshan_kgraph_relatedb_2026-12-10.cypher | relate query --database my_graph.rl`.)*
+
+## Setup
+
+Needs Google Chrome 116+ and Node.js 18+ (22.18+ for `npm test`). To chat, add an API key for Gemini, OpenAI or an OpenAI-compatible service.
+
+```bash
+git clone https://github.com/AmritSDutta/web_darshan.git
+cd web_darshan
+npm install
+npm run build
+npm start
+```
+
+In Chrome: `chrome://extensions` → **Developer mode** → **Load unpacked** → select the `extension/` folder. Pin it and open the side panel.
+
+- **First result:** open [http://localhost:8000](http://localhost:8000) (the playground, started by `npm start`) and the side panel lists its tools.
+- **Graph:** set a provider on the options page (gear icon, see [Configure providers](#configure-providers)), chat for a few turns, then **Sessions** → select the session → **Update**. The **Graph** tab draws it.
+- **After editing `extension/`:** run `npm run build`, then click **Reload** on the extension card. A banner on the options page or side panel means the scripts were not rebuilt.
 
 ## Features
 
@@ -101,41 +107,6 @@ relate query "MATCH (n:Term) RETURN n.id AS id, n.label AS label, n.status AS st
 - **Help** tab (last on the options page): short how-to topics with a search box (case and accents ignored, every word must match, matches marked); the full guide is [`UserManual.md`](UserManual.md)
 - **Persona** (Settings, Additional Settings): Technologist (default), General or Student. Every prompt except the decision model's lives in `extension/prompts/`, starts with the persona's lines and carries the month and year, not the exact date
 - Local playground with sample tools such as `get_page_info`, `append_note`, `set_theme`, `increment_counter`, and `search_catalog`
-
-## Prerequisites
-
-- Google Chrome 116 or newer
-- Node.js 18+ to build and run the playground; Node.js 22.18+ for `npm run typecheck` and `npm test` (the tests import TypeScript sources via `--experimental-strip-types`)
-- An API key for the provider you plan to use (Gemini, OpenAI, or an OpenAI-compatible service)
-
-The extension uses `markdown-it` (runtime) and `esbuild`, `typescript`, and `chrome-types` (dev) to bundle and typecheck the TypeScript sources in `extension/` into `extension/dist/`.
-
-## Install from source
-
-1. Get this repository on your machine.
-2. Install dependencies and build the extension bundle:
-
-   ```bash
-   npm install
-   npm run build
-   ```
-
-3. Start the playground server from the repository root:
-
-   ```bash
-   npm start
-   ```
-
-4. Open [http://localhost:8000](http://localhost:8000) in Chrome.
-5. Open `chrome://extensions`.
-6. Enable **Developer mode**.
-7. Click **Load unpacked** and select this repository's `extension/` directory.
-8. Pin the extension if desired, then open its side panel from the toolbar.
-
-The playground page explains the same loading steps and exposes sample tools for testing.
-
-> [!NOTE]
-> After changing anything in `extension/`, run `npm run build` first — the manifest loads the bundled files from `extension/dist/`. The `extension/` folder holds the TypeScript sources; `extension/dist/` holds the generated bundle. If the options page or side panel shows a banner saying the scripts were not rebuilt, run `npm run build` and reload the extension.
 
 ## Build and run
 
