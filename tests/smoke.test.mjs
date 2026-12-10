@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 
 import { buildAgentTools, executeRouted } from "../extension/tools.ts";
 import { sendPrompt } from "../extension/providers.ts";
+import { modelFetch } from "../extension/model-fetch.ts";
 import { closeOptionsPages, summarizeSettings, toggleOptionsPage } from "../extension/settings-summary.ts";
 import { parseHTML } from "linkedom";
 import { createCopyButton } from "../extension/copy-reply.ts";
@@ -36,7 +37,9 @@ console.log("Running smoke test suite...\n");
   const original = globalThis.fetch;
   try {
     const bodies = [];
-    globalThis.fetch = async (_url, init) => {
+    const requests = [];
+    globalThis.fetch = async (url, init) => {
+      requests.push({ url: String(url), init });
       bodies.push(JSON.parse(init.body));
       const parts = bodies.length === 1
         ? [{ functionCall: { name: "_0_lookup", args: { q: "x" } } }]
@@ -59,6 +62,14 @@ console.log("Running smoke test suite...\n");
     assert.equal(reply.text, "Final answer");
     assert.deepEqual(executed, [["lookup", { q: "x" }, 0]]);
     assert.ok(!/additionalProperties|\$schema/.test(JSON.stringify(bodies[0].tools)));
+    // The key goes in a header only, redirects are not followed, no cookies, and a timeout signal is attached.
+    for (const { url, init } of requests) {
+      assert.ok(!/[?&]key=/.test(url));
+      assert.equal(init.headers["x-goog-api-key"], "k");
+      assert.equal(init.redirect, "manual");
+      assert.equal(init.credentials, "omit");
+      assert.ok(init.signal instanceof AbortSignal);
+    }
     console.log("  PASS: Gemini turn sanitizes schemas and runs the tool loop.");
   } finally {
     globalThis.fetch = original;
@@ -88,6 +99,13 @@ console.log("Running smoke test suite...\n");
       log: () => {},
     });
     await assert.rejects(run("http://insecure.example.com/v1"), /https/);
+    // A redirect is refused with a clear message, and a stalled request fails after the timeout.
+    const redirectFetch = async () => new Response(null, { status: 307, headers: { location: "https://elsewhere.example/v1" } });
+    await assert.rejects(modelFetch("https://api.openai.com/v1/chat/completions", {}, { fetchImpl: redirectFetch }), /redirected the request/);
+    const stalledFetch = (_url, init) => new Promise((_, reject) => init.signal.addEventListener("abort", () => reject(init.signal.reason)));
+    const keepAlive = setTimeout(() => {}, 1000); // Node does not keep the process alive for AbortSignal.timeout
+    await assert.rejects(modelFetch("https://api.openai.com/v1/chat/completions", {}, { fetchImpl: stalledFetch, timeoutMs: 20 }), /did not answer within/);
+    clearTimeout(keepAlive);
     assert.equal((await run("https://api.openai.com/v1")).text, "4");
     console.log("  PASS: OpenAI turn enforces secure base URLs and runs built-in tools.");
   } finally {

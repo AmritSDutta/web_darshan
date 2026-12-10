@@ -2,6 +2,7 @@ import { toOpenAITools, toGeminiDeclarations, capTools, systemInstruction, withT
 import { renderPrompt } from "./prompts/index.ts";
 import type { ChatHistoryEntry, ChatReply, ExtensionSettings, SendPromptArgs, TokenUsage, WebMcpTool } from "./types.ts";
 import { assertSecureBaseUrl } from "./utils.ts";
+import { modelFetch } from "./model-fetch.ts";
 
 interface GeminiFunctionCall { name: string; args?: Record<string, unknown> }
 interface GeminiPart { text?: string; functionCall?: GeminiFunctionCall }
@@ -94,7 +95,7 @@ async function geminiChat({ settings, message, history, tools, executeTool, log,
   let totalCachedTokens = 0;
 
   for (let step = 0; step < 8; step++) {
-    const data = await fetch(url, {
+    const data = await modelFetch(url, {
       method: "POST",
       headers,
       body: JSON.stringify({ ...bodyBase, contents }),
@@ -187,7 +188,7 @@ async function openaiCompatibleChat({
 
   for (let step = 0; step < 8; step++) {
     const post = (withReasoningNone: boolean) =>
-      fetch(url, {
+      modelFetch(url, {
         method: "POST",
         headers,
         body: JSON.stringify({
@@ -278,7 +279,7 @@ export async function suggestPrompt({ settings, tools }: { settings: ExtensionSe
   if (!safeTools.length) return "";
   const model = settings.geminiModel || "gemini-3.8-flash";
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
-  const data = await fetch(url, {
+  const data = await modelFetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": settings.geminiApiKey },
     body: JSON.stringify({
