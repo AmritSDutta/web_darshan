@@ -1,17 +1,24 @@
 # Web Darshan
 
-A local Chrome extension that discovers and runs WebMCP tools on the active page, and turns your saved chats into study maps and learning paths.
+A local Chrome extension that finds what you didn't know to ask. It turns your AI chats into a knowledge graph, surfaces your **unknown unknowns**, and writes **first-principles questions** that make you think. It also runs WebMCP tools on the active page.
 
 ## Use case
 
-Pages that expose WebMCP tools (`document.modelContext`) are hard to inspect and drive by hand, and a chat with a model is gone when the side panel closes. Web Darshan lists a page's tools, runs them through the model you choose (with an approval prompt before anything that changes the page), and can save chats on your device.
+You learn a lot in a chat with a model, but only about what you thought to ask. The gaps you can't see (a hidden assumption, a failure mode nobody mentioned, a competing model) stay hidden, and a quiz that asks you to recall definitions won't find them.
 
-From a saved chat it builds a small graph, and the relationships are what matter:
+Web Darshan builds a graph of each saved chat and uses its relationships to do two things:
 
-- **Topics linked by typed relations** (requires, uses, is a, part of, causes, contrasts with, related to), so you see how the ideas of a conversation connect.
+- **Find the unknown unknowns.** An unknown unknown is a topic you would not think to ask about, joined to something you did cover. Each comes with a one-sentence "why you might not notice it": a hidden root assumption, an unmentioned failure mode or boundary condition, or a contrasting model. The model proposes them and code checks each one (new, joined to a covered topic, with a reason); an optional decision model rates them too. Zero is preferred to filler.
+- **Ask from first principles.** The study questions test the core idea, its prerequisites and the assumptions underneath, never the recall of a definition: apply it, compare two cases, predict what happens, find the flaw. Where a topic sits in the graph decides what its questions stress: a bridge between ideas gets "how do they interact", a hub gets variants and failure cases, a leaf gets an exact constraint. Every question has an answer hint, and an unknown unknown gets a short diagnostic question so you can confirm it is a real gap.
+
+The relationships that matter:
+
+- **Typed relations** between topics (requires, uses, is a, part of, causes, contrasts with, related to), so you see how the ideas of a conversation connect.
 - **Statuses and an ordered path:** each topic is Covered, Missed prior, Cover next or an Unknown unknown, joined by "leads to" steps that say what to learn first.
-- **Importance:** how central a topic is in the graph (`cProbeScore`) decides which topics get study questions and how large they are drawn.
+- **Importance:** how central a topic is in the graph (`cProbeScore`) decides which topics get the most questions and how large they are drawn.
 - **Similar sessions:** shared words and clusters link sessions, so past conversations can be found again.
+
+Alongside this, Web Darshan lists a page's WebMCP tools (`document.modelContext`), runs them through the model you choose with an approval prompt before anything that changes the page, and saves your chats on your device.
 
 ## How it uses Relate
 
