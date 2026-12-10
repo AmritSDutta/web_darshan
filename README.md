@@ -1,6 +1,6 @@
 # Web Darshan
 
-Web Darshan is a local Chrome extension for discovering and running `document.modelContext` tools on the active page. It can execute tools manually and drive them through text models.
+A local Chrome extension that discovers and runs WebMCP tools on the active page, and turns your saved chats into study maps and learning paths.
 
 > [!WARNING]
 > **Sensitive sites.** Do not use Web Darshan on sensitive sites, such as online banking, payment, brokerage or other financial sites, or sensitive government, federal or sovereign sites (for example tax, identity, health-record, defence or classified portals). Content from a page you use it on can be sent to the AI and web services you selected. On such sites, close the side panel or press Pause for the tab.
@@ -8,6 +8,46 @@ Web Darshan is a local Chrome extension for discovering and running `document.mo
 New to the extension? Read the [User Manual](UserManual.md), a plain-language guide for everyone. The options page also has a searchable **Help** tab.
 
 The repository also contains a small local playground site. The playground includes a WebMCP polyfill, so the extension can be tested without relying on browser-native WebMCP support.
+
+## Use case
+
+Pages that expose WebMCP tools (`document.modelContext`) are hard to inspect and drive by hand, and a chat with a model is gone when the side panel closes. Web Darshan lists a page's tools, runs them through the model you choose (with an approval prompt before anything that changes the page), and can save chats on your device.
+
+From a saved chat it builds a small graph, and the relationships are what matter:
+
+- **Topics linked by typed relations** (requires, uses, is a, part of, causes, contrasts with, related to), so you see how the ideas of a conversation connect.
+- **Statuses and an ordered path:** each topic is Covered, Missed prior, Cover next or an Unknown unknown, joined by "leads to" steps that say what to learn first.
+- **Importance:** how central a topic is in the graph (`cProbeScore`) decides which topics get study questions and how large they are drawn.
+- **Similar sessions:** shared words and clusters link sessions, so past conversations can be found again.
+
+## How it uses Relate
+
+- **Mode:** in memory for the side panel's query mirror, and a directory-backed store in the browser's origin-private file system (`opfs://darshan_kgraph_v1`) for the archive of deleted sessions. The engine offers no single-file mode.
+- **Why this mode:** the mirror is a disposable, read-only copy of the current session's ontology, rebuilt from the saved record, so memory is enough. The archive has to survive restarts and be exportable, so it lives in OPFS. Live sessions stay in IndexedDB because the OPFS store is locked as a whole and Relate has no transactions (see [RelateDB storage modes](#relatedb-storage-modes)).
+- **What the graph models:** `(:Term)` nodes (topics, with status, origin and the centralities `cDegree`, `cCloseness`, `cBetweenness`, `cProbeScore`), typed relation edges between them, `[:LEADS_TO {step}]` path steps, and in the archive `(:Session)` nodes (title, root address, top words, the saved ontology) joined to their topics by `[:IN_SESSION]`.
+
+## Setup and run
+
+Prerequisites: Google Chrome 116 or newer, and Node.js 18+ (22.18+ for `npm run typecheck` and `npm test`). The Relate engine needs no separate install: `@relate/relate-wasm` is an npm dependency that the build copies into `extension/dist/relate/`.
+
+```bash
+npm install
+npm run build
+npm start
+```
+
+Then open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and choose the `extension/` folder. First result: open [http://localhost:8000](http://localhost:8000), open the side panel from the toolbar and see the playground's tools listed. To reach the graph, set a provider on the options page (gear icon), chat for a few turns, open the options page **Sessions** tab, select the session and press **Update**; the **Graph** tab then draws it. `npm test` runs the automated checks. More detail is in [Install from source](#install-from-source) and [Configure providers](#configure-providers).
+
+## Where the data lives
+
+There is no database file in this repository. Everything is stored in your Chrome profile on your machine:
+
+- **Archive of deleted sessions:** OPFS store `darshan_kgraph_v1` (under `relate/darshan_kgraph_v1/` in the extension's origin-private file system). **Archive → Download** writes it out as `darshan_kgraph_relatedb_<YYYY-MM-DD>.cypher`.
+- **Saved conversations, ontologies, learning paths, study questions, gists and profiles:** IndexedDB database `darshan_sessions`.
+- **Settings and encrypted API keys:** `chrome.storage.local`.
+- **Query mirror:** memory only, never written to disk.
+
+The options page **Memory** tab shows the size of each store and can delete them.
 
 ## Features
 
@@ -272,6 +312,7 @@ There is **no single-file mode**: the WebAssembly engine offers only `new Relate
 relate query --database my_graph.rl < darshan_kgraph_relatedb_2026-12-xx.cypher
 relate query "MATCH (s:Session) RETURN s.sessionId AS id, s.title AS title, s.topWords AS topWords;" --database my_graph.rl
 relate query "MATCH (a:Term)-[r]->(b:Term) RETURN a.label AS from, type(r) AS rel, b.label AS to LIMIT 50;" --database my_graph.rl
+relate query "MATCH (n:Term) RETURN n.id AS id, n.label AS label, n.status AS status, n.cDegree AS cDegree, n.cCloseness AS cCloseness, n.cBetweenness AS cBetweenness, n.cProbeScore AS cProbeScore ORDER BY n.cProbeScore DESC LIMIT 15;" --database my_graph.rl
 ```
 
 *(If your `relate` CLI rejects leading `//` comment lines, strip them first on Windows with `findstr /v /b "//" darshan_kgraph_relatedb_2026-12-10.cypher | relate query --database my_graph.rl`.)*
