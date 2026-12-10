@@ -4,7 +4,7 @@ import { initSessionViewSection } from "./darshan_kgraph/options/session-view-se
 import { initMemorySection } from "./darshan_kgraph/options/memory-section.ts";
 import { initHelpSection } from "./darshan_kgraph/options/help-section.ts";
 import { initSessionsSection } from "./darshan_kgraph/options/sessions-section.ts";
-import { initPageTabs, setPageTabDisabled } from "./darshan_kgraph/options/page-tabs.ts";
+import { initPageTabs, nextTabIndex, setPageTabDisabled } from "./darshan_kgraph/options/page-tabs.ts";
 import { optionsBus } from "./darshan_kgraph/options/bus.ts";
 import { warnIfStale } from "./build-check.ts";
 import { loadPastSettings, savePastSettings, clampThreshold } from "./darshan_kgraph/past-settings.ts";
@@ -144,33 +144,42 @@ $id("decisionProvider").value =
   settings.decisionProvider && settings.decisionProvider !== "jev" ? settings.decisionProvider : "none";
 ($id("decisionAsTool") as HTMLInputElement).checked = settings.decisionAsTool === true;
 
-// --- Tab navigation ---
-const tabs = [...document.querySelectorAll<HTMLButtonElement>(".settings-tab")];
-const tabPanels = tabs.map((t) => $id(t.getAttribute("aria-controls") || "") as HTMLElement | null);
+// --- Tab navigation: one roving-tabindex controller for the provider strip and Additional Settings ---
 let activeTab = 0;
 
-function showTab(index: number, { focus = false }: { focus?: boolean } = {}) {
-  activeTab = (index + tabs.length) % tabs.length;
-  tabs.forEach((tab, i) => {
-    const on = i === activeTab;
-    tab.setAttribute("aria-selected", String(on));
-    tab.tabIndex = on ? 0 : -1;
-    if (tabPanels[i]) tabPanels[i].hidden = !on;
+function bindTabStrip(container: HTMLElement, onShow?: (index: number) => void) {
+  const tabs = [...container.querySelectorAll<HTMLButtonElement>(".settings-tab")];
+  const panels = tabs.map((tab) => $id(tab.getAttribute("aria-controls") || "") as HTMLElement | null);
+  const list = container.querySelector(".settings-tabs") as HTMLElement | null;
+  let active = 0;
+
+  const show = (index: number, focus = false) => {
+    active = (index + tabs.length) % tabs.length;
+    tabs.forEach((tab, i) => {
+      const on = i === active;
+      tab.setAttribute("aria-selected", String(on));
+      tab.tabIndex = on ? 0 : -1;
+      const panel = panels[i];
+      if (panel) panel.hidden = !on;
+    });
+    onShow?.(active);
+    if (focus) tabs[active]?.focus?.();
+  };
+
+  tabs.forEach((tab, i) => tab.addEventListener("click", () => show(i)));
+  list?.addEventListener("keydown", (event: KeyboardEvent) => {
+    const next = nextTabIndex(event.key, active, tabs.length);
+    if (next === null) return;
+    event.preventDefault();
+    show(next, true);
   });
-  if (testConnectionStatus) testConnectionStatus.classList.add("is-hidden");
-  if (focus) tabs[activeTab]?.focus?.();
+
+  return { show };
 }
 
-tabs.forEach((tab, i) => {
-  tab.addEventListener("click", () => showTab(i));
-});
-
-const tabList = document.querySelector(".settings-tabs") as HTMLElement | null;
-tabList?.addEventListener("keydown", (event: KeyboardEvent) => {
-  const next = ({ ArrowRight: activeTab + 1, ArrowLeft: activeTab - 1, Home: 0, End: tabs.length - 1 } as Record<string, number>)[event.key];
-  if (next === undefined) return;
-  event.preventDefault();
-  showTab(next, { focus: true });
+const providerTabStrip = bindTabStrip(form, (index) => {
+  activeTab = index;
+  testConnectionStatus?.classList.add("is-hidden");
 });
 
 // --- Secret show/hide toggles ---
@@ -249,7 +258,7 @@ form.addEventListener("input", refreshVisibility);
 form.addEventListener("change", refreshVisibility);
 form.addEventListener("input", () => saveGate.close());
 form.addEventListener("change", () => saveGate.close());
-showTab(0);
+providerTabStrip.show(0);
 refreshVisibility();
 
 // --- Save ---
@@ -284,7 +293,9 @@ form.onsubmit = async (event: SubmitEvent) => {
     const el = $id(id);
     if (!el) continue;
     if (id === "maxWebResults") {
-      patch.maxWebResults = Math.min(10, Math.max(1, Number(el.value) || 5));
+      const clamped = Math.min(10, Math.max(1, Number(el.value) || 5));
+      patch.maxWebResults = clamped;
+      el.value = String(clamped);
     } else if (isSensitiveKey(id) && !loadedOrEditedKeys.has(id) && el.value.trim() === "") {
       continue;
     } else {
@@ -355,6 +366,8 @@ additionalForm.onsubmit = async (event: SubmitEvent) => {
     additionalSaveStatus.textContent = "";
   }, 1600);
 };
+
+bindTabStrip(additionalForm);
 
 // --- Close this options tab ---
 $id("closeOptionsBtn").onclick = async () => {

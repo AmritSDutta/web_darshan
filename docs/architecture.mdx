@@ -75,6 +75,7 @@ flowchart TD
 - Validates provider endpoints: enforces HTTPS (or loopback HTTP) before persisting to storage.
 - Includes the same "⚡ Test Connection" diagnostic probe for verifying credentials across all providers.
 - Toggles security features such as cross-origin tool discovery and execution confirmation prompts.
+- Organizes settings into tabs: the provider forms use Language model, Web search and Decision model tabs with a shared Save and Test Connection action bar, while Additional Settings is a separate form with its own Save and sub-tabs for General, Sessions & search and Archive.
 
 ### 6. Encrypted Storage Vault (`crypto.ts` & `storage.ts`)
 - Generates a 256-bit AES-GCM master key marked `extractable: false` stored in extension IndexedDB (`webmcp_darshan_secure_vault`).

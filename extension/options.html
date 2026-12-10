@@ -18,7 +18,7 @@
 
       <section id="page-settings" class="page-tabpanel" role="tabpanel" data-page-tab="Settings">
 
-      <form id="settingsForm">
+      <form id="settingsForm" novalidate>
         <div class="settings-tabs" role="tablist" aria-label="Settings sections">
           <button id="tab-llm" type="button" class="settings-tab" role="tab" aria-selected="true" aria-controls="panel-llm" tabindex="0">Language model</button>
           <button id="tab-web" type="button" class="settings-tab" role="tab" aria-selected="false" aria-controls="panel-web" tabindex="-1">Web search</button>
@@ -219,70 +219,86 @@
         <div id="testConnectionStatus" class="test-status-box is-hidden"></div>
       </form>
 
-      <!-- Additional Settings: its own form and Save button, outside the tabbed component -->
-      <form id="additionalForm">
+      <!-- Additional Settings: its own form, Save button and sub-tabs; the provider tabs are in #settingsForm -->
+      <form id="additionalForm" novalidate>
         <section id="additional-settings" class="settings-section" aria-labelledby="additional-settings-title">
           <h2 id="additional-settings-title">Additional Settings</h2>
-          <fieldset class="radio-group">
-            <legend>Persona</legend>
-            <div class="radio-row">
-              <label class="check"><input type="radio" name="persona" value="technologist" /> Technologist</label>
-              <label class="check"><input type="radio" name="persona" value="general" /> General</label>
-              <label class="check"><input type="radio" name="persona" value="student" /> Student</label>
-            </div>
-            <p class="field-hint">Every prompt the extension sends (except the decision model's) starts with a couple of lines written for this reader. Technologist is the default.</p>
-          </fieldset>
-          <fieldset class="radio-group">
-            <legend>Highlight related content on the page</legend>
-            <div class="radio-row">
+
+          <div class="settings-tabs" role="tablist" aria-label="Additional Settings sections">
+            <button id="addtab-general" type="button" class="settings-tab" role="tab" aria-selected="true" aria-controls="addpanel-general" tabindex="0">General</button>
+            <button id="addtab-sessions" type="button" class="settings-tab" role="tab" aria-selected="false" aria-controls="addpanel-sessions" tabindex="-1">Sessions &amp; search</button>
+            <button id="addtab-archive" type="button" class="settings-tab" role="tab" aria-selected="false" aria-controls="addpanel-archive" tabindex="-1">Archive</button>
+          </div>
+
+          <div id="addpanel-general" class="settings-tabpanel" role="tabpanel" aria-labelledby="addtab-general">
+            <fieldset class="radio-group">
+              <legend>Persona</legend>
+              <div class="radio-row">
+                <label class="check"><input type="radio" name="persona" value="technologist" /> Technologist</label>
+                <label class="check"><input type="radio" name="persona" value="general" /> General</label>
+                <label class="check"><input type="radio" name="persona" value="student" /> Student</label>
+              </div>
+              <p class="field-hint">Every prompt the extension sends (except the decision model's) starts with a couple of lines written for this reader. Technologist is the default.</p>
+            </fieldset>
+            <fieldset class="radio-group">
+              <legend>Highlight related content on the page</legend>
+              <div class="radio-row">
+                <label class="check">
+                  <input type="radio" name="highlightMode" value="local" />
+                  Without AI
+                </label>
+                <label class="check">
+                  <input type="radio" name="highlightMode" value="llm" />
+                  With the AI model
+                </label>
+              </div>
+              <p id="highlightModeHint" class="field-hint" aria-live="polite"></p>
+            </fieldset>
+          </div>
+
+          <div id="addpanel-sessions" class="settings-tabpanel" role="tabpanel" aria-labelledby="addtab-sessions" hidden>
+            <fieldset class="radio-group">
+              <legend>Saved conversations</legend>
               <label class="check">
-                <input type="radio" name="highlightMode" value="local" />
-                Without AI
+                <input type="checkbox" id="saveConversations" />
+                Save conversations on this device
               </label>
+              <p class="field-hint">Stores your prompts and the assistant's final replies in this browser's IndexedDB so they can be reused later. Nothing is sent anywhere by saving. Tool results, page content and keys are not stored.</p>
+              <div class="button-row">
+                <button type="button" id="clearConversationsBtn" class="secondary small-btn">Clear saved conversations</button>
+                <span id="clearConversationsStatus" aria-live="polite"></span>
+              </div>
               <label class="check">
-                <input type="radio" name="highlightMode" value="llm" />
-                With the AI model
+                <input type="checkbox" id="kgraphOntologyContext" />
+                Add the session ontology to the chat's instructions
               </label>
-            </div>
-            <p id="highlightModeHint" class="field-hint" aria-live="polite"></p>
-          </fieldset>
-          <fieldset class="radio-group">
-            <legend>Saved conversations</legend>
-            <label class="check">
-              <input type="checkbox" id="saveConversations" />
-              Save conversations on this device
-            </label>
-            <p class="field-hint">Stores your prompts and the assistant's final replies in this browser's IndexedDB so they can be reused later. Nothing is sent anywhere by saving. Tool results, page content and keys are not stored.</p>
-            <div class="button-row">
-              <button type="button" id="clearConversationsBtn" class="secondary small-btn">Clear saved conversations</button>
-              <span id="clearConversationsStatus" aria-live="polite"></span>
-            </div>
-            <label class="check">
-              <input type="checkbox" id="kgraphOntologyContext" />
-              Add the session ontology to the chat's instructions
-            </label>
-            <p class="field-hint">When the current chat session has an ontology (built on the Sessions tab), the side panel adds its summary to the model's instructions and offers two read-only tools to query it. Nothing extra is sent beyond that summary.</p>
-          </fieldset>
-          <fieldset class="radio-group">
-            <legend>Session search options</legend>
-            <label class="check">
-              <input type="checkbox" id="pastSearchEnabled" />
-              Session search: also search archived sessions
-            </label>
-            <label>
-              Similarity threshold (0 to 1)
-              <input type="number" id="pastSearchThreshold" min="0" max="1" step="0.05" />
-            </label>
-            <p class="field-hint">The side panel can look for earlier sessions on similar topics by comparing their top words (Jaccard similarity, no embeddings). Saved sessions are always searched; archived (deleted) sessions only when this is on. A session matches when its score is at least the threshold.</p>
-          </fieldset>
-          <fieldset class="radio-group">
-            <legend>Archive of deleted sessions</legend>
-            <label>
-              Keep archived sessions for (days)
-              <input type="number" id="archiveRetentionDays" min="1" max="3650" step="1" />
-            </label>
-            <p class="field-hint">When you delete a session that has an ontology, its ontology and profile are kept in an archive on this device (Archive tab). "Clear saved conversations" also removes archived sessions older than this. Nothing else removes them, except Delete archive on the Archive tab.</p>
-          </fieldset>
+              <p class="field-hint">When the current chat session has an ontology (built on the Sessions tab), the side panel adds its summary to the model's instructions and offers two read-only tools to query it. Nothing extra is sent beyond that summary.</p>
+            </fieldset>
+            <fieldset class="radio-group">
+              <legend>Session search options</legend>
+              <label class="check">
+                <input type="checkbox" id="pastSearchEnabled" />
+                Session search: also search archived sessions
+              </label>
+              <label>
+                Similarity threshold (0 to 1)
+                <input type="number" id="pastSearchThreshold" min="0" max="1" step="0.05" />
+              </label>
+              <p class="field-hint">The side panel can look for earlier sessions on similar topics by comparing their top words (Jaccard similarity, no embeddings). Saved sessions are always searched; archived (deleted) sessions only when this is on. A session matches when its score is at least the threshold.</p>
+            </fieldset>
+          </div>
+
+          <div id="addpanel-archive" class="settings-tabpanel" role="tabpanel" aria-labelledby="addtab-archive" hidden>
+            <fieldset class="radio-group">
+              <legend>Archive of deleted sessions</legend>
+              <label>
+                Keep archived sessions for (days)
+                <input type="number" id="archiveRetentionDays" min="1" max="3650" step="1" />
+              </label>
+              <p class="field-hint">When you delete a session that has an ontology, its ontology and profile are kept in an archive on this device (Archive tab). "Clear saved conversations" also removes archived sessions older than this. Nothing else removes them, except Delete archive on the Archive tab.</p>
+            </fieldset>
+          </div>
+
           <div class="button-row options-actions">
             <button type="submit">Save</button>
             <span id="additionalSaveStatus"></span>

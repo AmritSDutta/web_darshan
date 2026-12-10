@@ -144,7 +144,7 @@ Running a tool yourself never asks for approval, because you are the one choosin
 1. Type a few words in the message box, for example "renewable energy costs".
 2. Click **Highlight**. Matching sentences on the part of the page you can see are marked.
 
-By default this works **without AI**. It runs on your computer and sends nothing. If you prefer the AI to choose the passages, open **Settings → Additional Settings → Highlight related content on the page** and pick **With the AI model**. In that mode, ask the assistant to highlight things in your message instead.
+By default this works **without AI**. It runs on your computer and sends nothing. If you prefer the AI to choose the passages, open **Settings → Additional Settings → General → Highlight related content on the page** and pick **With the AI model**. In that mode, ask the assistant to highlight things in your message instead.
 
 The page itself is not changed. The marks disappear when you reload it.
 
@@ -180,7 +180,7 @@ Web Darshan can turn a conversation into a **study map**. The map shows the topi
 
 ### 12.1 Saved sessions
 
-Every conversation in the side panel is saved on your computer as a **session**. A new session starts when you click **Clear**, switch tabs, or change the AI service. Saving can be turned off in **Settings → Additional Settings → Saved conversations**.
+Every conversation in the side panel is saved on your computer as a **session**. A new session starts when you click **Clear**, switch tabs, or change the AI service. Saving can be turned off in **Settings → Additional Settings → Sessions & search → Saved conversations**.
 
 ### 12.2 Build the study map
 
@@ -248,11 +248,11 @@ When you delete a session that has a study map (**Delete session** on the Sessio
 - **Download** saves the whole archive as one file, as a backup.
 - **Choose file…** brings a backup back. It is checked first, and then added completely or not at all.
 - **Delete archive** removes the archive for good.
-- **Settings → Additional Settings → Keep archived sessions for (days):** when you click **Clear saved conversations**, archived sessions older than this are removed. Nothing else removes them, except **Delete archive**.
+- **Settings → Additional Settings → Archive → Keep archived sessions for (days):** when you click **Clear saved conversations**, archived sessions older than this are removed. Nothing else removes them, except **Delete archive**.
 
 ### 12.7 Use your study maps in the chat
 
-In **Settings → Additional Settings**, tick **Add the session ontology to the chat's instructions**. When the current conversation has a study map, the assistant then knows it and can look things up in it. With **Session search** settings, it can also find earlier sessions about similar subjects.
+In **Settings → Additional Settings → Sessions & search**, tick **Add the session ontology to the chat's instructions**. When the current conversation has a study map, the assistant then knows it and can look things up in it. With **Session search** settings, it can also find earlier sessions about similar subjects.
 
 ## 13. See and delete what is stored
 
@@ -268,13 +268,13 @@ This deletes all saved conversations, study maps, study questions and the list o
 
 **Gentler options:**
 
-- **Clear saved conversations** (Settings → Additional Settings) removes saved conversations. Their study maps move to the archive first.
+- **Clear saved conversations** (Settings → Additional Settings → Sessions & search) removes saved conversations. Their study maps move to the archive first.
 - Untick **Save conversations on this device** to stop saving from now on.
 
 ## 14. Make it yours: theme, persona and other settings
 
 - **Theme:** pick one from the list at the top of the side panel. The settings page follows it.
-- **Persona** (Settings → Additional Settings) tells the assistant who it is writing for:
+- **Persona** (Settings → Additional Settings → General) tells the assistant who it is writing for:
   - **Technologist** (the default) for people comfortable with technical detail;
   - **General** for everyday readers;
   - **Student** for learners.
