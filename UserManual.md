@@ -243,7 +243,7 @@ The **Session view** tab shows all your sessions as circles. Lines join sessions
 
 ### 12.6 The archive of deleted sessions
 
-**Rename a session.** Select it on the Sessions tab, type a new name of up to 15 characters in the box under its title, and press **Rename** (or Enter). The name stays even when you chat more in that session.
+**Rename a session.** Select it on the Sessions tab, type a new name of up to 15 characters in the box at the top right of its panel, and press the pencil button (or Enter). The name stays even when you chat more in that session.
 
 **Gist of a session.** Select a session on the Sessions tab and press **Gist**. The first time, you confirm that the conversation may be sent to your AI service. It writes a short summary of about 100 words and keeps it with the session. After that, **Gist** is greyed out, and the **download arrow** saves the summary as a small text (Markdown) file while the **clipboard** button copies it. They stay greyed out until a gist exists. The gist is deleted with the session.
 
