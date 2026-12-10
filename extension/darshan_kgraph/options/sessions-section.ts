@@ -6,6 +6,8 @@ import { deleteWithArchive } from "../archive/flow.ts";
 import { announceArchiveChange, pageArchive } from "../archive/shared.ts";
 import { MIN_SESSION_CHARS } from "../core/limits.ts";
 import { buildTranscript } from "../core/ontology.ts";
+import { gistFileName, gistMarkdown, runGistStep, type SessionGist } from "../core/gist.ts";
+import { renderPrompt } from "../../prompts/index.ts";
 import { createSessionStore, type SessionStore, type SessionSummary } from "../store/session-store.ts";
 import { loadSettings } from "../../storage.ts";
 import { consentMessage, loadConfirmed, needsConsent, saveConfirmed, searchConsentMessage, withConsent } from "./consent.ts";
@@ -38,6 +40,10 @@ export function initSessionsSection(doc: Document): void {
   const status = must(doc, "runStatus");
   const notes = must(doc, "runNotes");
   const usageLine = must(doc, "runUsage");
+  const gistWriteBtn = must<HTMLButtonElement>(doc, "gistWriteBtn");
+  const gistDownloadBtn = must<HTMLButtonElement>(doc, "gistDownloadBtn");
+  const gistCopyBtn = must<HTMLButtonElement>(doc, "gistCopyBtn");
+  const gistStatus = must(doc, "gistStatus");
 
   let storePromise: Promise<SessionStore> | null = null;
   const getStore = () => (storePromise ??= createSessionStore().catch((e) => ((storePromise = null), Promise.reject(e))));
@@ -65,6 +71,11 @@ export function initSessionsSection(doc: Document): void {
   let selectedChars = 0;
   let storedUsage: Awaited<ReturnType<SessionStore["loadUsage"]>> = null;
   let savedProblem = "";
+  /** The gist saved with the selected session, or null. */
+  let storedGist: SessionGist | null = null;
+  /** True while the model writes a gist: the selection and the other actions stay as they are. */
+  let gistWorking = false;
+  let gistAbort: AbortController | null = null;
   // Result of the last delete, kept until another session is picked.
   let notice = "";
   const say = (text: string) => {
@@ -157,9 +168,14 @@ export function initSessionsSection(doc: Document): void {
     const summary = sessions.find((s) => s.sessionId === selectedId);
     title.textContent = summary ? summary.title || "(no title)" : "";
     const tooShort = selectedId !== null && selectedChars < MIN_SESSION_CHARS;
-    updateBtn.disabled = running || selectedId === null || tooShort;
+    updateBtn.disabled = running || gistWorking || selectedId === null || tooShort;
     updateBtn.title = tooShort ? `Need at least ${MIN_SESSION_CHARS} characters across all turns (currently ${selectedChars}).` : "";
-    deleteBtn.disabled = selectedId === null;
+    deleteBtn.disabled = selectedId === null || gistWorking;
+    // Gist writes once: with no gist only [Gist] works; with one only the download and copy buttons work.
+    gistWriteBtn.disabled = selectedId === null || storedGist !== null || gistWorking || running || selectedChars === 0;
+    gistWriteBtn.textContent = gistWorking ? "Writing…" : "Gist";
+    gistDownloadBtn.disabled = storedGist === null || gistWorking;
+    gistCopyBtn.disabled = storedGist === null || gistWorking;
     cancelBtn.hidden = !running;
     retryBtn.hidden = !(mine && state.phase === "failed" && state.failedStep !== null);
     retryBtn.textContent = state.failedStep === "path" ? "Retry the learning path" : "Retry";
@@ -198,6 +214,8 @@ export function initSessionsSection(doc: Document): void {
       selectedId = null;
       selectedChars = 0;
       storedUsage = null;
+      storedGist = null;
+      gistStatus.textContent = "";
       optionsBus.setActive(null);
     }
     renderList();
@@ -214,13 +232,14 @@ export function initSessionsSection(doc: Document): void {
       store.readSession(selectedId),
     ]);
     storedUsage = usage;
+    storedGist = await store.loadGist(selectedId).catch(() => null);
     selectedChars = session ? buildTranscript(session.sources).chars : 0;
     savedProblem = saved && !saved.ok ? `The saved ontology is invalid and will not be replaced: ${saved.reason}` : "";
   }
 
   /** True while an Update, Retry, Suggest questions or Delete runs: the selection stays as it is. */
   let deleting = false;
-  const busy = () => controller.isRunning() || deleting;
+  const busy = () => controller.isRunning() || deleting || gistWorking;
 
   async function select(id: string) {
     const next = nextSelection(selectedId, id, busy());
@@ -230,6 +249,8 @@ export function initSessionsSection(doc: Document): void {
       selectedId = null;
       selectedChars = 0;
       storedUsage = null;
+      storedGist = null;
+      gistStatus.textContent = "";
       savedProblem = "";
       notice = "";
       optionsBus.setActive(null);
@@ -237,7 +258,10 @@ export function initSessionsSection(doc: Document): void {
       renderRun();
       return;
     }
-    if (id !== selectedId) notice = "";
+    if (id !== selectedId) {
+      notice = "";
+      gistStatus.textContent = "";
+    }
     selectedId = id;
     optionsBus.setActive(id);
     renderList();
@@ -246,7 +270,7 @@ export function initSessionsSection(doc: Document): void {
   }
 
   /** Checks the language model settings and asks the one-time confirmations. Returns false to stop. */
-  async function confirmProviders(withSearch: boolean): Promise<boolean> {
+  async function confirmProviders(withSearch: boolean, action?: string): Promise<boolean> {
     let settings;
     try {
       settings = await loadSettings();
@@ -258,7 +282,7 @@ export function initSessionsSection(doc: Document): void {
     const area = chrome.storage.local;
     let confirmed = await loadConfirmed(area);
     if (needsConsent(settings.provider, confirmed)) {
-      if (!(await confirmDialog({ title: "Send this conversation?", message: consentMessage(providerLabel(settings)) }))) return false;
+      if (!(await confirmDialog({ title: "Send this conversation?", message: consentMessage(providerLabel(settings), action) }))) return false;
       confirmed = withConsent(settings.provider, confirmed);
       await saveConfirmed(area, confirmed);
     }
@@ -294,6 +318,61 @@ export function initSessionsSection(doc: Document): void {
     await refresh();
     optionsBus.notifyResults(id);
   });
+  /** Writes the gist of the selected session with the language model and saves it with the session. */
+  async function writeGist() {
+    if (!selectedId || storedGist || gistWorking) return;
+    const id = selectedId;
+    if (!(await confirmProviders(false, "Writing the gist"))) return;
+    gistWorking = true;
+    gistAbort = new AbortController();
+    gistStatus.textContent = "Writing the gist…";
+    renderRun();
+    try {
+      const store = await getStore();
+      const [session, settings] = await Promise.all([store.readSession(id), loadSettings()]);
+      if (!session) throw new Error("The session was not found.");
+      const { gist, truncated } = await runGistStep({
+        sources: session.sources,
+        turnCount: session.summary?.turnCount ?? 0,
+        runtime: createKgraphRuntime(settings),
+        prompt: renderPrompt("gist", { persona: settings.persona }),
+        signal: gistAbort.signal,
+      });
+      if (!(await store.saveGist(gist))) throw new Error("Not saved: the session no longer exists.");
+      gistStatus.textContent = truncated ? "Gist saved with the session (only the newest part of a long conversation was read)." : "Gist saved with the session.";
+    } catch (error) {
+      gistStatus.textContent = gistAbort?.signal.aborted ? "Cancelled. No gist was saved." : `No gist was saved: ${error instanceof Error ? error.message : "error"}`;
+    } finally {
+      gistWorking = false;
+      gistAbort = null;
+      if (selectedId === id) await loadSelectedDetails().catch(() => undefined);
+      renderRun();
+    }
+  }
+  gistWriteBtn.addEventListener("click", () => void writeGist());
+  gistDownloadBtn.addEventListener("click", () => {
+    const summary = sessions.find((s) => s.sessionId === selectedId);
+    if (!storedGist) return;
+    // A Markdown file made here from the saved gist: no model call, so it always works.
+    const url = URL.createObjectURL(new Blob([gistMarkdown(storedGist, summary?.title ?? "")], { type: "text/markdown;charset=utf-8" }));
+    const a = doc.createElement("a");
+    a.href = url;
+    a.download = gistFileName(storedGist.sessionId);
+    doc.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    gistStatus.textContent = "Gist downloaded.";
+  });
+  gistCopyBtn.addEventListener("click", async () => {
+    if (!storedGist) return;
+    try {
+      await navigator.clipboard.writeText(storedGist.text);
+      gistStatus.textContent = "Gist copied to the clipboard.";
+    } catch (error) {
+      gistStatus.textContent = `Could not copy: ${error instanceof Error ? error.message : "the clipboard is not available"}`;
+    }
+  });
   updateBtn.addEventListener("click", () => void run("ontology"));
   retryBtn.addEventListener("click", () => void run(controller.getState().failedStep === "path" ? "path" : "ontology"));
   cancelBtn.addEventListener("click", () => controller.cancel());
@@ -321,6 +400,8 @@ export function initSessionsSection(doc: Document): void {
     deleting = false;
     selectedId = null;
     storedUsage = null;
+    storedGist = null;
+    gistStatus.textContent = "";
     savedProblem = "";
     optionsBus.setActive(null);
     await refresh();
@@ -345,7 +426,10 @@ export function initSessionsSection(doc: Document): void {
   window.addEventListener("focus", () => void refresh());
   channel?.addEventListener("message", () => void refresh());
   // Closing the page cancels a run in progress.
-  window.addEventListener("pagehide", () => controller.cancel());
+  window.addEventListener("pagehide", () => {
+    controller.cancel();
+    gistAbort?.abort();
+  });
 
   void chrome.storage.local.get(READS_CHAT_KEY).then((v) => {
     readsChat.checked = v[READS_CHAT_KEY] === true;

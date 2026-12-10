@@ -18,6 +18,10 @@ Open the options page (the gear in the side panel) and choose the **Sessions** t
 3. **Cancel** stops the run and writes nothing for the step in progress. A failed ontology step offers **Retry**. A failed learning path step keeps the ontology and offers **Retry the learning path**.
 4. Each step shows its language model calls and tokens, or "not reported" when the provider sends no usage.
 
+### Gist
+
+With a session selected, three buttons sit under Update. **Gist** asks your language model for a gist of the session, about 100 words (the code cuts anything over 120), after the same one-time confirmation per provider as Update. It saves the gist with the session under `darshan_kgraph_gist:<sessionId>`, so it is written once: after that **Gist** is off and the other two work. The **download** button saves the gist as a Markdown file (`darshan_gist_<id>.md`: title, page, date, gist) with no model call, and the **clipboard** button copies the gist text. With no gist, those two are off. The gist is deleted with its session and is not kept in the archive. It is not added to the side panel chat.
+
 The run lives in the options page, so keep it open. Closing it cancels the run. A result is saved under the session it was started for, even if you select another session meanwhile, and it is dropped if that session was deleted.
 
 ## The Graph tab

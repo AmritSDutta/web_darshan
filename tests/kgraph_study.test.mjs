@@ -10,6 +10,8 @@ import { createSearch } from "../extension/darshan_kgraph/runtime-factory.ts";
 import { seedStatements } from "../extension/darshan_kgraph/relate/schema.ts";
 import { OntologyMirror } from "../extension/darshan_kgraph/relate/mirror.ts";
 import { usageLine, renderUsage } from "../extension/darshan_kgraph/options/format.ts";
+import { runGistStep, capWords, cleanGist, gistMarkdown, gistFileName, GIST_MAX_WORDS } from "../extension/darshan_kgraph/core/gist.ts";
+import { renderPrompt } from "../extension/prompts/index.ts";
 import { parseHTML } from "linkedom";
 import { searchConsentMessage } from "../extension/darshan_kgraph/options/consent.ts";
 
@@ -261,6 +263,53 @@ const signal = () => new AbortController().signal;
   const css = readFileSync("extension/styles.css", "utf8");
   assert.match(css, /\.kg-links a \{ color: var\(--text\)/, "links use the text colour for contrast");
   console.log("  PASS: Study controls, Questions tab and bundled prompts.");
+}
+
+// 7. Session gist: one model call, about 100 words, saved with the session and dropped with it.
+{
+  const store = await createSessionStore(new IDBFactory(), () => 70);
+  await store.appendTurn({ sessionId: "g1", rootAddress: "https://site.test", userPrompt: "How does photosynthesis work?", agentMessage: "Plants turn light, water and carbon dioxide into glucose." });
+  const read = await store.readSession("g1");
+  const long = `"${"word ".repeat(300)}"`;
+  const rt = scripted(() => `\`\`\`\n# ${long}\n\`\`\``);
+  const prompt = renderPrompt("gist", { persona: "student" });
+  assert.match(prompt, /about 100 words/);
+  const { gist } = await runGistStep({ sources: read.sources, turnCount: read.summary.turnCount, runtime: rt, prompt, signal: signal() });
+  assert.equal(rt.calls.length, 1, "one model call");
+  assert.match(rt.calls[0].prompt, /photosynthesis/);
+  assert.ok(gist.text.split(/\s+/).length <= GIST_MAX_WORDS + 1 && gist.text.endsWith("…"), "a long answer is cut to the word limit");
+  assert.ok(!/```|^#|^"/.test(gist.text), "no fence, heading mark or quotes");
+  assert.deepEqual([gist.sessionId, gist.rootAddress, gist.turnCount], ["g1", "https://site.test", 1]);
+  assert.equal(capWords("a  b\nc", 5), "a b c");
+  assert.equal(cleanGist("“Short gist.”"), "Short gist.");
+  await assert.rejects(runGistStep({ sources: { sessionId: "e", messages: [] }, turnCount: 0, runtime: scripted("x"), prompt, signal: signal() }), /no text to summarize/);
+  await assert.rejects(runGistStep({ sources: read.sources, turnCount: 1, runtime: scripted("   "), prompt, signal: signal() }), /returned no gist/);
+
+  assert.equal(await store.loadGist("g1"), null, "no gist until one is saved");
+  assert.equal(await store.saveGist(gist), true);
+  assert.deepEqual(await store.loadGist("g1"), gist, "the saved gist comes back as it was");
+  assert.equal(await store.saveGist({ ...gist, sessionId: "nobody" }), false, "no session, nothing written");
+  await assert.rejects(store.saveGist({ ...gist, text: "" }), /not valid/);
+  assert.equal(await store.saveGist({ ...gist, rootAddress: "https://other.test" }), false, "another root address is another session");
+  const md = gistMarkdown(gist, "How does\nphotosynthesis work?");
+  assert.match(md, /^# Gist: How does photosynthesis work\?\n\nPage: https:\/\/site\.test\nWritten: 1970-01-01\n\n/);
+  assert.equal(gistFileName("a/b c:1"), "darshan_gist_abc1.md");
+  await store.deleteSession("g1");
+  assert.equal(await store.loadGist("g1"), null, "the gist is deleted with the session");
+  console.log("  PASS: gist is one model call, capped, saved with its session and dropped with it.");
+}
+
+// 8. Sessions tab: three gist buttons; only [Gist] works until a gist exists.
+{
+  const html = readFileSync("extension/options.html", "utf8");
+  for (const id of ["gistWriteBtn", "gistDownloadBtn", "gistCopyBtn"]) assert.match(html, new RegExp(`id="${id}"`));
+  assert.match(html, /id="gistDownloadBtn"[^>]*\bdisabled\b/);
+  assert.match(html, /id="gistCopyBtn"[^>]*\bdisabled\b/);
+  const src = readFileSync("extension/darshan_kgraph/options/sessions-section.ts", "utf8");
+  assert.match(src, /gistWriteBtn\.disabled = [^;]*storedGist !== null/, "[Gist] is off once a gist exists");
+  assert.match(src, /gistDownloadBtn\.disabled = storedGist === null/, "download needs a gist");
+  assert.match(src, /gistCopyBtn\.disabled = storedGist === null/, "copy needs a gist");
+  console.log("  PASS: gist buttons start with only [Gist] usable.");
 }
 
 console.log("\nALL SUGGEST QUESTIONS TESTS PASSED!");

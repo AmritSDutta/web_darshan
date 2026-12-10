@@ -147,6 +147,16 @@ export const HELP_TOPICS: HelpTopic[] = [
     words: "study questions quiz learn suggest reading links",
   },
   {
+    id: "gist",
+    title: "Keep a short gist of a session",
+    steps: [
+      "On the Sessions tab, select a session and press Gist. The first time, confirm that the conversation may be sent to your AI service.",
+      "Use the download arrow to save the gist as a Markdown file, or the clipboard button to copy it.",
+    ],
+    tip: "A gist is written once and kept with the session. The download and clipboard buttons stay greyed out until it exists.",
+    words: "gist summary short download copy clipboard markdown session",
+  },
+  {
     id: "session-view",
     title: "See how your sessions relate",
     steps: [
