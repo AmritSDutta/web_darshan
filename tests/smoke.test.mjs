@@ -1,7 +1,7 @@
 // High-level, hermetic smoke tests for the whole extension. Keep this file minimal:
 // one test per user-visible flow or invariant, no network, no browser.
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -10,6 +10,7 @@ import { sendPrompt } from "../extension/providers.ts";
 import { modelFetch } from "../extension/model-fetch.ts";
 import { closeOptionsPages, summarizeSettings, toggleOptionsPage } from "../extension/settings-summary.ts";
 import { parseHTML } from "linkedom";
+import { confirmDialog } from "../extension/darshan_kgraph/options/confirm-dialog.ts";
 import { createCopyButton } from "../extension/copy-reply.ts";
 import { createSaveGate, nothingToTest } from "../extension/save-gate.ts";
 import { createChatTranscript, executeChatHistoryTool, CHAT_HISTORY_TOOL } from "../extension/chat-history.ts";
@@ -226,4 +227,53 @@ console.log("Running smoke test suite...\n");
   console.log("  PASS: copy reply, Save after a passed Test Connection, and the chat history tool after a provider change.");
 }
 
-console.log("\nALL SMOKE TESTS PASSED (6/6)!");
+// 7. Options page confirmations: one themed <dialog>, never the browser's window.confirm.
+{
+  const make = (withDialog) => {
+    const { document, window } = parseHTML("<html><body></body></html>");
+    const asked = [];
+    window.confirm = (text) => { asked.push(text); return true; };
+    if (withDialog) {
+      const create = document.createElement.bind(document);
+      document.createElement = (tag) => {
+        const node = create(tag);
+        if (tag === "dialog") {
+          node.showModal = () => { node.open = true; };
+          node.close = (value) => { if (value !== undefined) node.returnValue = value; node.open = false; node.dispatchEvent(new window.Event("close")); };
+        }
+        return node;
+      };
+    }
+    return { document, window, asked };
+  };
+  const press = (document, label) => [...document.querySelectorAll("dialog button")].find((b) => b.textContent === label).click();
+
+  const a = make(true);
+  const yes = confirmDialog({ title: "Delete this session?", message: "First <b>paragraph</b>.\n\nSecond.", confirmLabel: "Delete session", danger: true }, a.document);
+  const box = a.document.querySelector("dialog.kg-confirm");
+  assert.equal(box.querySelectorAll("p").length, 2, "blank lines start a new paragraph");
+  assert.equal(box.querySelector("b"), null, "the message is text, never HTML");
+  assert.ok(box.querySelector("button.kg-confirm-danger"), "a deletion has a red confirm button");
+  press(a.document, "Delete session");
+  assert.equal(await yes, true);
+  assert.equal(a.document.querySelector("dialog"), null, "the box is removed after the answer");
+
+  for (const close of [(d) => press(d, "Cancel"), (d) => d.querySelector("dialog").close(), (d) => d.querySelector("dialog").click()]) {
+    const b = make(true);
+    const answer = confirmDialog({ title: "t", message: "m" }, b.document);
+    close(b.document);
+    assert.equal(await answer, false, "Cancel, Escape and a click outside all answer no");
+  }
+
+  const c = make(false);
+  assert.equal(await confirmDialog({ title: "t", message: "Old way" }, c.document), true);
+  assert.deepEqual(c.asked, ["Old way"], "without <dialog> support the browser box is used");
+
+  for (const file of ["extension/options.ts", ...readdirSync(join(ROOT, "extension/darshan_kgraph/options")).map((f) => `extension/darshan_kgraph/options/${f}`)]) {
+    if (file.endsWith("confirm-dialog.ts")) continue;
+    assert.ok(!/window\.confirm\(|[^.\w]confirm\(/.test(readFileSync(join(ROOT, file), "utf8")), `${file} uses the themed dialog`);
+  }
+  console.log("  PASS: options confirmations use one themed dialog (Cancel, Escape and outside click answer no).");
+}
+
+console.log("\nALL SMOKE TESTS PASSED (7/7)!");

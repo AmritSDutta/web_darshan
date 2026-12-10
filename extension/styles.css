@@ -1887,6 +1887,26 @@ body.options-body[data-active-tab] .container { padding: 12px 28px 24px; }
 .kg-swatch-unknown_unknown { color: var(--kg-unknown); border-color: var(--kg-unknown); border-style: dashed; background: color-mix(in srgb, var(--kg-unknown) var(--kg-fill-mix), var(--panel)); }
 .kg-why { margin: 0 0 0.9rem; font-style: italic; }
 .kg-importance { margin: 0.9rem 0 0; }
+
+/* Confirmation box of the options page (confirm-dialog.ts): a modal <dialog>, centred by the browser, in the page theme. */
+dialog.kg-confirm {
+  padding: 0;
+  width: min(30rem, calc(100vw - 2rem));
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--card-border-glow, none), 0 18px 48px rgba(0, 0, 0, 0.45);
+}
+/* The backdrop does not inherit the theme variables in every supported Chrome, so it uses a fixed shade. */
+dialog.kg-confirm::backdrop { background: rgba(0, 0, 0, 0.55); }
+.kg-confirm-body { padding: 1.25rem 1.5rem 1.1rem; }
+.kg-confirm-title { margin: 0 0 0.7rem; font-size: 1.1rem; }
+.kg-confirm-text { margin: 0 0 0.7rem; line-height: 1.5; color: var(--muted); }
+.kg-confirm-actions { display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 1.1rem; }
+.kg-confirm-actions button { min-width: 6.5rem; padding: 0.5rem 1rem; }
+.kg-confirm-actions button.kg-confirm-danger { background: var(--danger); }
+.kg-confirm-actions button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* Learning path view: the 1..N step number on each topic. */
 .kg-step-bg { fill: var(--panel); stroke: var(--text); stroke-width: 1.2; }
 .kg-step-start .kg-step-bg, .kg-step-end .kg-step-bg { stroke-width: 2; }
