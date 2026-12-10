@@ -69,6 +69,7 @@ npm start
 In Chrome: `chrome://extensions` → **Developer mode** → **Load unpacked** → select the `extension/` folder. Pin it and open the side panel.
 
 - **API key (judges and users):** no key is bundled; bring your own. Open the options page (gear icon) → **Settings** → **Language model**, pick Google Gemini (default model `gemini-3.8-flash`), OpenAI (`gpt-6-luna`) or any OpenAI-compatible endpoint, paste the key, press **Test Connection**, then **Save**. Save stays off until a test passes.
+- **Provider and model:** any provider the extension supports works: Google Gemini, OpenAI or an OpenAI-compatible endpoint. A fast model suits chat, and a high-reasoning model gives better graphs, learning paths, study questions and gists. Chat and those steps use the one model selected in Settings, so switch the model there before pressing **Update** (and back for quick chat).
 - **First result:** open [http://localhost:8000](http://localhost:8000) (the playground, started by `npm start`) and the side panel lists its tools.
 - **Graph:** set a provider on the options page (gear icon, see [Configure providers](#configure-providers)), chat for a few turns, then **Sessions** → select the session → **Update**. The **Graph** tab draws it.
 - **After editing `extension/`:** run `npm run build`, then click **Reload** on the extension card. A banner on the options page or side panel means the scripts were not rebuilt.
