@@ -343,6 +343,7 @@ export function initGraphSection(doc: Document): void {
         details.append(el("h4", "kg-subhead", `Study questions (${own.length})`));
         details.append(questionList(own, ownLinks));
       }
+      details.append(el("p", "kg-importance", `Importance: ${d.importance.toFixed(2)}`));
     }
 
     const byId = new Map(record.topics.map((t) => [t.id, t]));

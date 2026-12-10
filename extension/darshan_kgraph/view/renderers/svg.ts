@@ -2,7 +2,7 @@
 import { neighborIds, stepText } from "../model.ts";
 import { keyIntent } from "../nav.ts";
 import { cutAt } from "../../core/text.ts";
-import { EDGE_STYLES, NODE_RADIUS, STATUS_INFO } from "../styles.ts";
+import { EDGE_STYLES, NODE_RADIUS, STATUS_INFO, topicRadius } from "../styles.ts";
 import type { GEdge, GNode, GraphModel, GraphRenderer, Point, RenderHandlers, Scene } from "../types.ts";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -16,7 +16,7 @@ export function shortLabel(label: string, max = LABEL_MAX): string {
 }
 
 /** Path from one topic to another, ending at the edge of each circle. `offset` bends parallel edges apart. */
-export function edgePath(a: Point, b: Point, offset = 0, radius = NODE_RADIUS + 3): string {
+export function edgePath(a: Point, b: Point, offset = 0, radius = NODE_RADIUS + 3, radiusTo = radius): string {
   const dx = b.x - a.x;
   const dy = b.y - a.y;
   const len = Math.hypot(dx, dy) || 1;
@@ -24,8 +24,8 @@ export function edgePath(a: Point, b: Point, offset = 0, radius = NODE_RADIUS + 
   const uy = dy / len;
   const sx = a.x + ux * radius;
   const sy = a.y + uy * radius;
-  const ex = b.x - ux * (radius + 4);
-  const ey = b.y - uy * (radius + 4);
+  const ex = b.x - ux * (radiusTo + 4);
+  const ey = b.y - uy * (radiusTo + 4);
   const f = (n: number) => Math.round(n * 10) / 10;
   if (offset === 0) return `M${f(sx)},${f(sy)} L${f(ex)},${f(ey)}`;
   const cx = (a.x + b.x) / 2 - uy * offset * 2;
@@ -140,6 +140,9 @@ export function createSvgRenderer(host: HTMLElement, handlers: RenderHandlers): 
     return defs;
   }
 
+  // Radius of every drawn topic, set at the start of each render for the edge ends.
+  let radii = new Map<string, number>();
+
   function drawEdge(scene: Scene, e: GEdge, offsets: Map<string, number>, dim: boolean, lit: boolean): SVGElement | null {
     const a = scene.positions.get(e.from);
     const b = scene.positions.get(e.to);
@@ -147,7 +150,7 @@ export function createSvgRenderer(host: HTMLElement, handlers: RenderHandlers): 
     const style = EDGE_STYLES[e.type];
     const tone = lit || e.type === "LEADS_TO" ? "accent" : "base";
     const offset = offsets.get(e.id) ?? 0;
-    const d = edgePath(a, b, offset);
+    const d = edgePath(a, b, offset, (radii.get(e.from) ?? NODE_RADIUS) + 3, (radii.get(e.to) ?? NODE_RADIUS) + 3);
     const g = el("g", { class: `kg-edge-g${lit ? " kg-edge-g-lit" : ""}`, "data-edge": e.id, ...(dim ? { opacity: 0.15 } : {}) });
     const path = el("path", {
       d,
@@ -183,7 +186,7 @@ export function createSvgRenderer(host: HTMLElement, handlers: RenderHandlers): 
       "aria-label": nodeAriaLabel(node, neighborIds(model, node.id).length, model.stepCount ?? 0),
       ...(dim ? { opacity: 0.28 } : {}),
     });
-    const r = NODE_RADIUS;
+    const r = topicRadius(node.importance);
     const halo = r + 7;
     // Shape tells the origin: circle for a session topic, rounded square for general knowledge.
     const shape = (radius: number, cls: string) =>
@@ -229,6 +232,7 @@ export function createSvgRenderer(host: HTMLElement, handlers: RenderHandlers): 
       svg.setAttribute("aria-label", scene.view === "path" ? "Learning path graph" : "Ontology graph");
 
       const related = scene.anchorId ? new Set([scene.anchorId, ...neighborIds(model, scene.anchorId)]) : null;
+      radii = new Map(model.nodes.map((n) => [n.id, topicRadius(n.importance)]));
       const offsets = parallelOffsets(model.edges);
       const edges = el("g", { class: "kg-edges" });
       for (const e of model.edges) {

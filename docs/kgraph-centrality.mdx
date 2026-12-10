@@ -22,7 +22,9 @@ A high `cBetweenness` marks a bridge between groups of ideas. A high `cCloseness
 
 ## In the RelateDB mirror
 
-The last statement that builds the side panel's mirror writes all four onto every `(:Term)` node. So `darshan_kgraph_query` can read them, for example `MATCH (t:Term) RETURN t.label, t.cProbeScore ORDER BY t.cProbeScore DESC`. They are rebuilt with the mirror. The archive store does not carry them, so a query that may meet a node without them should use `coalesce(t.cProbeScore, 0)`.
+The last statement that builds the side panel's mirror writes all four onto every `(:Term)` node. So `darshan_kgraph_query` can read them, for example `MATCH (t:Term) RETURN t.label, t.cProbeScore ORDER BY t.cProbeScore DESC`. They are rebuilt with the mirror. Archived sessions and the Archive export carry them too, rounded to 4 decimals; sessions archived by an earlier build do not, so a query that may meet a node without them should use `coalesce(t.cProbeScore, 0)`.
+
+In the Graph tab, `cProbeScore` sets the size of each topic (radius 15 to 21, so 0.5 is the usual size) and **Details** ends with `Importance: <score>` to two decimals. Both use the saved record, so a filter never changes them.
 
 ## Suggest questions
 

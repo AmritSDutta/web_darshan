@@ -9,6 +9,8 @@ export interface GNode {
   origin: Origin;
   status?: TopicStatus;
   onPath?: boolean;
+  /** cProbeScore of the topic (0 to 1), computed on the whole saved record. Sets the node size. */
+  importance?: number;
   /** Learning path view: 1..N position from the suggested start. */
   step?: number;
 }

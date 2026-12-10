@@ -23,3 +23,7 @@ export const EDGE_STYLES: Record<EdgeType, { label: string; dash: string; width:
 };
 
 export const NODE_RADIUS = 18;
+/** A topic's radius grows with its importance (cProbeScore, 0 to 1): 15 to 21, and 18 at 0.5. A topic without a score keeps 18. */
+export function topicRadius(importance: number | undefined): number {
+  return importance === undefined || !Number.isFinite(importance) ? NODE_RADIUS : 15 + 6 * Math.min(1, Math.max(0, importance));
+}

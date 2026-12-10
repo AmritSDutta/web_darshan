@@ -98,6 +98,9 @@ const entry = (sid, archivedAt = 5000) => ({ profile: profile(sid), record: reco
   const fresh = mem();
   for (const l of lines.slice(4)) assert.equal(JSON.parse(fresh.execute(l.slice(0, -1), null)).error, null);
   for (const id of ["s'1", "s2"]) assert.deepEqual(A.loadRecord(fresh, id).record, A.loadRecord(db, id).record, "same ontologies");
+  // Topics carry the four centralities, rounded to 4 decimals.
+  const scores = A.run(fresh, "MATCH (t:Term {sessionId: 's2'}) RETURN t.cDegree AS d, t.cCloseness AS c, t.cBetweenness AS b, t.cProbeScore AS p");
+  assert.ok(scores.length > 0 && scores.every((r) => [r.d, r.c, r.b, r.p].every((v) => typeof v === "number" && v >= 0 && Math.round(v * 1e4) / 1e4 === v)), "centralities are exported and rounded");
   assert.deepEqual(A.listSessions(fresh), A.listSessions(db), "same sessions and profiles");
   const empty = A.exportScript(mem(), new Date(0));
   assert.equal(empty.sessions, 0);

@@ -7,7 +7,7 @@
 // Schema (all tagged with sessionId and rootAddress):
 //   (:Session {sessionId, rootAddress, title, writtenAt, archivedAt, topWords, record, cCluster?})  record is the OntologyRecord JSON;
 //   cCluster is the session cluster number (local only: it is not exported)
-//   (:Term {id, sessionId, rootAddress, label, definition, origin, status, onPath})
+//   (:Term {id, sessionId, rootAddress, label, definition, origin, status, onPath, cDegree, cCloseness, cBetweenness, cProbeScore})  the four centralities are rounded to 4 decimals
 //   (:Term)-[:IN_SESSION]->(:Session), the typed relations and (:Term)-[:LEADS_TO {step}]->(:Term)
 //   (:ImportJournal {startedAt, entries})  only while an import runs
 // There are no embedding fields.
@@ -15,6 +15,7 @@ import { validateRecord } from "../core/record.ts";
 import { rootOf, sessionKey } from "../core/root.ts";
 import { isClusterNumber, validateProfile, type SessionProfile } from "../core/profile.ts";
 import { RELATION_TYPES, type OntologyRecord } from "../core/types.ts";
+import { topicMetrics } from "../core/centrality.ts";
 import { REL_NAME } from "../relate/schema.ts";
 import { cypherLiteral, cypherMap } from "./cypher.ts";
 
@@ -72,8 +73,18 @@ export function run(db: Db, query: string, params: Record<string, unknown> = {})
 
 const props = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null));
 
+// The centralities are computed from the record, so they stay true; four decimals keep the file readable.
+const round4 = (n: number) => Math.round(n * 1e4) / 1e4;
+
 function termRows(record: OntologyRecord) {
-  return record.topics.map((t) => props({ id: t.id, sessionId: record.sessionId, rootAddress: rootOf(record), label: t.label, definition: t.definition, origin: t.origin, status: t.status, onPath: t.onPath }));
+  const metrics = new Map(topicMetrics(record).map((m) => [m.id, m]));
+  return record.topics.map((t) => {
+    const m = metrics.get(t.id);
+    return props({
+      id: t.id, sessionId: record.sessionId, rootAddress: rootOf(record), label: t.label, definition: t.definition, origin: t.origin, status: t.status, onPath: t.onPath,
+      cDegree: m && round4(m.cDegree), cCloseness: m && round4(m.cCloseness), cBetweenness: m && round4(m.cBetweenness), cProbeScore: m && round4(m.cProbeScore),
+    });
+  });
 }
 
 function sessionProps(e: ArchiveEntry) {

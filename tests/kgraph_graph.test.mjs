@@ -9,7 +9,7 @@ import { layouts, features, resolveId, resolveFeatures } from "../extension/dars
 import { registerDefaults } from "../extension/darshan_kgraph/view/defaults.ts";
 import { nextInCycle, keyIntent } from "../extension/darshan_kgraph/view/nav.ts";
 import { createSvgRenderer, edgePath, edgeMidpoint, parallelOffsets, shortLabel, nodeAriaLabel } from "../extension/darshan_kgraph/view/renderers/svg.ts";
-import { EDGE_STYLES } from "../extension/darshan_kgraph/view/styles.ts";
+import { EDGE_STYLES, topicRadius } from "../extension/darshan_kgraph/view/styles.ts";
 import { MAX_TOPICS, MAX_RELATIONS } from "../extension/darshan_kgraph/core/limits.ts";
 import { validateRecord } from "../extension/darshan_kgraph/core/record.ts";
 
@@ -71,6 +71,16 @@ const big = () => {
   assert.equal(d.statusText, "Missed prior");
   assert.equal(topicDetails(r, "photosynthesis").relations.length, 3);
   assert.equal(topicDetails(r, "photosynthesis").relations[0].direction, "in");
+  // Importance is the cProbeScore of the saved record, so a filter does not change it.
+  const importance = new Map(o.nodes.map((n) => [n.id, n.importance]));
+  assert.ok([...importance.values()].every((v) => v >= 0 && v <= 1));
+  assert.ok(new Set(importance.values()).size > 1, "topics differ in importance");
+  assert.equal(topicDetails(r, "photosynthesis").importance, importance.get("photosynthesis"));
+  assert.equal(buildModel(r, "ontology", f3).nodes.find((n) => n.id === "photosynthesis").importance, importance.get("photosynthesis"));
+  assert.equal(topicRadius(0.5), 18);
+  assert.equal(topicRadius(0), 15);
+  assert.equal(topicRadius(1), 21);
+  assert.equal(topicRadius(undefined), 18);
   console.log("  PASS: ontology and path views, filters, neighbours and details.");
 }
 
@@ -153,6 +163,8 @@ const big = () => {
   assert.equal(nodes.length, model.nodes.length);
   assert.equal(nodes.filter((n) => n.getAttribute("tabindex") === "0").length, 1, "one roving tab stop");
   assert.equal(nodes.find((n) => n.getAttribute("data-id") === "photosynthesis").getAttribute("tabindex"), "0", "the selected topic is the tab stop");
+  const radii = new Set([...svg.querySelectorAll("circle.kg-shape")].map((c) => c.getAttribute("r")));
+  assert.ok(radii.size > 1 && [...radii].every((v) => v >= 15 && v <= 21), "node size follows importance, within 15 to 21");
   assert.equal(svg.querySelectorAll("circle.kg-shape").length, model.nodes.filter((n) => n.origin === "session").length, "session topics are circles");
   assert.equal(svg.querySelectorAll("rect.kg-shape").length, model.nodes.filter((n) => n.origin === "general").length, "general topics are squares");
   assert.deepEqual([...svg.querySelectorAll(".kg-badge")].map((b) => b.textContent).sort(), ["C", "C", "M", "N"], "status letters give a cue without colour");
