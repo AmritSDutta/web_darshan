@@ -28,7 +28,7 @@ From a saved chat it builds a small graph, and the relationships are what matter
 
 ## Where the data lives
 
-There is no live database in this repository (only the sample export below). Everything is stored in your Chrome profile on your machine:
+The live stores are in your Chrome profile on your machine, not in this repository. The repository ships sample data instead: [`darshan.rl`](darshan.rl), a Relate single-file database, and [`darshan_kgraph_relatedb_2026-12-10.cypher`](darshan_kgraph_relatedb_2026-12-10.cypher), the same data as text. Where the extension keeps its own data:
 
 - **Archive of deleted sessions:** OPFS store `darshan_kgraph_v1` (under `relate/darshan_kgraph_v1/` in the extension's origin-private file system). **Archive → Download** writes it out as `darshan_kgraph_relatedb_<YYYY-MM-DD>.cypher`.
 - **Saved conversations, ontologies, learning paths, study questions, gists and profiles:** IndexedDB database `darshan_sessions`.
@@ -37,16 +37,55 @@ There is no live database in this repository (only the sample export below). Eve
 
 The options page **Memory** tab shows the size of each store and can delete them.
 
-**Inspecting an exported `.cypher` archive locally.** Load a file downloaded from **Archive → Download** into a local Relate database and query it with the Relate CLI. The repository includes a sample export, [`darshan_kgraph_relatedb_2026-12-10.cypher`](darshan_kgraph_relatedb_2026-12-10.cypher) (a few study sessions, with the centrality properties on every topic), so you can try the queries below without running the extension:
+## Try the sample data
+
+The same four study sessions are included in two forms. Both need no API key.
+
+**1. Query the Relate database file.** Install the [Relate CLI](https://relatedb.ai/docs/get-started/install), then run from the repository root:
 
 ```bat
-relate query --database my_graph.rl < darshan_kgraph_relatedb_2026-12-10.cypher
-relate query "MATCH (s:Session) RETURN s.sessionId AS id, s.title AS title, s.topWords AS topWords;" --database my_graph.rl
-relate query "MATCH (a:Term)-[r]->(b:Term) RETURN a.label AS from, type(r) AS rel, b.label AS to LIMIT 50;" --database my_graph.rl
-relate query "MATCH (n:Term) RETURN n.id AS id, n.label AS label, n.status AS status, n.cDegree AS cDegree, n.cCloseness AS cCloseness, n.cBetweenness AS cBetweenness, n.cProbeScore AS cProbeScore ORDER BY n.cProbeScore DESC LIMIT 15;" --database my_graph.rl
+relate query "MATCH (n:Term) RETURN count(n) AS topics;" --database darshan.rl
+relate query "MATCH (t:Term) RETURN properties(t) AS p LIMIT 1;" --database darshan.rl
+relate query "MATCH (n:Term) RETURN n.label AS label, n.status AS status, n.cDegree AS cDegree, n.cCloseness AS cCloseness, n.cBetweenness AS cBetweenness, n.cProbeScore AS cProbeScore ORDER BY n.cProbeScore DESC LIMIT 10;" --database darshan.rl
 ```
 
-*(If your `relate` CLI rejects leading `//` comment lines, strip them first on Windows with `findstr /v /b "//" darshan_kgraph_relatedb_2026-12-10.cypher | relate query --database my_graph.rl`.)*
+<details>
+<summary>More example queries</summary>
+
+```bat
+relate query "MATCH (n) RETURN labels(n) AS kind, count(*) AS n;" --database darshan.rl
+relate query "MATCH (s:Session) RETURN s.sessionId AS id, s.title AS title, s.rootAddress AS site, s.topWords AS topWords ORDER BY s.title;" --database darshan.rl
+relate query "MATCH (t:Term)-[:IN_SESSION]->(s:Session) RETURN s.title AS session, count(t) AS topics ORDER BY topics DESC;" --database darshan.rl
+relate query "MATCH (t:Term)-[:IN_SESSION]->(s:Session) WHERE s.rootAddress = 'https://github.com' RETURN t.label AS label, t.status AS status ORDER BY t.cProbeScore DESC LIMIT 5;" --database darshan.rl
+relate query "MATCH (n:Term) RETURN n.label AS label, n.cBetweenness AS cBetweenness ORDER BY n.cBetweenness DESC LIMIT 5;" --database darshan.rl
+relate query "MATCH (t:Term)-[:IN_SESSION]->(s:Session) WITH s.title AS session, t ORDER BY t.cProbeScore DESC RETURN session, collect(t.label)[0..3] AS top3;" --database darshan.rl
+relate query "MATCH (t:Term)-[r]-() RETURN t.label AS label, count(r) AS connections ORDER BY connections DESC LIMIT 10;" --database darshan.rl
+relate query "MATCH (t:Term) RETURN t.status AS status, count(t) AS n ORDER BY n DESC;" --database darshan.rl
+relate query "MATCH (t:Term {status: 'missed_prior'}) RETURN t.label AS label, t.definition AS definition;" --database darshan.rl
+relate query "MATCH (t:Term {status: 'unknown_unknown'}) RETURN t.label AS label, t.definition AS definition;" --database darshan.rl
+relate query "MATCH (a:Term)-[r:LEADS_TO]->(b:Term) WHERE a.sessionId STARTS WITH 'c7dda89a' RETURN r.step AS step, a.label AS from, b.label AS to ORDER BY r.step;" --database darshan.rl
+relate query "MATCH (t:Term {onPath: true}) RETURN t.label AS label, t.status AS status;" --database darshan.rl
+relate query "MATCH (t:Term) RETURN t.origin AS origin, count(t) AS n;" --database darshan.rl
+relate query "MATCH (a:Term)-[r]->(b:Term) RETURN type(r) AS relation, count(*) AS n ORDER BY n DESC;" --database darshan.rl
+relate query "MATCH (a:Term {label: 'Gradient Boosting'})-[r]-(b:Term) RETURN type(r) AS relation, b.label AS other;" --database darshan.rl
+relate query "MATCH (a:Term {label: 'Gradient Boosting'})-[*1..2]-(b:Term) RETURN DISTINCT b.label AS reachable ORDER BY reachable LIMIT 15;" --database darshan.rl
+relate query "MATCH (a:Term)-[r:REQUIRES]->(b:Term) RETURN a.label AS needs, b.label AS prerequisite, r.evidence AS evidence LIMIT 5;" --database darshan.rl
+relate query "MATCH p = shortestPath((a:Term {label: 'Gradient Boosting'})-[*..6]-(b:Term {label: 'Value Function Approximators in Agent RL'})) RETURN [x IN nodes(p) | x.label] AS path;" --database darshan.rl
+relate query "MATCH (t:Term) WHERE NOT (t)-[]-(:Term) RETURN t.label AS label;" --database darshan.rl
+relate query "MATCH (t:Term) WHERE toLower(t.label) CONTAINS 'boost' RETURN t.label AS label, t.definition AS definition;" --database darshan.rl
+```
+
+</details>
+
+**2. Upload the `.cypher` export into the extension.** Open the options page, then **Archive → Import**, and choose `darshan_kgraph_relatedb_2026-12-10.cypher`. The four sessions are added to the archive (a session the archive already holds is kept as it is) and appear in the **Session view** as archived sessions. This is the same file that **Archive → Export** writes.
+
+**3. Rebuild the database file from the text export:**
+
+```bat
+relate query --database darshan.rl < darshan_kgraph_relatedb_2026-12-10.cypher
+```
+
+*(If your `relate` CLI rejects leading `//` comment lines, strip them first on Windows with `findstr /v /b "//" darshan_kgraph_relatedb_2026-12-10.cypher | relate query --database darshan.rl`.)*
 
 ## Setup
 
@@ -299,7 +338,8 @@ extension/     Chrome MV3 extension source and icons
 extension/darshan_kgraph/  Session ontology, learning path, graph view, RelateDB mirror, archive and Session view
 public/        Playground HTML, CSS, JavaScript, and WebMCP polyfill
 server.js      Dependency-free static playground server
-darshan_kgraph_relatedb_2026-12-10.cypher  Sample archive export to try the Relate queries on
+darshan.rl                                  Sample Relate database (single file) to query with the Relate CLI
+darshan_kgraph_relatedb_2026-12-10.cypher  Sample archive export the same data as text, for Archive → Import
 package.json   npm scripts and project metadata
 ```
 
