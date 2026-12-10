@@ -1,5 +1,6 @@
 // Saved results of darshan_kgraph runs, in session_meta next to the conversation.
-import { META_STORE, ONTOLOGY_KEY_PREFIX, PROFILE_KEY_PREFIX, SESSION_META_PREFIX, STUDY_KEY_PREFIX, USAGE_KEY_PREFIX, reqDone, txDone } from "./db.ts";
+import { META_STORE, GIST_KEY_PREFIX, ONTOLOGY_KEY_PREFIX, PROFILE_KEY_PREFIX, SESSION_META_PREFIX, STUDY_KEY_PREFIX, USAGE_KEY_PREFIX, reqDone, txDone } from "./db.ts";
+import { validateGist, type SessionGist } from "../core/gist.ts";
 import { validateProfile, type SessionProfile } from "../core/profile.ts";
 import { rootOf } from "../core/root.ts";
 import { validateStudySet } from "../core/questions.ts";
@@ -34,6 +35,10 @@ export interface ResultsApi {
   loadProfile(sessionId: string): Promise<SessionProfile | null>;
   /** Every valid saved profile (live sessions only; deleted sessions take theirs with them). */
   listProfiles(): Promise<SessionProfile[]>;
+  /** null when the session has no saved gist (or the saved one is not valid or belongs to another session). */
+  loadGist(sessionId: string): Promise<SessionGist | null>;
+  /** Saves the gist next to its session. Returns false (and writes nothing) when the session no longer exists. */
+  saveGist(gist: SessionGist): Promise<boolean>;
   /** null when the session has no study questions (or the saved set is not valid). */
   loadStudy(sessionId: string): Promise<StudySet | null>;
   /**
@@ -81,6 +86,33 @@ export function createResultsApi(db: IDBDatabase): ResultsApi {
       const tx = db.transaction(META_STORE, "readonly");
       const row = (await reqDone(tx.objectStore(META_STORE).get(STUDY_KEY_PREFIX + sessionId))) as Row | undefined;
       return row ? validateStudySet(row.value, sessionId) : null;
+    },
+
+    async loadGist(sessionId) {
+      const tx = db.transaction(META_STORE, "readonly");
+      const meta = tx.objectStore(META_STORE);
+      const row = (await reqDone(meta.get(GIST_KEY_PREFIX + sessionId))) as Row | undefined;
+      if (!row) return null;
+      const session = (await reqDone(meta.get(SESSION_META_PREFIX + sessionId))) as { value?: { rootAddress?: string } } | undefined;
+      const g = validateGist(row.value, sessionId);
+      return g && (!session || rootOf(g) === rootOf(session.value)) ? g : null;
+    },
+
+    async saveGist(gist) {
+      const valid = validateGist(gist, gist.sessionId);
+      if (!valid) throw new Error("The gist was not saved: it is not valid.");
+      const tx = db.transaction(META_STORE, "readwrite");
+      const done = txDone(tx);
+      const meta = tx.objectStore(META_STORE);
+      const session = (await reqDone(meta.get(SESSION_META_PREFIX + gist.sessionId))) as { value?: { deleted?: boolean; rootAddress?: string } } | undefined;
+      if (!session || session.value?.deleted || rootOf(valid) !== rootOf(session.value)) {
+        tx.abort();
+        await done.catch(() => undefined);
+        return false;
+      }
+      meta.put({ key: GIST_KEY_PREFIX + gist.sessionId, value: valid } satisfies Row);
+      await done;
+      return true;
     },
 
     async loadProfile(sessionId) {

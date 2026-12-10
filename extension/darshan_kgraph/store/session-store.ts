@@ -2,6 +2,7 @@ import {
   META_STORE,
   ONTOLOGY_KEY_PREFIX,
   PROFILE_KEY_PREFIX,
+  GIST_KEY_PREFIX,
   SESSION_META_PREFIX,
   TURNS_BY_SESSION,
   STUDY_KEY_PREFIX,
@@ -13,6 +14,7 @@ import {
 } from "./db.ts";
 import { createReaderApi, type ReaderApi } from "./session-reader.ts";
 import { cutAt, wellFormed } from "../core/text.ts";
+import { validateProfile } from "../core/profile.ts";
 import { createResultsApi, type ResultsApi } from "./results-store.ts";
 
 export interface SessionTurn {
@@ -43,6 +45,7 @@ export const DERIVED_KEY_PREFIXES = [
   USAGE_KEY_PREFIX,
   STUDY_KEY_PREFIX,
   PROFILE_KEY_PREFIX,
+  GIST_KEY_PREFIX,
 ] as const;
 
 const TITLE_MAX = 80;
@@ -51,6 +54,9 @@ interface MetaRow {
   key: string;
   value: unknown;
 }
+
+/** The longest name a person can give a session (UTF-16 units, like maxlength on the input). */
+export const RENAME_MAX = 15;
 
 export function makeTitle(text: string | undefined): string {
   const flat = wellFormed(text ?? "").replace(/\s+/g, " ").trim();
@@ -65,6 +71,11 @@ export interface SessionStore extends ReaderApi, ResultsApi {
   appendTurn(input: { sessionId: string; rootAddress?: string; userPrompt?: string; agentMessage?: string }): Promise<SessionTurn>;
   listSessions(): Promise<SessionSummary[]>;
   deleteSession(sessionId: string): Promise<void>;
+  /**
+   * Gives a session the name the user typed: whitespace folded, cut to RENAME_MAX. Returns the saved name, or
+   * null when the name is empty or the session is gone or being deleted. A saved profile takes the name too.
+   */
+  renameSession(sessionId: string, title: string): Promise<string | null>;
   /** First step of a delete: the session disappears from the list and late saves are dropped. */
   markDeleted(sessionId: string): Promise<void>;
   clearAll(): Promise<void>;
@@ -134,6 +145,27 @@ export async function createSessionStore(factory?: IDBFactory, now: () => number
       meta.delete(SESSION_META_PREFIX + sessionId);
       for (const prefix of DERIVED_KEY_PREFIXES) meta.delete(prefix + sessionId);
       await done;
+    },
+
+    async renameSession(sessionId, title) {
+      const name = cutAt(wellFormed(title).replace(/\s+/g, " ").trim(), RENAME_MAX).trim();
+      if (!name) return null;
+      const tx = db.transaction(META_STORE, "readwrite");
+      const done = txDone(tx);
+      const meta = tx.objectStore(META_STORE);
+      const row = (await reqDone(meta.get(SESSION_META_PREFIX + sessionId))) as MetaRow | undefined;
+      const summary = row?.value as SessionSummary | undefined;
+      if (!row || !summary || summary.deleted) {
+        tx.abort();
+        await done.catch(() => undefined);
+        return null;
+      }
+      meta.put({ key: row.key, value: { ...summary, title: name } } satisfies MetaRow);
+      const profileRow = (await reqDone(meta.get(PROFILE_KEY_PREFIX + sessionId))) as MetaRow | undefined;
+      const profile = profileRow ? validateProfile(profileRow.value, sessionId) : null;
+      if (profile) meta.put({ key: PROFILE_KEY_PREFIX + sessionId, value: { ...profile, title: name } } satisfies MetaRow);
+      await done;
+      return name;
     },
 
     async markDeleted(sessionId) {

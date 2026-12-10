@@ -11,6 +11,7 @@ import connectionPing from "./connection-ping.md";
 import ontology from "./ontology.md";
 import learningPath from "./learning-path.md";
 import questions from "./questions.md";
+import gist from "./gist.md";
 import ontologyContext from "./fragments/ontology-context.md";
 import toolDate from "./fragments/tool-date.md";
 import technologist from "./personas/technologist.md";
@@ -28,7 +29,7 @@ export const DEFAULT_PERSONA: Persona = "technologist";
 const PERSONA_LINES: Record<Persona, string> = { technologist, general, student };
 
 /** The prompt templates, as read from the files. */
-export const PROMPT_TEMPLATES = { chatSystem, suggestQuery, connectionPing, ontology, learningPath, questions } as const;
+export const PROMPT_TEMPLATES = { chatSystem, suggestQuery, connectionPing, ontology, learningPath, questions, gist } as const;
 export type PromptName = keyof typeof PROMPT_TEMPLATES;
 export const PROMPT_PARTS = { ontologyContext, toolDate } as const;
 

@@ -317,6 +317,10 @@
 
         <div id="sessionActions" class="settings-section" hidden>
           <h3 id="sessionSelectedTitle"></h3>
+          <div class="button-row rename-row">
+            <input type="text" id="sessionRenameInput" maxlength="15" autocomplete="off" placeholder="New name (up to 15 characters)" aria-label="New name for this session, up to 15 characters" />
+            <button type="button" id="sessionRenameBtn" class="secondary" disabled>Rename</button>
+          </div>
           <label class="check">
             <input type="checkbox" id="pathReadsChat" />
             Learning path also reads the chat
@@ -327,6 +331,18 @@
             <button type="button" id="runRetryBtn" class="secondary" hidden></button>
             <button type="button" id="deleteSessionBtn" class="secondary">Delete session</button>
           </div>
+          <div class="button-row gist-row">
+            <button type="button" id="gistWriteBtn" class="secondary" title="Write a gist of this session of about 100 words with your language model and keep it with the session">Gist</button>
+            <button type="button" id="gistDownloadBtn" class="secondary gist-icon-btn" disabled aria-label="Download the gist as a Markdown file" title="Download the gist as a Markdown file">
+              <svg class="gist-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg>
+              Gist
+            </button>
+            <button type="button" id="gistCopyBtn" class="secondary gist-icon-btn" disabled aria-label="Copy the gist to the clipboard" title="Copy the gist to the clipboard">
+              <svg class="gist-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/></svg>
+              Gist
+            </button>
+          </div>
+          <p id="gistStatus" class="field-hint" role="status" aria-live="polite"></p>
           <p id="runStatus" role="status" aria-live="polite"></p>
           <ul id="runNotes" class="field-hint run-notes"></ul>
           <p id="runUsage" class="field-hint"></p>

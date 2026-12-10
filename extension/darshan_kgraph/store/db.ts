@@ -13,6 +13,7 @@ export const ONTOLOGY_KEY_PREFIX = "darshan_kgraph_ontology:";
 export const USAGE_KEY_PREFIX = "darshan_kgraph_usage:";
 export const STUDY_KEY_PREFIX = "darshan_kgraph_study:";
 export const PROFILE_KEY_PREFIX = "darshan_kgraph_profile:";
+export const GIST_KEY_PREFIX = "darshan_kgraph_gist:";
 
 export function openSessionsDb(factory: IDBFactory = indexedDB): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
