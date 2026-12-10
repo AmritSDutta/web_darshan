@@ -42,33 +42,7 @@ relate query "MATCH (t:Term) RETURN properties(t) AS p LIMIT 1;" --database dars
 relate query "MATCH (n:Term) RETURN n.label AS label, n.status AS status, n.cDegree AS cDegree, n.cCloseness AS cCloseness, n.cBetweenness AS cBetweenness, n.cProbeScore AS cProbeScore ORDER BY n.cProbeScore DESC LIMIT 10;" --database darshan.rl
 ```
 
-<details>
-<summary>More example queries</summary>
-
-```bat
-relate query "MATCH (n) RETURN labels(n) AS kind, count(*) AS n;" --database darshan.rl
-relate query "MATCH (s:Session) RETURN s.sessionId AS id, s.title AS title, s.rootAddress AS site, s.topWords AS topWords ORDER BY s.title;" --database darshan.rl
-relate query "MATCH (t:Term)-[:IN_SESSION]->(s:Session) RETURN s.title AS session, count(t) AS topics ORDER BY topics DESC;" --database darshan.rl
-relate query "MATCH (t:Term)-[:IN_SESSION]->(s:Session) WHERE s.rootAddress = 'https://github.com' RETURN t.label AS label, t.status AS status ORDER BY t.cProbeScore DESC LIMIT 5;" --database darshan.rl
-relate query "MATCH (n:Term) RETURN n.label AS label, n.cBetweenness AS cBetweenness ORDER BY n.cBetweenness DESC LIMIT 5;" --database darshan.rl
-relate query "MATCH (t:Term)-[:IN_SESSION]->(s:Session) WITH s.title AS session, t ORDER BY t.cProbeScore DESC RETURN session, collect(t.label)[0..3] AS top3;" --database darshan.rl
-relate query "MATCH (t:Term)-[r]-() RETURN t.label AS label, count(r) AS connections ORDER BY connections DESC LIMIT 10;" --database darshan.rl
-relate query "MATCH (t:Term) RETURN t.status AS status, count(t) AS n ORDER BY n DESC;" --database darshan.rl
-relate query "MATCH (t:Term {status: 'missed_prior'}) RETURN t.label AS label, t.definition AS definition;" --database darshan.rl
-relate query "MATCH (t:Term {status: 'unknown_unknown'}) RETURN t.label AS label, t.definition AS definition;" --database darshan.rl
-relate query "MATCH (a:Term)-[r:LEADS_TO]->(b:Term) WHERE a.sessionId STARTS WITH 'c7dda89a' RETURN r.step AS step, a.label AS from, b.label AS to ORDER BY r.step;" --database darshan.rl
-relate query "MATCH (t:Term {onPath: true}) RETURN t.label AS label, t.status AS status;" --database darshan.rl
-relate query "MATCH (t:Term) RETURN t.origin AS origin, count(t) AS n;" --database darshan.rl
-relate query "MATCH (a:Term)-[r]->(b:Term) RETURN type(r) AS relation, count(*) AS n ORDER BY n DESC;" --database darshan.rl
-relate query "MATCH (a:Term {label: 'Gradient Boosting'})-[r]-(b:Term) RETURN type(r) AS relation, b.label AS other;" --database darshan.rl
-relate query "MATCH (a:Term {label: 'Gradient Boosting'})-[*1..2]-(b:Term) RETURN DISTINCT b.label AS reachable ORDER BY reachable LIMIT 15;" --database darshan.rl
-relate query "MATCH (a:Term)-[r:REQUIRES]->(b:Term) RETURN a.label AS needs, b.label AS prerequisite, r.evidence AS evidence LIMIT 5;" --database darshan.rl
-relate query "MATCH p = shortestPath((a:Term {label: 'Gradient Boosting'})-[*..6]-(b:Term {label: 'Value Function Approximators in Agent RL'})) RETURN [x IN nodes(p) | x.label] AS path;" --database darshan.rl
-relate query "MATCH (t:Term) WHERE NOT (t)-[]-(:Term) RETURN t.label AS label;" --database darshan.rl
-relate query "MATCH (t:Term) WHERE toLower(t.label) CONTAINS 'boost' RETURN t.label AS label, t.definition AS definition;" --database darshan.rl
-```
-
-</details>
+More example queries, grouped by what they show (importance, status, relationships and others), are in [docs/kgraph-queries.mdx](docs/kgraph-queries.mdx).
 
 **2. Upload the `.cypher` export into the extension.** Open the options page, then **Archive → Import**, and choose `darshan_kgraph_relatedb_2026-12-10.cypher`. The four sessions are added to the archive (a session the archive already holds is kept as it is) and appear in the **Session view** as archived sessions. This is the same file that **Archive → Export** writes.
 
