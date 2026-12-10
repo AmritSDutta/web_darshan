@@ -2,13 +2,6 @@
 
 A local Chrome extension that discovers and runs WebMCP tools on the active page, and turns your saved chats into study maps and learning paths.
 
-> [!WARNING]
-> **Sensitive sites.** Do not use Web Darshan on sensitive sites, such as online banking, payment, brokerage or other financial sites, or sensitive government, federal or sovereign sites (for example tax, identity, health-record, defence or classified portals). Content from a page you use it on can be sent to the AI and web services you selected. On such sites, close the side panel or press Pause for the tab.
-
-New to the extension? Read the [User Manual](UserManual.md), a plain-language guide for everyone. The options page also has a searchable **Help** tab.
-
-The repository also contains a small local playground site. The playground includes a WebMCP polyfill, so the extension can be tested without relying on browser-native WebMCP support.
-
 ## Use case
 
 Pages that expose WebMCP tools (`document.modelContext`) are hard to inspect and drive by hand, and a chat with a model is gone when the side panel closes. Web Darshan lists a page's tools, runs them through the model you choose (with an approval prompt before anything that changes the page), and can save chats on your device.
@@ -104,6 +97,8 @@ In Chrome: `chrome://extensions` → **Developer mode** → **Load unpacked** �
 - **First result:** open [http://localhost:8000](http://localhost:8000) (the playground, started by `npm start`) and the side panel lists its tools.
 - **Graph:** set a provider on the options page (gear icon, see [Configure providers](#configure-providers)), chat for a few turns, then **Sessions** → select the session → **Update**. The **Graph** tab draws it.
 - **After editing `extension/`:** run `npm run build`, then click **Reload** on the extension card. A banner on the options page or side panel means the scripts were not rebuilt.
+
+The repository also contains a small local playground site. The playground/localhost-site includes a WebMCP polyfill, so the extension can be tested without relying on browser-native WebMCP support.
 
 ## Features
 
@@ -354,3 +349,10 @@ This project is inspired by [WebMCP - Model Context Tool Inspector](https://gith
 ## Kiro
 
 Kiro workspace context lives in `.kiro/steering/`. These files only point to sections of `AGENTS.md`, which remains the single source of truth.
+
+## Notice
+
+> [!WARNING]
+> **Sensitive sites.** Do not use Web Darshan on sensitive sites, such as online banking, payment, brokerage or other financial sites, or sensitive government, federal or sovereign sites (for example tax, identity, health-record, defence or classified portals). Content from a page you use it on can be sent to the AI and web services you selected. On such sites, close the side panel or press Pause for the tab.
+
+New to the extension? Read the [User Manual](UserManual.md), a plain-language guide for everyone. The options page also has a searchable **Help** tab.
