@@ -1,6 +1,6 @@
 # Web Darshan
 
-Web Darshan is a local Chrome extension for discovering and running `document.modelContext` tools on the active page. It can execute tools manually and drive them through text models.
+A local Chrome extension that discovers and runs WebMCP tools on the active page, and turns your saved chats into study maps and learning paths.
 
 > [!WARNING]
 > **Sensitive sites.** Do not use Web Darshan on sensitive sites, such as online banking, payment, brokerage or other financial sites, or sensitive government, federal or sovereign sites (for example tax, identity, health-record, defence or classified portals). Content from a page you use it on can be sent to the AI and web services you selected. On such sites, close the side panel or press Pause for the tab.
@@ -8,6 +8,63 @@ Web Darshan is a local Chrome extension for discovering and running `document.mo
 New to the extension? Read the [User Manual](UserManual.md), a plain-language guide for everyone. The options page also has a searchable **Help** tab.
 
 The repository also contains a small local playground site. The playground includes a WebMCP polyfill, so the extension can be tested without relying on browser-native WebMCP support.
+
+## Use case
+
+Pages that expose WebMCP tools (`document.modelContext`) are hard to inspect and drive by hand, and a chat with a model is gone when the side panel closes. Web Darshan lists a page's tools, runs them through the model you choose (with an approval prompt before anything that changes the page), and can save chats on your device.
+
+From a saved chat it builds a small graph, and the relationships are what matter:
+
+- **Topics linked by typed relations** (requires, uses, is a, part of, causes, contrasts with, related to), so you see how the ideas of a conversation connect.
+- **Statuses and an ordered path:** each topic is Covered, Missed prior, Cover next or an Unknown unknown, joined by "leads to" steps that say what to learn first.
+- **Importance:** how central a topic is in the graph (`cProbeScore`) decides which topics get study questions and how large they are drawn.
+- **Similar sessions:** shared words and clusters link sessions, so past conversations can be found again.
+
+## How it uses Relate
+
+- **Mode:** the extension embeds [Relate](https://www.npmjs.com/package/@relate/relate-wasm), an openCypher graph engine compiled to WebAssembly, and uses two of its modes: **in memory** (`new RelateDb()`) in the side panel for a query mirror (`extension/darshan_kgraph/relate/mirror.ts`), and **a directory** in the browser's origin-private file system (`RelateDb.open("opfs://darshan_kgraph_v1")`, opened only in a dedicated worker, `extension/darshan_kgraph/archive/worker.ts`) for the archive of deleted sessions. The engine offers no single-file mode.
+- **Why this mode:** the mirror is a disposable, read-only copy of the current session's ontology, rebuilt from the saved record, so memory is enough. The archive has to survive restarts and be exportable, so it lives in OPFS. Live sessions stay in IndexedDB: the OPFS store is locked as a whole (only one tab, side panel or worker can hold it at a time), so the side panel saving a turn after every message and the options page writing during Update would wait on each other, and Relate has no transactions, which IndexedDB gives each write. The archive uses an `:ImportJournal` for its one multi-step write.
+- **What the graph models:** `(:Term)` nodes (topics, with status, origin and the centralities `cDegree`, `cCloseness`, `cBetweenness`, `cProbeScore`), typed relation edges between them, `[:LEADS_TO {step}]` path steps, and in the archive `(:Session)` nodes (title, root address, top words, the saved ontology) joined to their topics by `[:IN_SESSION]`.
+
+## Where the data lives
+
+There is no live database in this repository (only the sample export below). Everything is stored in your Chrome profile on your machine:
+
+- **Archive of deleted sessions:** OPFS store `darshan_kgraph_v1` (under `relate/darshan_kgraph_v1/` in the extension's origin-private file system). **Archive → Download** writes it out as `darshan_kgraph_relatedb_<YYYY-MM-DD>.cypher`.
+- **Saved conversations, ontologies, learning paths, study questions, gists and profiles:** IndexedDB database `darshan_sessions`.
+- **Settings and encrypted API keys:** `chrome.storage.local`.
+- **Query mirror:** memory only, never written to disk.
+
+The options page **Memory** tab shows the size of each store and can delete them.
+
+**Inspecting an exported `.cypher` archive locally.** Load a file downloaded from **Archive → Download** into a local Relate database and query it with the Relate CLI. The repository includes a sample export, [`darshan_kgraph_relatedb_2026-12-10.cypher`](darshan_kgraph_relatedb_2026-12-10.cypher) (a few study sessions, with the centrality properties on every topic), so you can try the queries below without running the extension:
+
+```bat
+relate query --database my_graph.rl < darshan_kgraph_relatedb_2026-12-10.cypher
+relate query "MATCH (s:Session) RETURN s.sessionId AS id, s.title AS title, s.topWords AS topWords;" --database my_graph.rl
+relate query "MATCH (a:Term)-[r]->(b:Term) RETURN a.label AS from, type(r) AS rel, b.label AS to LIMIT 50;" --database my_graph.rl
+relate query "MATCH (n:Term) RETURN n.id AS id, n.label AS label, n.status AS status, n.cDegree AS cDegree, n.cCloseness AS cCloseness, n.cBetweenness AS cBetweenness, n.cProbeScore AS cProbeScore ORDER BY n.cProbeScore DESC LIMIT 15;" --database my_graph.rl
+```
+
+*(If your `relate` CLI rejects leading `//` comment lines, strip them first on Windows with `findstr /v /b "//" darshan_kgraph_relatedb_2026-12-10.cypher | relate query --database my_graph.rl`.)*
+
+## Setup
+
+Needs Google Chrome 116+ and Node.js 18+ (22.18+ for `npm test`). To chat, add an API key for Gemini, OpenAI or an OpenAI-compatible service.
+
+```bash
+git clone https://github.com/AmritSDutta/web_darshan.git
+cd web_darshan
+npm install
+npm run build
+npm start
+```
+
+In Chrome: `chrome://extensions` → **Developer mode** → **Load unpacked** → select the `extension/` folder. Pin it and open the side panel.
+
+- **First result:** open [http://localhost:8000](http://localhost:8000) (the playground, started by `npm start`) and the side panel lists its tools.
+- **Graph:** set a provider on the options page (gear icon, see [Configure providers](#configure-providers)), chat for a few turns, then **Sessions** → select the session → **Update**. The **Graph** tab draws it.
+- **After editing `extension/`:** run `npm run build`, then click **Reload** on the extension card. A banner on the options page or side panel means the scripts were not rebuilt.
 
 ## Features
 
@@ -50,41 +107,6 @@ The repository also contains a small local playground site. The playground inclu
 - **Help** tab (last on the options page): short how-to topics with a search box (case and accents ignored, every word must match, matches marked); the full guide is [`UserManual.md`](UserManual.md)
 - **Persona** (Settings, Additional Settings): Technologist (default), General or Student. Every prompt except the decision model's lives in `extension/prompts/`, starts with the persona's lines and carries the month and year, not the exact date
 - Local playground with sample tools such as `get_page_info`, `append_note`, `set_theme`, `increment_counter`, and `search_catalog`
-
-## Prerequisites
-
-- Google Chrome 116 or newer
-- Node.js 18+ to build and run the playground; Node.js 22.18+ for `npm run typecheck` and `npm test` (the tests import TypeScript sources via `--experimental-strip-types`)
-- An API key for the provider you plan to use (Gemini, OpenAI, or an OpenAI-compatible service)
-
-The extension uses `markdown-it` (runtime) and `esbuild`, `typescript`, and `chrome-types` (dev) to bundle and typecheck the TypeScript sources in `extension/` into `extension/dist/`.
-
-## Install from source
-
-1. Get this repository on your machine.
-2. Install dependencies and build the extension bundle:
-
-   ```bash
-   npm install
-   npm run build
-   ```
-
-3. Start the playground server from the repository root:
-
-   ```bash
-   npm start
-   ```
-
-4. Open [http://localhost:8000](http://localhost:8000) in Chrome.
-5. Open `chrome://extensions`.
-6. Enable **Developer mode**.
-7. Click **Load unpacked** and select this repository's `extension/` directory.
-8. Pin the extension if desired, then open its side panel from the toolbar.
-
-The playground page explains the same loading steps and exposes sample tools for testing.
-
-> [!NOTE]
-> After changing anything in `extension/`, run `npm run build` first — the manifest loads the bundled files from `extension/dist/`. The `extension/` folder holds the TypeScript sources; `extension/dist/` holds the generated bundle. If the options page or side panel shows a banner saying the scripts were not rebuilt, run `npm run build` and reload the extension.
 
 ## Build and run
 
@@ -253,29 +275,6 @@ After review, people install it from the store. For an update, raise `version` i
 
 To roll the extension out across an organisation, pack it with **Pack extension** on `chrome://extensions`. Keep the `.pem` file it creates, because later versions must be packed with the same key. Host the `.crx` file with an update manifest, then deploy it with Chrome's `ExtensionInstallForcelist` policy. See [Distribute your extension](https://developer.chrome.com/docs/extensions/how-to/distribute) in Chrome's documentation.
 
-## RelateDB storage modes
-
-The extension embeds [Relate](https://www.npmjs.com/package/@relate/relate-wasm), an openCypher graph engine compiled to WebAssembly, and uses **two** of its storage modes:
-
-| Mode | How it runs | Where | What it holds |
-| --- | --- | --- | --- |
-| **In memory** | `new RelateDb()` | The side panel page (`extension/darshan_kgraph/relate/mirror.ts`) | A read-only query mirror of the current chat session's saved ontology. It is rebuilt from the saved record and is disposable. |
-| **As a directory** | `RelateDb.open("opfs://darshan_kgraph_v1")`, opened only in a dedicated worker (`extension/darshan_kgraph/archive/worker.ts`) | The browser's origin-private file system (OPFS) | The durable archive of deleted sessions. The engine creates a directory of slots, not a single file. |
-
-There is **no single-file mode**: the WebAssembly engine offers only `new RelateDb()` (in memory) and `opfs://<name>` (a directory-backed store in a dedicated worker). The saved conversation, its ontology and its settings stay in IndexedDB; Relate only powers the query mirror and the archive.
-
-**Why live sessions are not kept in OPFS.** The OPFS store is locked as a whole, not per session: the engine writes it through synchronous file handles, and only one context (one tab, side panel or worker) can hold it at a time. Unique session ids do not help, because every session lives in the same store. The side panel records a turn after every chat message while the options page reads and writes during Update, so the two would wait on each other (the archive client retries a locked store three times, two seconds apart). IndexedDB lets several pages write at once and gives each write a transaction, which the live store relies on. Relate has no transactions; the archive uses an `:ImportJournal` for its one multi-step write.
-
-**Inspecting an exported `.cypher` archive locally.** Load a file downloaded from **Archive → Download** into a local Relate database and query it with the Relate CLI:
-
-```bat
-relate query --database my_graph.rl < darshan_kgraph_relatedb_2026-12-xx.cypher
-relate query "MATCH (s:Session) RETURN s.sessionId AS id, s.title AS title, s.topWords AS topWords;" --database my_graph.rl
-relate query "MATCH (a:Term)-[r]->(b:Term) RETURN a.label AS from, type(r) AS rel, b.label AS to LIMIT 50;" --database my_graph.rl
-```
-
-*(If your `relate` CLI rejects leading `//` comment lines, strip them first on Windows with `findstr /v /b "//" darshan_kgraph_relatedb_2026-12-10.cypher | relate query --database my_graph.rl`.)*
-
 ## Documentation
 
 Comprehensive project documentation is built with docs7 in the `docs/` directory. The session ontology, learning path, archive and Session view are described in [`docs/kgraph.mdx`](docs/kgraph.mdx).
@@ -300,6 +299,7 @@ extension/     Chrome MV3 extension source and icons
 extension/darshan_kgraph/  Session ontology, learning path, graph view, RelateDB mirror, archive and Session view
 public/        Playground HTML, CSS, JavaScript, and WebMCP polyfill
 server.js      Dependency-free static playground server
+darshan_kgraph_relatedb_2026-12-10.cypher  Sample archive export to try the Relate queries on
 package.json   npm scripts and project metadata
 ```
 
