@@ -19,7 +19,7 @@ Deleting a session that has an ontology keeps its ontology and profile in an **a
 
 ### Export and Import (Archive tab)
 
-**Download** saves `darshan_kgraph_relatedb_<YYYY-MM-DD>.cypher` with every archived session (saved sessions are not included). It is UTF-8 text with `//` header lines (app, format `darshan-kgraph-relatedb v1`, date, session count), then one literal-only Cypher statement per line ending with `;`: escaped strings, finite numbers, booleans, null and lists, no parameters. Loading it into an empty Relate and reading it back gives the same sessions, profiles and ontologies.
+**Download** saves `darshan_kgraph_relatedb_<YYYY-MM-DD>.cypher` with every archived session (saved sessions are not included). It is UTF-8 text with `//` header lines (app, format `darshan-kgraph-relatedb v1`, date, session count), then one literal-only Cypher statement per line ending with `;`: escaped strings, finite numbers, booleans, null and lists, no parameters. Each `:Term` carries `cDegree`, `cCloseness`, `cBetweenness` and `cProbeScore` (see [Centrality](/kgraph-centrality)), rounded to 4 decimals; import ignores them and rebuilds from the saved record. Loading it into an empty Relate and reading it back gives the same sessions, profiles and ontologies.
 
 To load and inspect an exported `.cypher` file locally with the Relate CLI:
 

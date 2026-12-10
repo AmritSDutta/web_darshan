@@ -2,8 +2,20 @@ import { fold } from "../core/text.ts";
 import { RELATION_TYPES, TOPIC_STATUSES, type OntologyRecord, type Origin } from "../core/types.ts";
 import { STATUS_INFO } from "./styles.ts";
 import { orderPath } from "../core/order.ts";
-import { topicPriorities } from "../core/centrality.ts";
+import { topicMetrics, topicPriorities } from "../core/centrality.ts";
 import type { Filters, GEdge, GNode, GraphModel, ViewKind } from "./types.ts";
+
+const probeScores = new WeakMap<object, Map<string, number>>();
+
+/** cProbeScore of every topic of the saved record (not of the filtered view), computed once per record. */
+function scoresOf(record: OntologyRecord): Map<string, number> {
+  let scores = probeScores.get(record);
+  if (!scores) {
+    scores = new Map(topicMetrics(record).map((m) => [m.id, m.cProbeScore]));
+    probeScores.set(record, scores);
+  }
+  return scores;
+}
 
 export function defaultFilters(): Filters {
   return { origins: ["session", "general"], relationTypes: [...RELATION_TYPES], statuses: [...TOPIC_STATUSES, "none"] };
@@ -27,11 +39,12 @@ export function buildModel(record: OntologyRecord, view: ViewKind, filters: Filt
   const types = new Set<string>(filters.relationTypes);
 
   const nodes: GNode[] = [];
+  const scores = scoresOf(record);
   for (const t of record.topics) {
     if (view === "path" && t.status === undefined) continue;
     if (!origins.has(t.origin)) continue;
     if (!statuses.has(t.status ?? "none")) continue;
-    nodes.push({ id: t.id, label: t.label, definition: t.definition, origin: t.origin, ...(t.status ? { status: t.status } : {}), ...(t.onPath ? { onPath: true } : {}) });
+    nodes.push({ id: t.id, label: t.label, definition: t.definition, origin: t.origin, ...(t.status ? { status: t.status } : {}), ...(t.onPath ? { onPath: true } : {}), importance: scores.get(t.id) ?? 0 });
   }
   const visible = new Set(nodes.map((n) => n.id));
 
@@ -81,6 +94,8 @@ export interface TopicDetails {
   statusText: string;
   addedByPath: boolean;
   definition: string;
+  /** cProbeScore, 0 to 1. */
+  importance: number;
   relations: { direction: "out" | "in"; typeText: string; otherLabel: string; evidence: string }[];
 }
 
@@ -105,6 +120,7 @@ export function topicDetails(record: OntologyRecord, id: string): TopicDetails |
     statusText: t.status ? STATUS_INFO[t.status].label : "No status",
     addedByPath: t.onPath === true,
     definition: t.definition,
+    importance: scoresOf(record).get(t.id) ?? 0,
     relations,
   };
 }

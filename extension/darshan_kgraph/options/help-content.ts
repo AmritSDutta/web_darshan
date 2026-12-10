@@ -131,11 +131,11 @@ export const HELP_TOPICS: HelpTopic[] = [
     steps: [
       "After Update, open the Graph tab.",
       "Switch between Ontology (all topics) and Learning path (what to study, in order).",
-      "Click a topic to see its Details. Topics lists them all, and Glossary gives short definitions.",
+      "Click a topic to see its Details, which ends with its Importance (a bigger topic is more important). Topics lists them all, and Glossary gives short definitions.",
       "Use − / + to zoom, Expand for a bigger view, and Filters to hide kinds of topics.",
     ],
     tip: "On the learning path, numbers show a suggested order: 1 is where to start. Colours mean Covered, Missed prior (learn first), Cover next, and Unknown unknown (?), a blind spot worth checking.",
-    words: "graph zoom expand filter details topics glossary legend colours numbers order unknown covered missed prior cover next",
+    words: "graph importance size zoom expand filter details topics glossary legend colours numbers order unknown covered missed prior cover next",
   },
   {
     id: "questions",

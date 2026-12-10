@@ -1886,6 +1886,7 @@ body.options-body[data-active-tab] .container { padding: 12px 28px 24px; }
 .kg-dot-unknown_unknown { background: var(--kg-unknown); border-color: var(--kg-unknown); border-style: dashed; }
 .kg-swatch-unknown_unknown { color: var(--kg-unknown); border-color: var(--kg-unknown); border-style: dashed; background: color-mix(in srgb, var(--kg-unknown) var(--kg-fill-mix), var(--panel)); }
 .kg-why { margin: 0 0 0.9rem; font-style: italic; }
+.kg-importance { margin: 0.9rem 0 0; }
 /* Learning path view: the 1..N step number on each topic. */
 .kg-step-bg { fill: var(--panel); stroke: var(--text); stroke-width: 1.2; }
 .kg-step-start .kg-step-bg, .kg-step-end .kg-step-bg { stroke-width: 2; }

@@ -206,7 +206,7 @@ Open the **Graph** tab. It is greyed out until you pick a session on the Session
 - **Layout** changes how the topics are arranged.
 - **Zoom** with **−** and **+**. **100%** resets the zoom, and **Expand** gives a larger view.
 - **Hover over a line** to see what kind of link it is.
-- **Click a topic** to see its **Details** on the right.
+- **Click a topic** to see its **Details** on the right. The last line, **Importance**, is a score from 0 to 1; more important topics are drawn a little larger.
   - **Topics** lists every topic.
   - **Glossary** gives short definitions.
   - **Questions** holds your study questions.
