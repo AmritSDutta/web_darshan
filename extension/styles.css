@@ -1523,6 +1523,18 @@ body.doc-body {
   gap: 0.75rem;
 }
 
+.app-brand {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.app-icon {
+  flex-shrink: 0;
+  border-radius: 6px;
+}
+
 .app-title-row {
   display: flex;
   align-items: baseline;
