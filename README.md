@@ -54,7 +54,7 @@ relate query --database darshan.rl < darshan_kgraph_relatedb_2026-12-10.cypher
 
 *(If your `relate` CLI rejects leading `//` comment lines, strip them first on Windows with `findstr /v /b "//" darshan_kgraph_relatedb_2026-12-10.cypher | relate query --database darshan.rl`.)*
 
-## Setup
+## Setup and run
 
 Needs Google Chrome 116+ and Node.js 18+ (22.18+ for `npm test`). To chat, add an API key for Gemini, OpenAI or an OpenAI-compatible service.
 
@@ -68,6 +68,7 @@ npm start
 
 In Chrome: `chrome://extensions` → **Developer mode** → **Load unpacked** → select the `extension/` folder. Pin it and open the side panel.
 
+- **API key (judges and users):** no key is bundled; bring your own. Open the options page (gear icon) → **Settings** → **Language model**, pick Google Gemini (default model `gemini-3.8-flash`), OpenAI (`gpt-6-luna`) or any OpenAI-compatible endpoint, paste the key, press **Test Connection**, then **Save**. Save stays off until a test passes.
 - **First result:** open [http://localhost:8000](http://localhost:8000) (the playground, started by `npm start`) and the side panel lists its tools.
 - **Graph:** set a provider on the options page (gear icon, see [Configure providers](#configure-providers)), chat for a few turns, then **Sessions** → select the session → **Update**. The **Graph** tab draws it.
 - **After editing `extension/`:** run `npm run build`, then click **Reload** on the extension card. A banner on the options page or side panel means the scripts were not rebuilt.
@@ -319,6 +320,13 @@ Web Darshan is proprietary software, licensed for personal use only. See [`LICEN
 ## Project background
 
 This project is inspired by [WebMCP - Model Context Tool Inspector](https://github.com/beaufortfrancois/model-context-tool-inspector), rebuilt to run unpacked on current Chrome and support multiple text providers.
+
+## Built with and AI use
+
+- **Relate:** the WebAssembly build ([`@relate/relate-wasm`](https://www.npmjs.com/package/@relate/relate-wasm)), in memory in the side panel and as a directory store in the browser's origin-private file system (opened in a dedicated worker); openCypher queries with parameters; Cypher export and import; the Relate CLI for the sample database `darshan.rl`.
+- **Third-party libraries:** `markdown-it` (runtime); `esbuild`, `typescript` and `chrome-types` (build and typecheck); `fake-indexeddb` and `linkedom` (tests). Licenses of the bundled packages are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+- **AI models at run time:** Google Gemini, OpenAI or any OpenAI-compatible endpoint, chosen and keyed by the user.
+- **AI tools used to build it:** agent harnesses, including Kiro, AGY and Command Code, among others. [AGENTS.md](AGENTS.md) is the guide the coding agents follow, and `.kiro/` holds the Kiro specs and steering. The maintainer remains responsible for the result, including its originality and license compliance.
 
 ## Kiro
 
