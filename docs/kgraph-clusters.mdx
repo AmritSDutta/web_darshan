@@ -1,17 +1,27 @@
 ---
-title: Session Clusters
-description: How sessions are grouped by their top words with Louvain community detection, when the grouping runs, how Re-evaluate clusters starts it fresh, and how the Session view and past-session search use it.
+title: "Session profiles & community detection"
+description: What a session profile stores (top words, weights, Jaccard similarity, no embeddings), how Louvain community detection groups profiles into clusters, when grouping runs, and how the Session view and past-session search use the clusters.
 ---
 
-# Session Clusters
+# Session profiles and community detection
 
-Sessions about similar things are grouped into **clusters**. Each session's profile stores its cluster number as `cCluster`. The Session view colours sessions by it, and past-session search reads it to find related sessions without grouping anything at query time. The grouping uses no embeddings and sends nothing anywhere.
+Sessions about similar things are grouped into **clusters** by community detection over their **profiles**: the small top-word summary stored for each saved session. Each profile stores its cluster number as `cCluster`. The Session view colours sessions by it, and past-session search reads it to find related sessions without grouping anything at query time. Profiles and clustering use no embeddings and send nothing anywhere.
+
+## Session profiles: the input to community detection
+
+Clustering never reads a chat transcript or an ontology. It reads each saved session's profile, the summary built in `extension/darshan_kgraph/core/profile.ts`.
+
+- **What a profile holds.** `topWords` (up to 25, most frequent first), `title`, `writtenAt`, the page's `rootAddress` when known, plus `version` and `sessionId`. Clustering later adds the `cCluster` number; a freshly built profile has none. The stored shape is version 1 and validation allows only these fields, so a profile carrying an embedding or vector field is refused.
+- **How the words are chosen.** Ontology topic labels are weighted three times; topic definitions and the chat are weighted once. Only the last 40,000 characters of the chat are counted. The text is folded and split, then stop words, numeric tokens and words shorter than three characters are removed. Weighted counts use a stable first-appearance tie-break, and the top 25 words are kept.
+- **Similarity without embeddings.** Two profiles are compared with Jaccard similarity: the words they share divided by the union of both word sets, which is 0 when they share nothing. There are no vectors, no embedding model and no embedding request. The same profile words and Jaccard score also power past-session search and the links drawn in the Session view.
+
+A profile is written at the end of each Update, before the seeded clustering step below runs. Past-session search usage is on [Side Panel Tools & Past Search](/kgraph-tools), and storage, archive and Session view details are on [Archive, Session View & Memory](/kgraph-data).
 
 ## How sessions are grouped
 
 The algorithm is in `extension/darshan_kgraph/core/cluster.ts`, a pure module.
 
-- **The graph.** One node per session, live and archived. Two sessions are linked when the Jaccard similarity of their top words (see [Side Panel Tools & Past Search](/kgraph-tools)) is at least `CLUSTER_LINK_FLOOR` (0.15). The score is the link's weight. Only sessions that share a word are compared.
+- **The graph.** One node per session, live and archived. Two sessions are linked when the Jaccard similarity of their profile top words (described above) is at least `CLUSTER_LINK_FLOOR` (0.15). The score is the link's weight. Only sessions that share a word are compared.
 - **Louvain.** Community detection by modularity: each session moves to the neighbouring group that gains the most, then groups are merged into single nodes and the step repeats until nothing changes. Nodes are visited in a fixed order with fixed tie-breaks, so the same sessions always give the same clusters.
 - **Every session gets a number.** A session with no link is a cluster of its own. A cluster of one is not a group: the Session view draws it without a colour or letter, and past search treats it as no cluster.
 
