@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 
-import { createSessionStore, makeTitle, DERIVED_KEY_PREFIXES } from "../extension/darshan_kgraph/store/session-store.ts";
+import { readFileSync } from "node:fs";
+import { createSessionStore, makeTitle, DERIVED_KEY_PREFIXES, RENAME_MAX } from "../extension/darshan_kgraph/store/session-store.ts";
 import { createTurnRecorder } from "../extension/darshan_kgraph/store/turn-recorder.ts";
 import { openSessionsDb, META_STORE, TURNS_STORE, SESSIONS_DB_NAME } from "../extension/darshan_kgraph/store/db.ts";
 
@@ -101,6 +102,26 @@ const now = () => (clock += 10);
   await failing.record("q", "a");
   assert.match(errors[0], /Could not save this conversation: quota/);
   console.log("  PASS: recorder session ids, disabled setting, failure notice.");
+}
+
+// 9. Rename: a name of up to 15 characters, kept by later turns, shared with the saved profile.
+{
+  const store = await createSessionStore(new IDBFactory(), now);
+  await store.appendTurn({ sessionId: "r1", rootAddress: "https://site.test", userPrompt: "A long first question that makes a messy title", agentMessage: "A" });
+  await store.saveRun("r1", { profile: { version: 1, sessionId: "r1", rootAddress: "https://site.test", title: "old", writtenAt: 1, topWords: ["graph"] } });
+  assert.equal(RENAME_MAX, 15);
+  assert.equal(await store.renameSession("r1", "  Graph \n  theory notes and more  "), "Graph theory no", "whitespace folded, cut to 15");
+  assert.equal((await store.listSessions())[0].title, "Graph theory no");
+  assert.equal((await store.loadProfile("r1")).title, "Graph theory no", "the saved profile takes the name too");
+  await store.appendTurn({ sessionId: "r1", rootAddress: "https://site.test", userPrompt: "Another", agentMessage: "B" });
+  assert.equal((await store.listSessions())[0].title, "Graph theory no", "a later turn keeps the name");
+  assert.equal(await store.renameSession("r1", "   "), null, "an empty name is refused");
+  assert.equal(await store.renameSession("nobody", "x"), null, "an unknown session is refused");
+  await store.markDeleted("r1");
+  assert.equal(await store.renameSession("r1", "late"), null, "a session being deleted is refused");
+  const html = readFileSync("extension/options.html", "utf8");
+  assert.match(html, /id="sessionRenameInput" maxlength="15"/);
+  console.log("  PASS: rename keeps 15 characters, survives new turns and updates the profile.");
 }
 
 console.log("\nALL SESSION STORE TESTS PASSED!");

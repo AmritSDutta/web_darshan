@@ -9,8 +9,8 @@ export function withConsent(provider: string, confirmed: readonly string[]): str
   return confirmed.includes(provider) ? [...confirmed] : [...confirmed, provider];
 }
 
-export function consentMessage(providerLabel: string): string {
-  return `Building the ontology sends this session's conversation to ${providerLabel}, the language model you selected in Settings. You are asked once per provider.\n\nContinue?`;
+export function consentMessage(providerLabel: string, action = "Building the ontology"): string {
+  return `${action} sends this session's conversation to ${providerLabel}, the language model you selected in Settings. You are asked once per provider.\n\nContinue?`;
 }
 
 export async function loadConfirmed(area: Pick<chrome.storage.StorageArea, "get">): Promise<string[]> {

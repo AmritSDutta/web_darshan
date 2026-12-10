@@ -166,7 +166,7 @@ const prof = (sessionId, rootAddress, words = ["photosynthesis"]) => ({ version:
 // 6. Prompts: one directory, persona first, month date, filled at use.
 {
   const top = readdirSync("extension/prompts").filter((f) => f.endsWith(".md")).sort();
-  assert.deepEqual(top, ["chat-system.md", "connection-ping.md", "learning-path.md", "ontology.md", "questions.md", "suggest-query.md"]);
+  assert.deepEqual(top, ["chat-system.md", "connection-ping.md", "gist.md", "learning-path.md", "ontology.md", "questions.md", "suggest-query.md"]);
   for (const f of top) {
     const t = readFileSync(`extension/prompts/${f}`, "utf8");
     assert.ok(t.startsWith("{persona}"), `${f} begins with the persona placeholder`);
