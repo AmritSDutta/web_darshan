@@ -78,6 +78,7 @@ export const THEMES = [
   { id: "sunset", label: "🌸 Sunset" },
   { id: "haunted", label: "👻 Haunted" },
   { id: "light", label: "☀️ Light" },
+  { id: "darshan", label: "🌿 Darshan" },
   { id: "dark", label: "🖤 Classic" },
 ] as const;
 

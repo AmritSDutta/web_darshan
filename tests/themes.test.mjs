@@ -42,4 +42,27 @@ const v = Object.fromEntries([...block.matchAll(/--([\w-]+):\s*([^;]+);/g)].map(
   console.log("  PASS: text, buttons, pills and accent meet WCAG AA.");
 }
 
+// 3. Darshan light theme.
+{
+  const dBlock = css.match(/\[data-theme="darshan"\]\s*\{([^}]*)\}/)[1];
+  const d = Object.fromEntries([...dBlock.matchAll(/--([\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
+  const entry = THEMES.find((t) => t.id === "darshan");
+  assert.ok(entry, "darshan theme is registered");
+  assert.match(entry.label, /Darshan/);
+  assert.equal(d.bg, "#faf8f2");
+  assert.equal(d.panel, "#f1efe6");
+  assert.equal(d.accent, "#4d9a5e");
+  assert.equal(d.text, "#2e332f");
+  for (const bg of [d.bg, d.panel, d["panel-subtle"]]) {
+    assert.ok(ratio(d.text, bg) >= 4.5, `darshan text on ${bg}`);
+    assert.ok(ratio(d.muted, bg) >= 4.5, `darshan muted text on ${bg}`);
+  }
+  for (const stop of d["accent-gradient"].match(/#[0-9a-fA-F]{6}/g)) assert.ok(ratio("#ffffff", stop) >= 4.5, `darshan button text on ${stop}`);
+  for (const stop of d["user-bubble-bg"].match(/#[0-9a-fA-F]{6}/g)) assert.ok(ratio("#ffffff", stop) >= 4.5, `darshan bubble text on ${stop}`);
+  for (const k of ["badge-ro-text", "badge-mut-text", "active-pill-text", "tools-badge-text", "danger"]) {
+    assert.ok(ratio(d[k], d["panel-subtle"]) >= 4.5, `darshan ${k} on panels`);
+  }
+  console.log("  PASS: darshan theme palette and WCAG AA contrast.");
+}
+
 console.log("\nALL THEME TESTS PASSED!");
