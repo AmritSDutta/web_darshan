@@ -1,4 +1,5 @@
 import { assertSecureBaseUrl } from "./utils.ts";
+import { modelFetch } from "./model-fetch.ts";
 import type { ExtensionSettings } from "./types.ts";
 import { activeWebIntegration } from "./web/registry.ts";
 import { decide, decisionReady } from "./decision/index.ts";
@@ -34,7 +35,7 @@ export async function testProviderConnection({
     if (!apiKey) throw new Error("Missing Gemini API Key");
     const targetModel = model || "gemini-3.8-flash";
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${targetModel}:generateContent`;
-    const res = await fetch(url, {
+    const res = await modelFetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
       body: JSON.stringify({
@@ -59,7 +60,7 @@ export async function testProviderConnection({
     if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
 
     const sendProbe = (limitKey: "max_tokens" | "max_completion_tokens") =>
-      fetch(`${targetUrl}/chat/completions`, {
+      modelFetch(`${targetUrl}/chat/completions`, {
         method: "POST",
         headers,
         body: JSON.stringify({

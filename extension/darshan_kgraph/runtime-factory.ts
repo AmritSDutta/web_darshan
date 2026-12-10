@@ -7,6 +7,7 @@ import type { TokenUsage } from "./core/types.ts";
 import { PROVIDERS } from "../storage.ts";
 import type { ExtensionSettings } from "../types.ts";
 import { assertSecureBaseUrl } from "../utils.ts";
+import { modelFetch } from "../model-fetch.ts";
 import { activeWebIntegration } from "../web/registry.ts";
 import { decideMany, decisionReady } from "../decision/index.ts";
 import type { SearchHit } from "./core/types.ts";
@@ -57,7 +58,7 @@ const obj = (x: unknown): Record<string, unknown> => (typeof x === "object" && x
 
 async function post(fetchImpl: Fetch, url: string, headers: Record<string, string>, body: unknown, signal: AbortSignal, label: string) {
   try {
-    return await fetchImpl(url, { method: "POST", headers, body: JSON.stringify(body), signal });
+    return await modelFetch(url, { method: "POST", headers, body: JSON.stringify(body), signal }, { fetchImpl });
   } catch (error) {
     if (signal.aborted) throw error;
     throw new Error(`Could not reach ${label}: ${error instanceof Error ? error.message : "network error"}`);

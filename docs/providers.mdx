@@ -161,6 +161,10 @@ export function cappedResult(value) {
 }
 ```
 
+## Request Safety
+
+Chat, Test Connection, prompt suggestion and the knowledge graph steps send their provider requests through `modelFetch()` in `extension/model-fetch.ts`. A request is never redirected (the error says so and names the base URL as the thing to fix), sends no cookies, and fails with a clear message when the model gives no complete answer within 180 seconds. Each request has its own 180 seconds, so a reply that needs several tool rounds can take longer overall.
+
 ## Auto-Suggestion Rate Limiting
 
 The extension automatically proposes a sample user prompt when a page's tools load. To prevent runaway API usage triggered by pages rapidly modifying tools, suggestions are throttled to a minimum interval of **15 seconds** (`SUGGEST_INTERVAL_MS = 15000`). Suggestions are Gemini-only and only offered when `suggestUserPrompt` is enabled.

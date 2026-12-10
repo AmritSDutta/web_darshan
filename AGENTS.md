@@ -23,6 +23,7 @@ The extension is loaded unpacked from `extension/`. The playground is served fro
 - `extension/settings-summary.ts` builds the side panel fine print (first 20 characters of `LM: provider -> model | Web: ... | Decide: ...`, full lines on hover) and `toggleOptionsPage()` (the header gear opens the options page, or closes it when open, using `chrome.runtime.getContexts`). Settings are edited only on the options page; the side panel has no settings panel.
 - `extension/sidebar.html` and `extension/sidebar.ts` implement the side panel, tool listing, manual execution, and text requests. Tool calls requested by the model pass through `guardedExecute`, which applies the approval prompt and the tab check.
 - `extension/providers.ts` implements Gemini, OpenAI, and OpenAI-compatible text requests with live token usage and cached token tracking.
+- `extension/model-fetch.ts` (`modelFetch`) is the one fetch for every request that carries a provider key (chat, probes, suggestions, kgraph generate): no redirects, no cookies, 180 s limit per request. Do not call `fetch` directly for a keyed provider request.
 - `extension/connection-tester.ts` performs single-turn probe pings across providers to verify credentials and measure round-trip latency.
 - `extension/crypto.ts` provides AES-GCM-256 encryption for stored credentials using the Web Cryptography API and a non-extractable master key stored in IndexedDB.
 - `extension/storage.ts` contains provider defaults, supported models, and Chrome local-storage helpers with transparent encryption/decryption.
