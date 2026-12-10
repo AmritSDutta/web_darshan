@@ -40,7 +40,7 @@ Then open `chrome://extensions`, turn on **Developer mode**, click **Load unpack
 
 ## Where the data lives
 
-There is no database file in this repository. Everything is stored in your Chrome profile on your machine:
+There is no live database in this repository (only the sample export below). Everything is stored in your Chrome profile on your machine:
 
 - **Archive of deleted sessions:** OPFS store `darshan_kgraph_v1` (under `relate/darshan_kgraph_v1/` in the extension's origin-private file system). **Archive → Download** writes it out as `darshan_kgraph_relatedb_<YYYY-MM-DD>.cypher`.
 - **Saved conversations, ontologies, learning paths, study questions, gists and profiles:** IndexedDB database `darshan_sessions`.
@@ -49,10 +49,10 @@ There is no database file in this repository. Everything is stored in your Chrom
 
 The options page **Memory** tab shows the size of each store and can delete them.
 
-**Inspecting an exported `.cypher` archive locally.** Load a file downloaded from **Archive → Download** into a local Relate database and query it with the Relate CLI:
+**Inspecting an exported `.cypher` archive locally.** Load a file downloaded from **Archive → Download** into a local Relate database and query it with the Relate CLI. The repository includes a sample export, [`darshan_kgraph_relatedb_2026-12-10.cypher`](darshan_kgraph_relatedb_2026-12-10.cypher) (a few study sessions, with the centrality properties on every topic), so you can try the queries below without running the extension:
 
 ```bat
-relate query --database my_graph.rl < darshan_kgraph_relatedb_2026-12-xx.cypher
+relate query --database my_graph.rl < darshan_kgraph_relatedb_2026-12-10.cypher
 relate query "MATCH (s:Session) RETURN s.sessionId AS id, s.title AS title, s.topWords AS topWords;" --database my_graph.rl
 relate query "MATCH (a:Term)-[r]->(b:Term) RETURN a.label AS from, type(r) AS rel, b.label AS to LIMIT 50;" --database my_graph.rl
 relate query "MATCH (n:Term) RETURN n.id AS id, n.label AS label, n.status AS status, n.cDegree AS cDegree, n.cCloseness AS cCloseness, n.cBetweenness AS cBetweenness, n.cProbeScore AS cProbeScore ORDER BY n.cProbeScore DESC LIMIT 15;" --database my_graph.rl
@@ -328,6 +328,7 @@ extension/     Chrome MV3 extension source and icons
 extension/darshan_kgraph/  Session ontology, learning path, graph view, RelateDB mirror, archive and Session view
 public/        Playground HTML, CSS, JavaScript, and WebMCP polyfill
 server.js      Dependency-free static playground server
+darshan_kgraph_relatedb_2026-12-10.cypher  Sample archive export to try the Relate queries on
 package.json   npm scripts and project metadata
 ```
 
