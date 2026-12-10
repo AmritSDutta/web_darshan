@@ -263,7 +263,8 @@ const big = () => {
   // color-mix(in srgb, a p%, b): straight interpolation of the sRGB channels.
   const mix = (a, b, p) => "#" + hex(a).map((v, i) => Math.round(v * p + hex(b)[i] * (1 - p)).toString(16).padStart(2, "0")).join("");
   for (const [name, t] of Object.entries(themes)) {
-    const pal = name === "light" ? lightPal : darkPal;
+    // darshan is a light theme with its own graph palette.
+    const pal = name === "light" ? lightPal : name === "darshan" ? { ...darkPal, ...block('[data-theme="darshan"] .kg-root') } : darkPal;
     const p = parseInt(pal["fill-mix"], 10) / 100;
     assert.ok(ratio(t.text, t.panel) >= 4.5, `${name}: label text on the graph background`);
     assert.ok(ratio(t.muted, t.panel) >= 3, `${name}: relation lines on the graph background`);
@@ -278,12 +279,15 @@ const big = () => {
   const svTones = (sel) => Object.fromEntries([...css.match(new RegExp("(?:^|\\n)" + sel.replace(/[.[\]"=]/g, "\\$&") + "\\s*\\{([^}]*--sv-c0[^}]*)\\}"))[1].matchAll(/--sv-(c\d):\s*(#[0-9a-fA-F]{6})/g)].map((x) => [x[1], x[2]]));
   const svDark = svTones(".sv-root");
   const svLight = svTones('[data-theme="light"] .sv-root');
+  const svDarshan = svTones('[data-theme="darshan"] .sv-root');
   assert.equal(Object.keys(svDark).length, 8);
   assert.equal(Object.keys(svLight).length, 8);
+  assert.equal(Object.keys(svDarshan).length, 8);
   const weak = [];
   for (const [name, t] of Object.entries(themes)) {
-    const pal = name === "light" ? svLight : svDark;
-    const p = parseInt((name === "light" ? lightPal : darkPal)["fill-mix"], 10) / 100;
+    const isLight = name === "light" || name === "darshan";
+    const pal = name === "darshan" ? svDarshan : isLight ? svLight : svDark;
+    const p = parseInt((isLight ? lightPal : darkPal)["fill-mix"], 10) / 100;
     for (const [k, c] of Object.entries(pal)) {
       const onFill = ratio(c, mix(c, t.panel, p));
       if (onFill < 4.5 || ratio(c, t.panel) < 4.5) weak.push(`${name} ${k} ${c}: ${onFill.toFixed(2)} on fill, ${ratio(c, t.panel).toFixed(2)} on background`);
