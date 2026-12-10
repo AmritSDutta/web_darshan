@@ -198,7 +198,7 @@ You can click **Update** again after you chat more. New topics are added, and no
 
 ### 12.3 Read the graph
 
-Open the **Graph** tab. It is greyed out until you pick a session on the Sessions tab.
+Open the **Graph** tab. It is greyed out until you pick a session on the Sessions tab. Once it is open, the small **Switch session…** box next to the session name lists your other sessions that already have a graph: type a few letters to narrow the list, then pick one. It is not available while an update, gist or delete is running.
 
 - **View:**
   - **Ontology** shows all topics and how they relate, for example "is part of" or "causes".

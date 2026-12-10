@@ -357,7 +357,11 @@
         <p id="graphEmpty" class="field-hint">Pick a session on the Sessions tab to see its graph.</p>
         <div id="graphCard" class="kg-root" hidden>
           <div class="kg-head">
-            <h2 id="graphTitle"></h2>
+            <div class="kg-head-main">
+              <h2 id="graphTitle"></h2>
+              <input type="text" id="graphPicker" class="kg-picker" list="graphPickerList" autocomplete="off" placeholder="Switch session…" aria-label="Switch to another session that has a graph" disabled />
+              <datalist id="graphPickerList"></datalist>
+            </div>
             <p id="graphUsage" class="kg-usage"></p>
           </div>
           <div class="kg-toolbar">

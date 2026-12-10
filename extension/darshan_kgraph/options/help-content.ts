@@ -133,9 +133,10 @@ export const HELP_TOPICS: HelpTopic[] = [
       "Switch between Ontology (all topics) and Learning path (what to study, in order).",
       "Click a topic to see its Details, which ends with its Importance (a bigger topic is more important). Topics lists them all, and Glossary gives short definitions.",
       "Use − / + to zoom, Expand for a bigger view, and Filters to hide kinds of topics.",
+      "To look at another session that already has a graph, type in the Switch session box next to the name and pick one.",
     ],
     tip: "On the learning path, numbers show a suggested order: 1 is where to start. Colours mean Covered, Missed prior (learn first), Cover next, and Unknown unknown (?), a blind spot worth checking.",
-    words: "graph importance size zoom expand filter details topics glossary legend colours numbers order unknown covered missed prior cover next",
+    words: "graph importance size switch session picker zoom expand filter details topics glossary legend colours numbers order unknown covered missed prior cover next",
   },
   {
     id: "questions",
