@@ -317,6 +317,10 @@
 
         <div id="sessionActions" class="settings-section" hidden>
           <h3 id="sessionSelectedTitle"></h3>
+          <div class="button-row rename-row">
+            <input type="text" id="sessionRenameInput" maxlength="15" autocomplete="off" placeholder="New name (up to 15 characters)" aria-label="New name for this session, up to 15 characters" />
+            <button type="button" id="sessionRenameBtn" class="secondary" disabled>Rename</button>
+          </div>
           <label class="check">
             <input type="checkbox" id="pathReadsChat" />
             Learning path also reads the chat

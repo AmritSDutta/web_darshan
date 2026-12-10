@@ -1888,6 +1888,8 @@ body.options-body[data-active-tab] .container { padding: 12px 28px 24px; }
 .kg-why { margin: 0 0 0.9rem; font-style: italic; }
 .kg-importance { margin: 0.9rem 0 0; }
 .gist-row { margin-top: 0.6rem; }
+.rename-row { margin: 0 0 0.7rem; }
+.rename-row input { width: 15rem; max-width: 100%; }
 .gist-icon-btn { display: inline-flex; align-items: center; gap: 0.4rem; }
 .gist-icon { flex: none; }
 

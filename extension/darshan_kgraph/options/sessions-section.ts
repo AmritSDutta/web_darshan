@@ -40,6 +40,8 @@ export function initSessionsSection(doc: Document): void {
   const status = must(doc, "runStatus");
   const notes = must(doc, "runNotes");
   const usageLine = must(doc, "runUsage");
+  const renameInput = must<HTMLInputElement>(doc, "sessionRenameInput");
+  const renameBtn = must<HTMLButtonElement>(doc, "sessionRenameBtn");
   const gistWriteBtn = must<HTMLButtonElement>(doc, "gistWriteBtn");
   const gistDownloadBtn = must<HTMLButtonElement>(doc, "gistDownloadBtn");
   const gistCopyBtn = must<HTMLButtonElement>(doc, "gistCopyBtn");
@@ -171,6 +173,8 @@ export function initSessionsSection(doc: Document): void {
     updateBtn.disabled = running || gistWorking || selectedId === null || tooShort;
     updateBtn.title = tooShort ? `Need at least ${MIN_SESSION_CHARS} characters across all turns (currently ${selectedChars}).` : "";
     deleteBtn.disabled = selectedId === null || gistWorking;
+    renameInput.disabled = selectedId === null || deleting;
+    renameBtn.disabled = selectedId === null || deleting || renameInput.value.trim() === "";
     // Gist writes once: with no gist only [Gist] works; with one only the download and copy buttons work.
     gistWriteBtn.disabled = selectedId === null || storedGist !== null || gistWorking || running || selectedChars === 0;
     gistWriteBtn.textContent = gistWorking ? "Writing…" : "Gist";
@@ -259,6 +263,7 @@ export function initSessionsSection(doc: Document): void {
       return;
     }
     if (id !== selectedId) {
+      renameInput.value = "";
       notice = "";
       gistStatus.textContent = "";
     }
@@ -349,6 +354,34 @@ export function initSessionsSection(doc: Document): void {
       renderRun();
     }
   }
+  async function renameSelected() {
+    if (!selectedId || renameBtn.disabled) return;
+    const id = selectedId;
+    renameBtn.disabled = true;
+    try {
+      const name = await (await getStore()).renameSession(id, renameInput.value);
+      if (name === null) {
+        say("Could not rename: the name is empty or the session no longer exists.");
+      } else {
+        renameInput.value = "";
+        channel?.postMessage("changed");
+        await refresh();
+        optionsBus.notifyResults(id);
+        say(`Renamed to "${name}".`);
+      }
+    } catch (error) {
+      say(`Could not rename: ${error instanceof Error ? error.message : "storage error"}`);
+    }
+    renderRun();
+  }
+  renameBtn.addEventListener("click", () => void renameSelected());
+  renameInput.addEventListener("input", () => renderRun());
+  renameInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      void renameSelected();
+    }
+  });
   gistWriteBtn.addEventListener("click", () => void writeGist());
   gistDownloadBtn.addEventListener("click", () => {
     const summary = sessions.find((s) => s.sessionId === selectedId);

@@ -147,6 +147,16 @@ export const HELP_TOPICS: HelpTopic[] = [
     words: "study questions quiz learn suggest reading links",
   },
   {
+    id: "rename",
+    title: "Rename a session",
+    steps: [
+      "On the Sessions tab, select a session.",
+      "Type a new name of up to 15 characters in the box under its title and press Rename (or Enter).",
+    ],
+    tip: "The name is kept when you chat more in that session.",
+    words: "rename name title session",
+  },
+  {
     id: "gist",
     title: "Keep a short gist of a session",
     steps: [
