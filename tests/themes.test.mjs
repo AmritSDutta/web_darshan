@@ -51,7 +51,7 @@ const v = Object.fromEntries([...block.matchAll(/--([\w-]+):\s*([^;]+);/g)].map(
   assert.match(entry.label, /Darshan/);
   assert.equal(d.bg, "#faf8f2");
   assert.equal(d.panel, "#f1efe6");
-  assert.equal(d.accent, "#4d9a5e");
+  assert.equal(d.accent, "#4b975c"); // 3.1:1 on the panel, the graph needs 3:1 for relation lines and outlines
   assert.equal(d.text, "#2e332f");
   for (const bg of [d.bg, d.panel, d["panel-subtle"]]) {
     assert.ok(ratio(d.text, bg) >= 4.5, `darshan text on ${bg}`);
