@@ -4,6 +4,20 @@ A local Chrome extension that finds what you didn't know to ask. It turns your A
 
 ## Use case
 
+from the **Nāsadīya Sūkta (the Hymn of Creation), Rigveda**. in Sanskrit (Devanagari):
+
+इ॒यं विसृ॑ष्टि॒र्यत॑ आब॒भूव॒ यदि॑ वा द॒धे यदि॑ वा॒ न ।
+यो अ॒स्याध्य॑क्षः पर॒मे व्यो॑म॒न्त्सो अ॒ङ्ग वे॑द॒ यदि॑ वा॒ न वेद॑ ॥७॥
+
+Translation:
+
+"Whence all creation had its origin,
+the creator, whether he fashioned it or whether he did not,
+the creator, who surveys it all from highest heaven,
+**he knows — or maybe even he does not know.**  "
+
+...maybe even he does not know - isnt the same line can be voiced when we embark to learn new topic.
+
 You learn a lot in a chat with a model, but only about what you thought to ask. The gaps you can't see (a hidden assumption, a failure mode nobody mentioned, a competing model) stay hidden, and a quiz that asks you to recall definitions won't find them.
 
 Web Darshan builds a graph of each saved chat and uses its relationships to do two things:
